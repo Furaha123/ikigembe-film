@@ -1,13 +1,31 @@
+@if (loading()) {
+  <aside [class]="'ad-slot ad-slot--' + placement" aria-busy="true" [attr.aria-label]="'ads.sponsored' | translate">
+    <div class="ad-link ad-skeleton" aria-hidden="true"></div>
+  </aside>
+} @else {
 @if (ad(); as a) {
-  <aside [class]="'ad-slot ad-slot--' + placement" [attr.aria-label]="'ads.sponsored' | translate">
-    <span class="ad-label">{{ 'ads.sponsored' | translate }}</span>
-    <a #creative
-       class="ad-link"
-       [href]="a.target_url"
-       target="_blank"
-       rel="noopener noreferrer sponsored"
+  <aside [class]="'ad-slot ad-slot--' + placement" [attr.aria-busy]="mediaLoading()" [attr.aria-label]="'ads.sponsored' | translate">
+    <a #creative class="ad-link" [href]="a.target_url" target="_blank" rel="noopener noreferrer sponsored"
+       [attr.aria-label]="('ads.sponsored' | translate) + ': ' + displayName() + ' · ' + ('ads.newTab' | translate)"
        (click)="onClick(a)">
-      <img class="ad-img" [src]="a.creative_url" [alt]="a.name" loading="lazy" decoding="async" />
+      @if (creativeSource(); as source) {
+        <img class="ad-img" [class.ad-img--loaded]="loadedUrl() === source" [src]="source" [alt]="displayName()"
+             loading="lazy" decoding="async" (load)="onImageLoad(a)" (error)="rejectCreative(a)" />
+      } @else {
+      <div class="ad-fallback" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="5" stroke="currentColor" stroke-width="2"/><path d="m20 17 12 7-12 7V17Z" fill="currentColor"/></svg>
+        <span class="ad-fallback__brand">IKIGEMBE</span>
+        <span class="ad-fallback__name">{{ displayName() }}</span>
+        <span class="ad-fallback__cta">{{ 'ads.discover' | translate }} <span aria-hidden="true">↗</span></span>
+      </div>
+      }
+      @if (mediaLoading()) {
+        <span class="ad-skeleton ad-media-skeleton" aria-hidden="true"></span>
+      }
+      <span class="ad-shade" aria-hidden="true"></span>
+      <span class="ad-label">{{ 'ads.sponsored' | translate }}</span>
+      <span class="ad-arrow" aria-hidden="true">↗</span>
     </a>
   </aside>
+}
 }

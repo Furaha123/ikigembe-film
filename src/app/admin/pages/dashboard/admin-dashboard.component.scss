@@ -1,9 +1,9 @@
-$gold:   #C8A84B;
+$gold:   #c5a253;
 $teal:   #2dd4bf;
 $purple: #818cf8;
-$border: #252525;
-$card:   #161616;
-$muted:  #666;
+$border: var(--ik-border);
+$card: var(--ik-surface);
+$muted: var(--ik-text-muted);
 
 .admin-dash {
   max-width: 1200px;
@@ -248,6 +248,7 @@ $muted:  #666;
 
 /* ── Chart card ── */
 .chart-card {
+  min-width: 0;
   background: $card;
   border: 1px solid $border;
   border-radius: 14px;
@@ -277,6 +278,7 @@ $muted:  #666;
     border: none;
     background: transparent;
     color: $muted;
+    min-height: 44px;
     padding: 0.32rem 0.8rem;
     border-radius: 6px;
     font-size: 0.78rem;
@@ -291,16 +293,10 @@ $muted:  #666;
 
 .chart-body {
   padding: 0.5rem 1.5rem 1.5rem;
-  height: 260px;
+  position: relative;
+  min-width: 0;
+  height: clamp(280px, 30vw, 360px);
   canvas { width: 100% !important; height: 100% !important; }
-}
-
-.chart-skel {
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding-bottom: 4px;
 }
 
 /* ── Bottom row ── */
@@ -465,7 +461,6 @@ $muted:  #666;
 
 .skel-val  { width: 90px; height: 22px; display: block; border-radius: 5px; }
 .skel-sm   { width: 55px; height: 18px; display: block; border-radius: 5px; }
-.skel-bar  { background: #252525; animation: pulse 1.5s ease-in-out infinite; border-radius: 3px 3px 0 0; }
 
 .act-skel {
   display: flex;
@@ -486,4 +481,18 @@ $muted:  #666;
 
   &--demo { border-color: rgba(245, 197, 24, 0.5); background: rgba(245, 197, 24, 0.08); }
   &__flag { color: #f5c518; letter-spacing: 0.03em; }
+}
+
+.chart-summary { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .75rem; color: var(--ik-text-muted); font-size: .8125rem; line-height: 1.6; }
+.chart-summary__peak { color: var(--ik-gold); }
+.chart-summary__change { color: var(--ik-success); }
+.chart-summary__down { color: var(--ik-danger); }
+.chart-scale { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem 1.5rem; color: var(--ik-text-muted); font-size: .75rem; }
+.chart-scale label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.chart-scale input { accent-color: var(--ik-gold); }
+@media (max-width: 768px) {
+  .chart-body { padding: .5rem .5rem 1rem; }
+  .chart-hd { padding: 1rem; }
+  .chart-scale { padding: .25rem 1rem; }
+  .chart-tabs { flex-wrap: wrap; max-width: 100%; }
 }

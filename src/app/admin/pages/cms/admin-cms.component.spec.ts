@@ -3,8 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
-import { AdminCmsAdsComponent, endsAfterStarts } from './admin-cms-ads.component';
+import { of, throwError, Subject } from 'rxjs';
+import { AdminCmsAdsComponent, endsAfterStarts, MAX_BANNER_BYTES } from './admin-cms-ads.component';
 import { AdminCmsPagesComponent, SLUG_PATTERN } from './admin-cms-pages.component';
 import { AdminCmsService } from '../../services/admin-cms.service';
 import { AdminAd } from '../../../shared/models/cms.interface';
@@ -141,5 +141,129 @@ describe('Admin CMS screens', () => {
       c.save();
       expect(cms.updateAd).toHaveBeenCalledOnceWith(4, jasmine.objectContaining({ creative: null }));
     });
+    it('rejects unsupported, empty and oversized banners before decoding', async () => {
+      c.openNew();
+      await c.selectCreative(new File(['svg'], 'banner.svg', { type: 'image/svg+xml' }));
+      expect(c.creativeError()).toBe('admin.cms.bannerFormat');
+      await c.selectCreative(new File([], 'empty.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.bannerSize');
+      await c.selectCreative(new File([new Uint8Array(MAX_BANNER_BYTES + 1)], 'big.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.bannerSize');
+      expect(c.creative()).toBeNull();
+    });
+
+    it('previews a decoded banner with dimensions and releases the preview on close', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.resolveTo();
+      spyOnProperty(HTMLImageElement.prototype, 'naturalWidth', 'get').and.returnValue(1200);
+      spyOnProperty(HTMLImageElement.prototype, 'naturalHeight', 'get').and.returnValue(400);
+      const revoke = spyOn(URL, 'revokeObjectURL').and.callThrough();
+      c.openNew();
+      const file = new File(['image'], 'banner.webp', { type: 'image/webp' });
+      await c.selectCreative(file);
+      fixture.detectChanges();
+      const url = c.previewUrl();
+      expect(c.creative()).toBe(file);
+      expect(c.dimensions()).toEqual({ width: 1200, height: 400 });
+      expect(c.creativeError()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.banner-preview figcaption').textContent).toContain('3.00:1');
+      expect(fixture.nativeElement.querySelector('.banner-preview img').getAttribute('src')).toBe(url);
+      c.closeEditor();
+      expect(revoke).toHaveBeenCalledWith(url!);
+      expect(c.validating()).toBeFalse();
+    });
+
+    it('blocks portrait, square, and overly wide replacements while keeping a diagnostic preview', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.resolveTo();
+      const width = spyOnProperty(HTMLImageElement.prototype, 'naturalWidth', 'get');
+      spyOnProperty(HTMLImageElement.prototype, 'naturalHeight', 'get').and.returnValue(400);
+      c.edit(AD);
+      for (const pixels of [200, 400, 1600]) {
+        width.and.returnValue(pixels);
+        await c.selectCreative(new File(['image'], 'banner.png', { type: 'image/png' }));
+        fixture.detectChanges();
+        expect(c.creativeError()).toBe('admin.cms.bannerAspectRatio');
+        expect(c.previewUrl()).toContain('blob:');
+        expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBeTrue();
+        c.save();
+        expect(cms.updateAd).not.toHaveBeenCalled();
+      }
+      c.clearCreative();
+      expect(c.creativeError()).toBeNull();
+      expect(c.previewUrl()).toBe(AD.creative_url);
+    });
+
+    it('accepts small deviations from 3:1 and clears a previous ratio error', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.resolveTo();
+      const width = spyOnProperty(HTMLImageElement.prototype, 'naturalWidth', 'get').and.returnValue(400);
+      spyOnProperty(HTMLImageElement.prototype, 'naturalHeight', 'get').and.returnValue(400);
+      c.openNew();
+      await c.selectCreative(new File(['image'], 'square.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.bannerAspectRatio');
+      for (const pixels of [1100, 1300]) {
+        width.and.returnValue(pixels);
+        await c.selectCreative(new File(['image'], 'wide.png', { type: 'image/png' }));
+        expect(c.creativeError()).toBeNull();
+      }
+    });
+
+    it('rejects corrupt images and keeps an existing banner when replacement is cleared', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.rejectWith(new Error('Corrupt'));
+      c.edit(AD);
+      await c.selectCreative(new File(['invalid'], 'broken.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.bannerUnreadable');
+      expect(c.previewUrl()).toBe(AD.creative_url);
+      c.clearCreative();
+      expect(c.creativeError()).toBeNull();
+      expect(c.creative()).toBeNull();
+    });
+
+    it('discards a preview that finishes decoding after the editor closes', async () => {
+      let finish!: () => void;
+      spyOn(HTMLImageElement.prototype, 'decode').and.returnValue(new Promise<void>(resolve => { finish = resolve; }));
+      const revoke = spyOn(URL, 'revokeObjectURL').and.callThrough();
+      c.openNew();
+      const pending = c.selectCreative(new File(['image'], 'banner.png', { type: 'image/png' }));
+      expect(c.validating()).toBeTrue();
+      c.closeEditor(); finish(); await pending;
+      expect(c.creative()).toBeNull();
+      expect(c.previewUrl()).toBeNull();
+      expect(revoke).toHaveBeenCalled();
+    });
+
+    it('rejects blank titles and unsafe destinations', () => {
+      c.openNew();
+      c.creative.set(new File(['i'], 'a.png', { type: 'image/png' }));
+      c.form.setValue({ ...valid, name: '   ', target_url: 'javascript:alert(1)' });
+      c.save();
+      expect(cms.createAd).not.toHaveBeenCalled();
+      expect(c.invalid('name')).toBeTrue();
+      expect(c.invalid('target_url')).toBeTrue();
+    });
+
+    it('locks the editor and prevents duplicate saves while uploading', () => {
+      const pending = new Subject<AdminAd>();
+      cms.createAd.and.returnValue(pending);
+      c.openNew(); c.form.setValue(valid);
+      c.creative.set(new File(['i'], 'a.png', { type: 'image/png' }));
+      c.save(); c.save(); c.closeEditor();
+      expect(cms.createAd).toHaveBeenCalledTimes(1);
+      expect(c.saving()).toBeTrue();
+      expect(c.editorOpen()).toBeTrue();
+      pending.next(AD); pending.complete();
+      expect(c.editorOpen()).toBeFalse();
+      expect(c.saving()).toBeFalse();
+    });
+
+    it('updates status only after the server accepts the change', () => {
+      const pending = new Subject<AdminAd>();
+      cms.updateAd.and.returnValue(pending);
+      c.toggleActive(AD); c.toggleActive(AD);
+      expect(cms.updateAd).toHaveBeenCalledTimes(1);
+      expect(c.ads()[0].is_active).toBeTrue();
+      pending.next({ ...AD, is_active: false }); pending.complete();
+      expect(c.ads()[0].is_active).toBeFalse();
+      expect(c.busyAd()).toBeNull();
+    });
+
   });
 });

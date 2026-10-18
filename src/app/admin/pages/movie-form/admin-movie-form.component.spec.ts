@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AdminMovieFormComponent } from './admin-movie-form.component';
 import { AdminService } from '../../services/admin.service';
 import { MovieService } from '../../../shared/services/movie.service';
@@ -46,7 +46,8 @@ describe('AdminMovieFormComponent (film upload)', () => {
   const fillRequired = () => c.form.patchValue({ title: 'Umurage', overview: 'A story', release_date: '2026-09-01', producer: '42' });
 
   beforeEach(() => {
-    admin = jasmine.createSpyObj<AdminService>('AdminService', ['getProducers', 'createMovie', 'updateMovie']);
+    admin = jasmine.createSpyObj<AdminService>('AdminService', ['getProducers', 'createMovie', 'updateMovie', 'getDefaultFilmPrice']);
+    admin.getDefaultFilmPrice.and.returnValue(of(850));
     admin.getProducers.and.returnValue(of([PRODUCER]));
     admin.createMovie.and.returnValue(of({}));
     admin.updateMovie.and.returnValue(of({}));
@@ -83,6 +84,45 @@ describe('AdminMovieFormComponent (film upload)', () => {
     expect(movieUpload.api).toHaveBeenCalledWith('video_file');
     expect(uploader.upload).toHaveBeenCalledOnceWith(videoFile, videoApi, jasmine.objectContaining({ signal: jasmine.any(AbortSignal) }));
     expect(c.video().key).toBe('movies/full/abc.mp4');
+  });
+
+  it('uses the current platform setting for a new film and its save payload', () => {
+    create();
+    expect(c.form.controls.price.value).toBe(850);
+    expect(c.defaultFilmPrice()).toBe(850);
+    expect(c.buildFormData().get('price')).toBe('850');
+  });
+
+  it('preserves an existing film price when platform settings load later', () => {
+    const price = new Subject<number>();
+    admin.getDefaultFilmPrice.and.returnValue(price);
+    create('7');
+    price.next(1400);
+    expect(c.defaultFilmPrice()).toBe(1400);
+    expect(c.form.controls.price.value).toBe(500);
+    expect(c.buildFormData().get('price')).toBe('500');
+  });
+
+  it('preserves an admin override entered before settings finish loading', () => {
+    const price = new Subject<number>();
+    admin.getDefaultFilmPrice.and.returnValue(price);
+    create();
+    c.form.controls.price.setValue(1200);
+    price.next(850);
+    expect(c.form.controls.price.value).toBe(1200);
+  });
+
+  it('never falls back to a hardcoded price when settings fail and allows retry', () => {
+    admin.getDefaultFilmPrice.and.returnValue(throwError(() => new Error('Unavailable')));
+    create();
+    expect(c.form.controls.price.value).toBeNull();
+    expect(c.form.controls.price.invalid).toBeTrue();
+    expect(c.buildFormData().has('price')).toBeFalse();
+    expect(c.priceLoadFailed()).toBeTrue();
+    admin.getDefaultFilmPrice.and.returnValue(of(1750));
+    c.loadDefaultFilmPrice();
+    expect(c.form.controls.price.value).toBe(1750);
+    expect(c.priceLoadFailed()).toBeFalse();
   });
 
   it('creates the film with video_key/trailer_key — never the raw video file', async () => {

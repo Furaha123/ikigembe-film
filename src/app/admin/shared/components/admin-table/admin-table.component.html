@@ -1,4 +1,4 @@
-<div class="at-wrapper">
+<div class="at-wrapper" [attr.aria-busy]="loading">
 
   <!-- Search -->
   @if (searchable) {
@@ -9,7 +9,7 @@
         </svg>
         <input
           type="text"
-          class="at-search-input"
+          class="at-search-input ik-control"
           [attr.aria-label]="'admin.table.searchPlaceholder' | translate"
           [placeholder]="'admin.table.searchPlaceholder' | translate"
           [value]="searchQuery()"
@@ -21,29 +21,25 @@
 
   <!-- Skeleton -->
   @if (loading) {
-    <div class="at-skeleton">
-      @for (i of [1,2,3,4,5,6,7]; track i) {
-        <div class="at-skel-row"></div>
-      }
-    </div>
+    <app-loading-skeleton />
 
   } @else {
 
     <!-- Table -->
-    <div class="at-table-wrap">
+    <div class="at-table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.table.range' | translate: { start: rangeStart(), end: rangeEnd(), total: totalRows() }">
       <table>
         <thead>
           <tr>
             @for (col of columns; track col.key) {
-              <th [style.width]="col.width ?? 'auto'">{{ col.label | translate }}</th>
+              <th scope="col" [style.width]="col.width ?? 'auto'">{{ col.label | translate }}</th>
             }
             @if (actionsTemplate) {
-              <th class="col-actions">{{ 'admin.table.actions' | translate }}</th>
+              <th scope="col" class="col-actions">{{ 'admin.table.actions' | translate }}</th>
             }
           </tr>
         </thead>
         <tbody>
-          @for (row of pagedRows(); track $index) {
+          @for (row of pagedRows(); track trackRow(row)) {
             <tr>
               @for (col of columns; track col.key) {
                 <td [class.muted]="col.muted">
@@ -60,7 +56,7 @@
                     }
 
                     @case ('status') {
-                      <span class="at-status" [class.active]="isActive(cellValue(row, col.key))" [class.inactive]="!isActive(cellValue(row, col.key))">
+                      <span class="at-status ik-badge" [class.active]="isActive(cellValue(row, col.key))" [class.inactive]="!isActive(cellValue(row, col.key))">
                         <span class="at-dot"></span>
                         {{ statusLabel(cellValue(row, col.key)) | translate }}
                       </span>
@@ -111,21 +107,22 @@
     <!-- Pagination -->
     <div class="at-pagination">
       <div class="at-rows-per-page">
-        <label for="at-rows">{{ 'admin.table.rowsPerPage' | translate }}</label>
-        <select id="at-rows" [ngModel]="rowsPerPage()" (ngModelChange)="onRowsChange($event)">
+        <label>{{ 'admin.table.rowsPerPage' | translate }}
+        <select [ngModel]="rowsPerPage()" (ngModelChange)="onRowsChange($event)">
           @for (opt of rowsOptions; track opt) {
             <option [value]="opt">{{ opt }}</option>
           }
         </select>
+        </label>
       </div>
 
-      <span class="at-range">{{ 'admin.table.range' | translate: { start: rangeStart(), end: rangeEnd(), total: totalRows() } }}</span>
+      <span class="at-range" role="status">{{ 'admin.table.range' | translate: { start: rangeStart(), end: rangeEnd(), total: totalRows() } }}</span>
 
       <div class="at-page-controls">
-        <button class="at-pg-btn" (click)="goToPage(1)" [disabled]="currentPage() === 1" [title]="'admin.table.first' | translate" [attr.aria-label]="'admin.table.first' | translate">
+        <button type="button" class="at-pg-btn" (click)="goToPage(1)" [disabled]="currentPage() === 1" [title]="'admin.table.first' | translate" [attr.aria-label]="'admin.table.first' | translate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
         </button>
-        <button class="at-pg-btn" (click)="prevPage()" [disabled]="currentPage() === 1" [title]="'admin.table.previous' | translate" [attr.aria-label]="'admin.table.previous' | translate">
+        <button type="button" class="at-pg-btn" (click)="prevPage()" [disabled]="currentPage() === 1" [title]="'admin.table.previous' | translate" [attr.aria-label]="'admin.table.previous' | translate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
 
@@ -133,14 +130,14 @@
           @if (p === '...') {
             <span class="at-ellipsis">…</span>
           } @else {
-            <button class="at-pg-btn at-pg-num" [class.active]="currentPage() === p" (click)="goToPage(p)">{{ p }}</button>
+            <button type="button" class="at-pg-btn at-pg-num" [class.active]="currentPage() === p" [attr.aria-current]="currentPage() === p ? 'page' : null" (click)="goToPage(p)">{{ p }}</button>
           }
         }
 
-        <button class="at-pg-btn" (click)="nextPage()" [disabled]="currentPage() === totalPages()" [title]="'admin.table.next' | translate" [attr.aria-label]="'admin.table.next' | translate">
+        <button type="button" class="at-pg-btn" (click)="nextPage()" [disabled]="currentPage() === totalPages()" [title]="'admin.table.next' | translate" [attr.aria-label]="'admin.table.next' | translate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
-        <button class="at-pg-btn" (click)="goToPage(totalPages())" [disabled]="currentPage() === totalPages()" [title]="'admin.table.last' | translate" [attr.aria-label]="'admin.table.last' | translate">
+        <button type="button" class="at-pg-btn" (click)="goToPage(totalPages())" [disabled]="currentPage() === totalPages()" [title]="'admin.table.last' | translate" [attr.aria-label]="'admin.table.last' | translate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
         </button>
       </div>

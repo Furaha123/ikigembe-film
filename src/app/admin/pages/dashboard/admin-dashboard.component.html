@@ -6,7 +6,7 @@
       <h1>{{ 'admin.dashboard.title' | translate }}</h1>
       <p>{{ today }}</p>
     </div>
-    <a routerLink="/admin/reports" class="btn-reports">
+    <a routerLink="/admin/reports" class="btn-reports ik-button">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
       {{ 'admin.dashboard.fullReports' | translate }}
     </a>
@@ -31,9 +31,9 @@
   <div class="kpi-row">
 
     <!-- Total Revenue -->
-    <div class="kpi-card" [class.kpi-card--active]="activeTab() === 'revenue'"
+    <div class="kpi-card ik-card" [class.kpi-card--active]="activeTab() === 'revenue'"
          [class.kpi-card--gold]="activeTab() === 'revenue'" (click)="setTab('revenue')"
-         role="button" tabindex="0" (keydown.enter)="setTab('revenue')" (keydown.space)="setTab('revenue')"
+         role="button" tabindex="0" (keydown.enter)="setTab('revenue')" (keydown.space)="$event.preventDefault(); setTab('revenue')"
          [attr.aria-pressed]="activeTab() === 'revenue'">
       <div class="kpi-card__head">
         <span class="kpi-card__label">{{ 'admin.dashboard.kpi.totalRevenue' | translate }}</span>
@@ -64,9 +64,9 @@
     </div>
 
     <!-- Platform Commission -->
-    <div class="kpi-card" [class.kpi-card--active]="activeTab() === 'commission'"
+    <div class="kpi-card ik-card" [class.kpi-card--active]="activeTab() === 'commission'"
          [class.kpi-card--purple]="activeTab() === 'commission'" (click)="setTab('commission')"
-         role="button" tabindex="0" (keydown.enter)="setTab('commission')" (keydown.space)="setTab('commission')"
+         role="button" tabindex="0" (keydown.enter)="setTab('commission')" (keydown.space)="$event.preventDefault(); setTab('commission')"
          [attr.aria-pressed]="activeTab() === 'commission'">
       <div class="kpi-card__head">
         <span class="kpi-card__label">{{ 'admin.dashboard.kpi.platformCommission' | translate }}</span>
@@ -94,9 +94,9 @@
     </div>
 
     <!-- Producer Payouts -->
-    <div class="kpi-card" [class.kpi-card--active]="activeTab() === 'producer'"
+    <div class="kpi-card ik-card" [class.kpi-card--active]="activeTab() === 'producer'"
          [class.kpi-card--teal]="activeTab() === 'producer'" (click)="setTab('producer')"
-         role="button" tabindex="0" (keydown.enter)="setTab('producer')" (keydown.space)="setTab('producer')"
+         role="button" tabindex="0" (keydown.enter)="setTab('producer')" (keydown.space)="$event.preventDefault(); setTab('producer')"
          [attr.aria-pressed]="activeTab() === 'producer'">
       <div class="kpi-card__head">
         <span class="kpi-card__label">{{ 'admin.dashboard.kpi.producerPayouts' | translate }}</span>
@@ -206,22 +206,22 @@
     </a>
 
     <!-- Pending withdrawals -->
-    <a routerLink="/admin/withdrawals" class="scard" [class.scard--urgent]="pendingCount() > 0">
+    <a routerLink="/admin/payouts" class="scard" [class.scard--urgent]="(pendingCount() ?? 0) > 0">
       <div class="scard__head">
-        <span class="scard__label">{{ 'admin.dashboard.stats.pendingWithdrawals' | translate }}</span>
-        <div class="scard__icon" [class.scard__icon--gold]="pendingCount() > 0" [class.scard__icon--blue]="pendingCount() === 0">
+        <span class="scard__label">{{ 'admin.dashboard.stats.pendingPayouts' | translate }}</span>
+        <div class="scard__icon" [class.scard__icon--gold]="(pendingCount() ?? 0) > 0" [class.scard__icon--blue]="pendingCount() === 0">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
         </div>
       </div>
       <div class="scard__value">
-        @if (loadingTx()) { <span class="skel skel-lg"></span> }
-        @else { {{ pendingCount() }} }
+        @if (loadingPayouts()) { <span class="skel skel-lg"></span> }
+        @else { {{ pendingCount() ?? '—' }} }
       </div>
       <div class="scard__footer">
-        @if (pendingCount() > 0) {
+        @if ((pendingCount() ?? 0) > 0) {
           <span class="scard__badge scard__badge--urgent">{{ 'admin.dashboard.stats.actionNeeded' | translate }}</span>
         } @else {
-          <span class="scard__sub">{{ 'admin.dashboard.stats.noPendingWithdrawals' | translate }}</span>
+          <span class="scard__sub">{{ pendingCount() === null ? '—' : ('admin.dashboard.stats.noPendingPayouts' | translate) }}</span>
         }
         <svg class="scard__arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
       </div>
@@ -282,39 +282,54 @@
 
   </div>
 
-  <!-- ── Revenue Trend Chart ── -->
-  <div class="chart-card">
+  <!-- Revenue Trend -->
+  <section class="chart-card" aria-labelledby="revenue-trend-title">
     <div class="chart-hd">
       <div>
-        <h2>{{ 'admin.dashboard.chart.title' | translate }}</h2>
+        <h2 id="revenue-trend-title">{{ 'admin.dashboard.chart.title' | translate }}</h2>
         <p class="chart-sub">{{ 'admin.dashboard.chart.subtitle' | translate }}</p>
+        @if (!loadingTrend()) {
+          @if (chartSummary(); as summary) {
+            <div class="chart-summary" aria-live="polite">
+              <span class="chart-summary__peak">{{ 'admin.dashboard.chart.peak' | translate: { month: summary.peakMonth, value: exactCurrency(summary.peakValue) } }}</span>
+              <span>{{ 'admin.dashboard.chart.current' | translate }}: <strong>{{ summary.currentValue === null ? ('admin.dashboard.chart.unavailable' | translate) : exactCurrency(summary.currentValue) }}</strong></span>
+              @if (summary.change !== null) {
+                <span class="chart-summary__change" [class.chart-summary__down]="summary.change < 0">{{ summary.change > 0 ? '↑' : summary.change < 0 ? '↓' : '→' }} {{ summary.change > 0 ? '+' : '' }}{{ summary.change }}% {{ 'admin.dashboard.chart.compared' | translate: { month: summary.baselineMonth } }}</span>
+              } @else {
+                <span>{{ 'admin.dashboard.chart.noBaseline' | translate }}</span>
+              }
+            </div>
+          }
+        }
       </div>
-      <div class="chart-tabs">
-        <button [class.active]="activeTab() === 'revenue'"    (click)="setTab('revenue')">{{ 'admin.dashboard.chart.tabRevenue' | translate }}</button>
-        <button [class.active]="activeTab() === 'commission'" (click)="setTab('commission')">{{ 'admin.dashboard.chart.tabCommission' | translate }}</button>
-        <button [class.active]="activeTab() === 'producer'"   (click)="setTab('producer')">{{ 'admin.dashboard.chart.tabPayouts' | translate }}</button>
+      <div class="chart-tabs" role="group" [attr.aria-label]="'admin.dashboard.chart.title' | translate">
+        <button type="button" [attr.aria-pressed]="activeTab() === 'revenue'" [class.active]="activeTab() === 'revenue'" (click)="setTab('revenue')">{{ 'admin.dashboard.chart.tabRevenue' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'commission'" [class.active]="activeTab() === 'commission'" (click)="setTab('commission')">{{ 'admin.dashboard.chart.tabCommission' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'producer'" [class.active]="activeTab() === 'producer'" (click)="setTab('producer')">{{ 'admin.dashboard.chart.tabPayouts' | translate }}</button>
       </div>
     </div>
-    <div class="chart-body">
+    @if (!loadingTrend() && trend().length) {
+      <div class="chart-scale">
+        <label><input type="checkbox" [checked]="logScale() && canUseLog()" [disabled]="!canUseLog()" (change)="logScale.set($any($event.target).checked)"> {{ 'admin.dashboard.chart.logScale' | translate }}</label>
+        <span>{{ (canUseLog() ? 'admin.dashboard.chart.scaleHelp' : 'admin.dashboard.chart.zeroScaleHelp') | translate }}</span>
+      </div>
+    }
+    <div class="chart-body" [attr.aria-busy]="loadingTrend()">
       @if (loadingTrend()) {
-        <div class="chart-skel">
-          @for (_ of [60, 80, 50, 95, 70, 85, 55, 90, 65, 75, 88, 72]; track $index) {
-            <div class="skel skel-bar" [style.height.%]="_"></div>
-          }
-        </div>
+        <app-loading-skeleton variant="chart" />
       } @else if (trend().length === 0) {
         <p class="empty-msg">{{ 'admin.dashboard.chart.empty' | translate }}</p>
       } @else {
-        <canvas #trendChart></canvas>
+        <canvas #trendChart role="img" [attr.aria-label]="('admin.dashboard.chart.title' | translate) + ': ' + ('admin.dashboard.chart.' + metricLabel() | translate)"></canvas>
       }
     </div>
-  </div>
+  </section>
 
   <!-- ── Bottom row ── -->
   <div class="bottom-row">
 
     <!-- Recent Payments -->
-    <div class="panel-card">
+    <div class="panel-card ik-card">
       <div class="panel-hd">
         <h2>{{ 'admin.dashboard.recentPayments.title' | translate }}</h2>
         <a routerLink="/admin/users" class="see-all">{{ 'admin.dashboard.recentPayments.viewAll' | translate }}</a>
@@ -351,21 +366,21 @@
     </div>
 
     <!-- Quick Actions -->
-    <div class="panel-card">
+    <div class="panel-card ik-card">
       <div class="panel-hd">
         <h2>{{ 'admin.dashboard.quickActions.title' | translate }}</h2>
       </div>
 
-      <a routerLink="/admin/withdrawals" class="qa-item" [class.qa-urgent]="pendingCount() > 0">
+      <a routerLink="/admin/payouts" class="qa-item" [class.qa-urgent]="(pendingCount() ?? 0) > 0">
         <div class="qa-icon icon-gold">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
         </div>
         <div class="qa-text">
-          <span class="qa-title">{{ 'admin.dashboard.quickActions.withdrawals' | translate }}</span>
-          @if (pendingCount() > 0) {
+          <span class="qa-title">{{ 'admin.dashboard.quickActions.payouts' | translate }}</span>
+          @if ((pendingCount() ?? 0) > 0) {
             <span class="qa-badge">{{ 'admin.dashboard.quickActions.pendingCount' | translate: { count: pendingCount() } }}</span>
           } @else {
-            <span class="qa-sub">{{ 'admin.dashboard.quickActions.noPending' | translate }}</span>
+            <span class="qa-sub">{{ pendingCount() === null ? '—' : ('admin.dashboard.quickActions.noPending' | translate) }}</span>
           }
         </div>
         <svg class="qa-arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>

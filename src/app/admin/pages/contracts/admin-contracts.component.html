@@ -4,7 +4,6 @@
     { labelKey: 'admin.nav.payments',    path: '/admin/payments',    exact: true },
     { labelKey: 'admin.nav.finance',     path: '/admin/finance',     exact: true },
     { labelKey: 'admin.nav.payouts',     path: '/admin/payouts',     exact: true },
-    { labelKey: 'admin.nav.withdrawals', path: '/admin/withdrawals', exact: true },
     { labelKey: 'admin.nav.contracts',   path: '/admin/contracts',   exact: true }
   ]" ariaLabel="admin.nav.financials" />
 
@@ -13,8 +12,10 @@
       <h1>{{ 'admin.contractsPage.title' | translate }}</h1>
       <p>{{ 'admin.contractsPage.subtitle' | translate }}</p>
     </div>
+    <button type="button" class="action-button" (click)="load()" [disabled]="loading()">{{ 'admin.contractsPage.refresh' | translate }}</button>
   </div>
 
+  @if (success()) { <p class="success-banner" role="status">{{ 'admin.contractsPage.terminateSuccess' | translate }}</p> }
   <!-- Filter tabs -->
   <div class="filter-tabs">
     <button class="filter-tab" [class.active]="filter() === 'all'" (click)="filter.set('all')">
@@ -28,6 +29,9 @@
     </button>
     <button class="filter-tab" [class.active]="filter() === 'expired'" (click)="filter.set('expired')">
       {{ 'admin.contractsPage.expired' | translate }} <span class="filter-count expired">{{ filterCount('expired') }}</span>
+    </button>
+    <button class="filter-tab" [class.active]="filter() === 'terminated'" (click)="filter.set('terminated')">
+      {{ 'admin.contractsPage.terminated' | translate }} <span class="filter-count expired">{{ filterCount('terminated') }}</span>
     </button>
     <button class="filter-tab" [class.active]="filter() === 'none'" (click)="filter.set('none')">
       {{ 'admin.contractsPage.notSigned' | translate }} <span class="filter-count none-count">{{ filterCount('none') }}</span>
@@ -43,69 +47,73 @@
   } @else if (filtered().length === 0) {
     <div class="empty-state">{{ 'admin.contractsPage.empty' | translate }}</div>
   } @else {
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.contractsPage.title' | translate">
       <table>
-        <thead>
-          <tr>
-            <th>{{ 'admin.contractsPage.colProducer' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colStudio' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colStatus' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colSignedOn' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colExpiresOn' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colDaysLeft' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colIdentity' | translate }}</th>
-            <th>{{ 'admin.contractsPage.colSignature' | translate }}</th>
-          </tr>
-        </thead>
+        <thead><tr>
+          <th>{{ 'admin.contractsPage.colProducer' | translate }}</th>
+          <th>{{ 'admin.contractsPage.colStatus' | translate }}</th>
+          <th>{{ 'admin.contractsPage.colSignedOn' | translate }}</th>
+          <th>{{ 'admin.contractsPage.colExpiresOn' | translate }}</th>
+          <th class="actions-heading">{{ 'admin.contractsPage.actions' | translate }}</th>
+        </tr></thead>
         <tbody>
           @for (c of filtered(); track c.id) {
             <tr>
-              <td class="name-cell">
-                <div class="producer-avatar">{{ getInitials(c.producer_name) }}</div>
-                <span class="producer-name">{{ c.producer_name }}</span>
+              <td><div class="producer-cell">
+                <div class="producer-avatar" aria-hidden="true">{{ getInitials(c.producer_name) }}</div>
+                <div><strong class="producer-name">{{ c.producer_name }}</strong><small>{{ c.studio_name || c.producer_email }}</small></div>
+              </div></td>
+              <td><span class="badge" [ngClass]="stateClass(contractState(c))">{{ stateLabel(contractState(c)) | translate }}</span></td>
+              <td class="date-cell">{{ formatDate(c.signed_at) }}<small>{{ 'admin.contractsPage.contractVersion' | translate: { version: c.version } }}</small></td>
+              <td class="date-cell">{{ formatDate(c.expires_at) }}
+                @if (canTerminate(c)) { <small [class.text-warning]="daysRemaining(c) <= 30">{{ 'admin.contractsPage.daysShort' | translate: { days: daysRemaining(c) } }}</small> }
               </td>
-              <td class="muted-cell">{{ c.studio_name ?? '—' }}</td>
-              <td>
-                <span class="badge" [class]="stateClass(contractState(c))">
-                  {{ stateLabel(contractState(c)) | translate }}
-                </span>
-              </td>
-              <td class="muted-cell">{{ formatDate(c.signed_at) }}</td>
-              <td class="muted-cell">{{ formatDate(c.expires_at) }}</td>
-              <td class="muted-cell">
-                @if (c.status === 'active') {
-                  <span [class.text-warning]="daysRemaining(c) <= 30">{{ 'admin.contractsPage.daysShort' | translate: { days: daysRemaining(c) } }}</span>
-                } @else {
-                  —
-                }
-              </td>
-              <td class="identity-cell">
-                @if (c.has_identity_document) {
-                  <span class="identity-type">{{ typeLabel(c.identity_document_type) | translate }}</span>
-                  <button type="button" class="identity-view" (click)="viewing.set(c)">
-                    {{ 'admin.contractsPage.viewDocument' | translate }}
-                  </button>
-                } @else {
-                  <span class="muted-cell">{{ 'admin.contractsPage.noIdentity' | translate }}</span>
-                }
-              </td>
-              <td class="signature-cell">
-                @if (c.signature_photo_url) {
-                  <img class="signature-img" [src]="c.signature_photo_url"
-                       [alt]="'admin.contractsPage.signatureAlt' | translate: { name: c.producer_name }" />
-                }
-                <span class="signed-name">{{ c.signed_name || '—' }}</span>
-                <span class="signature-meta" [title]="c.user_agent">
-                  {{ methodLabel(c.signature_method) | translate }}
-                  @if (c.terms_version) { · {{ 'admin.contractsPage.termsVersion' | translate: { version: c.terms_version } }} }
-                  @if (c.language) { · {{ c.language | uppercase }} }
-                  @if (c.ip_address) { · {{ c.ip_address }} }
-                </span>
-              </td>
+              <td><div class="row-actions" [attr.aria-label]="'admin.contractsPage.actions' | translate">
+                <button type="button" class="action-button" [attr.aria-expanded]="expanded() === c.id" [attr.aria-controls]="'contract-details-' + c.id" (click)="expanded.set(expanded() === c.id ? null : c.id)">{{ 'admin.contractsPage.details' | translate }}</button>
+                @if (c.has_identity_document) { <button type="button" class="action-button" (click)="viewing.set(c)">{{ 'admin.contractsPage.viewDocument' | translate }}</button> }
+                @if (canTerminate(c)) { <button type="button" class="action-button danger" (click)="openTermination(c)">{{ 'admin.contractsPage.terminate' | translate }}</button> }
+              </div></td>
             </tr>
+            @if (expanded() === c.id) {
+              <tr class="details-row" [id]="'contract-details-' + c.id"><td colspan="5">
+                <dl class="contract-details">
+                  <div><dt>{{ 'admin.identityDocument.account' | translate }}</dt><dd>{{ c.producer_email }} · #{{ c.producer_id }}</dd></div>
+                  <div><dt>{{ 'admin.contractsPage.colSignature' | translate }}</dt><dd>{{ c.signed_name || '—' }} · {{ methodLabel(c.signature_method) | translate }}</dd>
+                    @if (c.signature_photo_url) { <img class="signature-img" [src]="c.signature_photo_url" [alt]="'admin.contractsPage.signatureAlt' | translate: { name: c.producer_name }" /> }
+                  </div>
+                  <div><dt>{{ 'admin.contractsPage.signingMetadata' | translate }}</dt><dd>{{ c.language | uppercase }} · {{ 'admin.contractsPage.termsVersion' | translate: { version: c.terms_version } }}</dd></div>
+                  <div><dt>{{ 'admin.contractsPage.ipAddress' | translate }}</dt><dd>{{ c.ip_address || '—' }}</dd></div>
+                  <div><dt>{{ 'admin.contractsPage.userAgent' | translate }}</dt><dd>{{ c.user_agent || '—' }}</dd></div>
+                  @if (c.status === 'terminated') {
+                    <div><dt>{{ 'admin.contractsPage.terminatedOn' | translate }}</dt><dd>{{ c.terminated_at | date:'medium' }}</dd></div>
+                    <div><dt>{{ 'admin.contractsPage.terminatedBy' | translate }}</dt><dd>#{{ c.terminated_by || '—' }}</dd></div>
+                    <div><dt>{{ 'admin.contractsPage.reason' | translate }}</dt><dd class="reason-text">{{ c.termination_reason }}</dd></div>
+                  }
+                </dl>
+              </td></tr>
+            }
           }
         </tbody>
       </table>
+    </div>
+  }
+
+  @if (terminating(); as c) {
+    <div class="termination-overlay" appModalBackdrop (dismiss)="closeTermination()">
+      <section #terminationDialog class="termination-dialog" role="dialog" aria-modal="true" aria-labelledby="termination-title" aria-describedby="termination-impact" tabindex="-1">
+        <h2 id="termination-title">{{ 'admin.contractsPage.terminateTitle' | translate: { name: c.producer_name } }}</h2>
+        <p id="termination-impact">{{ 'admin.contractsPage.terminateImpact' | translate }}</p>
+        <form (ngSubmit)="terminate()">
+          <label for="termination-reason">{{ 'admin.contractsPage.reason' | translate }}</label>
+          <textarea id="termination-reason" name="reason" [(ngModel)]="reason" required maxlength="2000" rows="5" [disabled]="saving()" aria-describedby="termination-hint"></textarea>
+          <small id="termination-hint">{{ 'admin.contractsPage.reasonHint' | translate }}</small>
+          @if (terminationError(); as error) { <p class="error-banner" role="alert">{{ error | translate }}</p> }
+          <div class="dialog-actions">
+            <button type="button" class="action-button" (click)="closeTermination()" [disabled]="saving()">{{ 'admin.contractsPage.cancel' | translate }}</button>
+            <button type="submit" class="action-button danger" [disabled]="saving() || !reason.trim() || reason.trim().length > 2000">{{ (saving() ? 'admin.contractsPage.terminating' : 'admin.contractsPage.confirmTermination') | translate }}</button>
+          </div>
+        </form>
+      </section>
     </div>
   }
 

@@ -16,6 +16,8 @@ import { formatKigali, LifecycleStatus, lifecycleBadgeClass, lifecycleLabelKey }
   `,
   styles: [`
     :host { display: inline-flex; }
+    :host(.film-status-wrap) { max-width: 100%; }
+    :host(.film-status-wrap) .film-status { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
     .film-status {
       display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
       font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap;

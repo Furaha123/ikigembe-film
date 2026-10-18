@@ -54,8 +54,7 @@ export class ProducerLayoutComponent implements OnInit {
     { labelKey: 'nav.dashboard',   path: '/producer/dashboard',   icon: 'dashboard', exact: false },
     ...(this.isReady() ? [{ labelKey: 'nav.upload', path: '/producer/upload', icon: 'upload', exact: false }] : []),
     { labelKey: 'nav.movies',      path: '/producer/movies',      icon: 'movies', exact: false },
-    { labelKey: 'nav.wallet',      path: '/producer/wallet',      icon: 'wallet', exact: false },
-    { labelKey: 'nav.withdrawals', path: '/producer/withdrawals', icon: 'withdrawals', exact: false },
+    { labelKey: 'nav.payouts',      path: '/producer/wallet',      icon: 'wallet', exact: false },
     { labelKey: 'nav.statements',  path: '/producer/statements',  icon: 'withdrawals', exact: false },
     { labelKey: 'nav.contracts',   path: '/producer/contracts',   icon: 'contracts', exact: false },
     ...this.marketplace.tabs().map(t => ({ labelKey: t.labelKey, path: t.route!, icon: t.icon as string, exact: !!t.exact })),
@@ -82,7 +81,7 @@ export class ProducerLayoutComponent implements OnInit {
     const media = pick('movies', 'upload');
     if (media.length) groups.push({ groupKey: 'nav.group.mediaDistribution', items: media });
 
-    const finance = pick('wallet', 'withdrawals', 'contracts', 'access');
+    const finance = pick('wallet', 'statements', 'contracts', 'access');
     if (finance.length) groups.push({ groupKey: 'nav.group.financialsAccess', items: finance });
 
     const settings = pick('settings');
@@ -182,7 +181,7 @@ export class ProducerLayoutComponent implements OnInit {
     if (type === 'film_approved' || type === 'account_approved') return 'check';
     if (type === 'film_rejected' || type === 'account_rejected') return 'cross';
     if (type === 'film_changes_requested' || type === 'contract_deadline_missed') return 'warning';
-    if (type === 'contract_required' || type === 'contract_expiring' || type === 'contract_expired') return 'contract';
+    if (type === 'contract_required' || type === 'contract_expiring' || type === 'contract_expired' || type === 'contract_terminated') return 'contract';
     return 'bell';
   }
 
@@ -193,7 +192,7 @@ export class ProducerLayoutComponent implements OnInit {
       this.producerService.markNotificationRead(n.id).subscribe();
     }
     this.showNotifDropdown.set(false);
-    if (n.type === 'contract_required' || n.type === 'contract_expiring' || n.type === 'contract_expired') {
+    if (n.type === 'contract_required' || n.type === 'contract_expiring' || n.type === 'contract_expired' || n.type === 'contract_terminated') {
       this.router.navigate(['/producer/contracts/start']);
     } else if (n.type === 'film_changes_requested' || n.type === 'contract_deadline_missed') {
       this.router.navigate(['/producer/movies']);

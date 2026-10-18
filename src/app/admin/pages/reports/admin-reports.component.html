@@ -77,18 +77,21 @@
         </div>
       </div>
 
-      <div class="topbar-right">
+    </div>
+    <div class="filter-toolbar">
+      <div class="filter-toolbar__filters">
         <!-- Quick range presets -->
         <div class="range-presets">
           @for (r of rangePresets; track r) {
-            <button class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
+            <button type="button" [attr.aria-pressed]="selectedRange() === r" class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
           }
         </div>
 
         <!-- Custom date range picker -->
         <app-date-picker (dateChange)="onDateChange($event)" />
 
-        <div class="topbar-sep"></div>
+      </div>
+      <div class="filter-toolbar__actions">
 
         <!-- Show chart toggle -->
         <label class="chart-toggle" for="ar-chart-toggle">
@@ -115,7 +118,7 @@
     <!-- Active report section -->
     <div class="report-area" [class.no-chart]="!showChart()">
       @switch (activeReport()) {
-        @case ('revenue')     { <app-revenue-trend /> }
+        @case ('revenue')     { <app-revenue-trend [embedded]="true" [showChart]="showChart()" /> }
         @case ('movies')      { <app-top-movies /> }
         @case ('users')       { <app-user-growth /> }
         @case ('withdrawals') { <app-withdrawal-summary /> }

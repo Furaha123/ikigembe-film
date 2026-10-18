@@ -1,6 +1,6 @@
 import {
-  Component, inject, signal, computed, OnInit,
-  AfterViewChecked, ViewChild, ElementRef, PLATFORM_ID, OnDestroy,
+  ChangeDetectionStrategy, Component, inject, signal, computed, input, OnInit, afterRenderEffect, viewChild,
+  ElementRef, PLATFORM_ID, OnDestroy,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -12,22 +12,27 @@ import {
   Chart, CategoryScale, LinearScale, Tooltip, Legend,
   LineController, LineElement, PointElement, Filler,
 } from 'chart.js';
-import * as XLSX from 'xlsx';
+import { RouterLink } from '@angular/router';
+import { ReportMetricComponent } from '../report-metric.component';
 import { toLocalDateString } from '../../../../shared/utils/local-date';
 
 Chart.register(CategoryScale, LinearScale, Tooltip, Legend, LineController, LineElement, PointElement, Filler);
 
 @Component({
   selector: 'app-revenue-trend',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, DatePickerComponent, TranslatePipe],
+  imports: [CommonModule, DatePickerComponent, TranslatePipe, RouterLink, ReportMetricComponent],
   templateUrl: './revenue-trend.component.html',
   styleUrl: './revenue-trend.component.scss',
 })
-export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestroy {
+export class RevenueTrendComponent implements OnInit, OnDestroy {
   private readonly adminService = inject(AdminService);
   private readonly translate    = inject(TranslateService);
   private readonly platformId   = inject(PLATFORM_ID);
+
+  readonly embedded = input(false);
+  readonly showChart = input(true);
 
   dateFrom = signal<string>(this.defaultFrom());
   dateTo   = signal<string>(toLocalDateString(new Date()));
@@ -35,16 +40,15 @@ export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestro
   trend      = signal<RevenueTrendItem[]>([]);
   isLoading  = signal(true);
   hasError   = signal(false);
-  activeTab: 'revenue' | 'commission' | 'producer' = 'revenue';
+  activeTab = signal<'revenue' | 'commission' | 'producer'>('revenue');
 
   totalRevenue   = computed(() => this.trend().reduce((s, d) => s + d.total_revenue, 0));
   totalComm      = computed(() => this.trend().reduce((s, d) => s + d.platform_commission, 0));
   totalProd      = computed(() => this.trend().reduce((s, d) => s + d.producer_share, 0));
   totalPurchases = computed(() => this.trend().reduce((s, d) => s + d.purchase_count, 0));
 
-  @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
+  readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private chart: Chart | null = null;
-  private needsBuild = false;
   private sub: Subscription | null = null;
 
   ngOnInit(): void { this.load(); }
@@ -65,7 +69,6 @@ export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestro
     this.sub?.unsubscribe();
     this.isLoading.set(true);
     this.hasError.set(false);
-    this.needsBuild = false;
     this.sub = this.adminService.getRevenueTrend(
       'monthly',
       this.dateFrom() || undefined,
@@ -74,66 +77,102 @@ export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestro
       next: (data) => {
         this.trend.set(data.trend ?? []);
         this.isLoading.set(false);
-        this.needsBuild = true;
       },
       error: () => { this.isLoading.set(false); this.hasError.set(true); },
     });
   }
 
-  ngAfterViewChecked(): void {
-    if (!this.needsBuild || !isPlatformBrowser(this.platformId) || !this.canvas?.nativeElement) return;
-    this.needsBuild = false;
-    this.buildChart();
+  constructor() {
+    afterRenderEffect(() => {
+      this.canvas(); this.timeline(); this.activeTab(); this.isLoading();
+      if (isPlatformBrowser(this.platformId)) this.buildChart();
+    });
+  }
+
+  readonly sortKey = signal<'period_start' | 'total_revenue' | 'producer_share' | 'platform_commission' | 'purchase_count'>('period_start');
+  readonly sortDirection = signal<'ascending' | 'descending'>('ascending');
+  readonly sortedRows = computed(() => {
+    const key = this.sortKey();
+    const direction = this.sortDirection() === 'ascending' ? 1 : -1;
+    return [...this.trend()].sort((a, b) => direction * (key === 'period_start'
+      ? a.period_start.localeCompare(b.period_start) : Number(a[key]) - Number(b[key])));
+  });
+  readonly tableColumns = [
+    { key: 'period_start', label: 'period' }, { key: 'total_revenue', label: 'totalRevenue' },
+    { key: 'producer_share', label: 'producerShare' }, { key: 'platform_commission', label: 'commission' },
+    { key: 'purchase_count', label: 'purchases' },
+  ] as const;
+  readonly timeline = computed(() => {
+    const byMonth = new Map(this.trend().map(row => [row.period_start.slice(0, 7), row]));
+    const start = new Date(this.dateFrom() + 'T00:00:00');
+    const end = new Date(this.dateTo() + 'T00:00:00');
+    const months: { period: string; row: RevenueTrendItem | null }[] = [];
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (cursor <= end) {
+      const period = toLocalDateString(cursor);
+      months.push({ period, row: byMonth.get(period.slice(0, 7)) ?? null });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return months;
+  });
+
+  sortBy(key: typeof this.tableColumns[number]['key']): void {
+    if (this.sortKey() === key) this.sortDirection.update(value => value === 'ascending' ? 'descending' : 'ascending');
+    else { this.sortKey.set(key); this.sortDirection.set('ascending'); }
   }
 
   switchTab(tab: 'revenue' | 'commission' | 'producer'): void {
-    this.activeTab = tab;
-    this.buildChart();
+    this.activeTab.set(tab);
   }
 
   private buildChart(): void {
     this.chart?.destroy();
-    if (!this.canvas?.nativeElement) return;
-    const data   = this.trend();
-    const labels = data.map(d => this.shortMonth(d.period_start));
+    this.chart = null;
+    const canvas = this.canvas()?.nativeElement;
+    if (!canvas || this.isLoading()) return;
+    const data = this.timeline();
+    const labels = data.map(d => this.shortMonth(d.period));
     const colorMap = { revenue: '#C5A253', commission: '#818cf8', producer: '#34d399' };
     const labelMap = { revenue: this.translate.instant('admin.reports.revenueTrend.totalRevenue'), commission: this.translate.instant('admin.reports.revenueTrend.platformCommission'), producer: this.translate.instant('admin.reports.revenueTrend.producerShare') };
     const dataMap  = {
-      revenue:    data.map(d => d.total_revenue),
-      commission: data.map(d => d.platform_commission),
-      producer:   data.map(d => d.producer_share),
+      revenue:    data.map(d => d.row?.total_revenue ?? null),
+      commission: data.map(d => d.row?.platform_commission ?? null),
+      producer:   data.map(d => d.row?.producer_share ?? null),
     };
-    const color = colorMap[this.activeTab];
-    this.chart = new Chart(this.canvas.nativeElement, {
+    const color = colorMap[this.activeTab()];
+    this.chart = new Chart(canvas, {
       type: 'line',
       data: {
         labels,
         datasets: [{
-          label: labelMap[this.activeTab],
-          data: dataMap[this.activeTab],
+          label: labelMap[this.activeTab()],
+          data: dataMap[this.activeTab()],
           borderColor: color,
           backgroundColor: color + '14',
-          fill: true, tension: 0.45,
+          fill: true, tension: 0.15, spanGaps: false, cubicInterpolationMode: 'monotone',
           pointRadius: 4, pointHoverRadius: 7,
           pointBackgroundColor: color, pointBorderColor: '#0f0f0f', pointBorderWidth: 2,
           borderWidth: 2.5,
         }],
       },
       options: {
-        responsive: true, maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false, animation: false, resizeDelay: 100,
+        layout: { padding: { top: 8, right: 12 } },
         interaction: { mode: 'index' as const, intersect: false },
         plugins: {
           legend: { display: false },
           tooltip: {
             backgroundColor: '#1c1c1c', borderColor: '#333', borderWidth: 1,
-            titleColor: '#888', bodyColor: '#e5e5e5', padding: 10,
-            callbacks: { label: (ctx) => `  RWF ${(ctx.parsed.y ?? 0).toLocaleString()}` },
+            titleColor: '#b3b3b3', bodyColor: '#e5e5e5', padding: 10,
+            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${this.exactCurrency(ctx.parsed.y ?? 0)}` },
           },
         },
         scales: {
-          x: { ticks: { color: '#555', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+          x: { ticks: { color: '#b3b3b3', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false }, border: { display: false } },
           y: {
-            ticks: { color: '#555', font: { size: 11 }, callback: (v) => Number(v) >= 1000 ? (Number(v)/1000).toFixed(0)+'K' : String(v) },
+            beginAtZero: true, grace: '8%',
+            title: { display: true, text: 'RWF', color: '#b3b3b3' },
+            ticks: { color: '#b3b3b3', font: { size: 11 }, callback: (v) => Number(v) >= 1000 ? (Number(v)/1000).toFixed(1)+'K' : String(v) },
             grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false },
           },
         },
@@ -141,7 +180,8 @@ export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestro
     });
   }
 
-  export(): void {
+  async export(): Promise<void> {
+    const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
     const dateLabel = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     const rows: (string | number)[][] = [
@@ -149,7 +189,7 @@ export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestro
       [this.translate.instant('admin.reports.generated', { date: dateLabel })],
       [],
       [this.translate.instant('admin.reports.revenueTrend.period'), this.translate.instant('admin.reports.revenueTrend.colTotalRevenueRwf'), this.translate.instant('admin.reports.revenueTrend.colProducerShareRwf'), this.translate.instant('admin.reports.revenueTrend.colCommissionRwf'), this.translate.instant('admin.reports.revenueTrend.purchases')],
-      ...this.trend().map(d => [
+      ...this.sortedRows().map(d => [
         new Date(d.period_start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
         d.total_revenue, d.producer_share, d.platform_commission, d.purchase_count,
       ]),
@@ -160,6 +200,10 @@ export class RevenueTrendComponent implements OnInit, AfterViewChecked, OnDestro
     ws['!cols'] = [{ wch: 20 }, { wch: 22 }, { wch: 22 }, { wch: 20 }, { wch: 12 }];
     XLSX.utils.book_append_sheet(wb, ws, this.translate.instant('admin.reports.revenueTrend.sheetName'));
     XLSX.writeFile(wb, `revenue_trend_${toLocalDateString(new Date())}.xlsx`);
+  }
+
+  exactCurrency(value: number): string {
+    return 'RWF ' + new Intl.NumberFormat('en-RW', { maximumFractionDigits: 2 }).format(value);
   }
 
   fmt(n: number): string {

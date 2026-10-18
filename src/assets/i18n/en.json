@@ -17,6 +17,7 @@
     "upload": "Upload Film",
     "movies": "My Movies",
     "wallet": "Wallet",
+    "payouts": "Payouts",
     "withdrawals": "Withdrawals",
     "contracts": "Contracts",
     "settings": "Settings",
@@ -297,7 +298,7 @@
     }
   },
   "wallet": {
-    "title": "Wallet",
+    "title": "Payouts",
     "subtitle": "Your earnings and monthly payouts.",
     "totalEarnings": "Total Earnings",
     "totalWithdrawn": "Total Withdrawn",
@@ -1297,6 +1298,28 @@
       "endsAfterStarts": "The end must be after the start.",
       "creative": "Creative",
       "creativeHint": "Image file (required).",
+      "bannerDrop": "Drop your banner here",
+      "bannerBrowse": "Choose image",
+      "bannerFormats": "JPEG, PNG or WebP · maximum 5 MB",
+      "bannerWideGuide": "Recommended: 1200 × 400 px (3:1). Live banners use a centered crop: 3:1 on desktop, 16:9 on mobile. Keep key text near the center.",
+      "bannerSidebarGuide": "Recommended sidebar: 1280 × 720 px (16:9). Live banners use a centered cover crop.",
+      "bannerOneFile": "Choose one banner at a time.",
+      "bannerFormat": "Use a JPEG, PNG or WebP image.",
+      "bannerSize": "Choose a non-empty image up to 5 MB.",
+      "bannerUnreadable": "This image could not be read. Choose a valid image file.",
+      "bannerAspectRatio": "Choose a landscape banner close to 3:1 (recommended: 1200 × 400 px). Accepted ratios: 2.7:1–3.3:1. Portrait and mismatched images cannot be saved.",
+      "generalDetails": "General Details",
+      "scheduleStatus": "Schedule & Status",
+      "creativeBanner": "Creative Banner",
+      "bannerChecking": "Checking image…",
+      "bannerRemove": "Remove replacement",
+      "bannerCurrent": "Current banner",
+      "bannerTitleInvalid": "Enter an ad title of 1–255 characters.",
+      "adSaved": "Ad saved successfully.",
+      "statusScheduled": "Scheduled",
+      "statusEnded": "Ended",
+      "pauseAd": "Pause",
+      "enableAd": "Enable",
       "creativeKeep": "Leave empty to keep the current image.",
       "creativeRequired": "Choose an image for the ad.",
       "creativeImage": "The creative must be an image.",
@@ -1383,7 +1406,9 @@
       },
       "releaseTime": "Release time (Kigali)",
       "releaseTimeHint": "Before this moment the film is \"coming soon\": trailer only, no purchase or playback.",
-      "priceHint": "Default Frw 1,000. Only admins can change a film's price; buyers are always charged this amount.",
+      "priceHint": "Only admins can change a film's price; buyers are charged the saved amount.",
+      "platformDefaultPrice": "Current platform default: {{price}} RWF. Applies to new films.",
+      "priceLoadFailed": "Could not load the platform default. Refresh or enter a price manually.",
       "genresHint": "Pick one or more. Manage the list under Genres.",
       "genresLoadError": "Couldn’t load the genre list.",
       "genreInactive": "inactive",
@@ -1651,6 +1676,26 @@
       "loadFailed": "Couldn't load withdrawals. Refresh to try again."
     },
     "contractsPage": {
+      "refresh": "Refresh",
+      "terminated": "Terminated",
+      "actions": "Actions",
+      "details": "Details",
+      "contractVersion": "Agreement v{{version}}",
+      "terminate": "Terminate Contract",
+      "terminateTitle": "Terminate contract for {{name}}?",
+      "terminateImpact": "This ends the agreement and removes this producer’s films from distribution, including scheduled films. The producer will be notified by email. Films will require review before distribution can resume.",
+      "reason": "Termination reason",
+      "reasonHint": "Required. Up to 2,000 characters. This reason will be included in the producer’s notification.",
+      "cancel": "Cancel",
+      "confirmTermination": "Confirm termination",
+      "terminating": "Terminating…",
+      "terminateFailed": "Termination failed. Refresh the contracts list if the agreement has changed, or try again.",
+      "terminateSuccess": "Contract terminated. Distribution stopped and the producer notification was queued.",
+      "signingMetadata": "Agreement details",
+      "ipAddress": "Signing IP address",
+      "userAgent": "Signing device / browser",
+      "terminatedOn": "Terminated on",
+      "terminatedBy": "Terminated by admin",
       "title": "Contracts",
       "subtitle": "Monitor producer distribution agreement status across the platform.",
       "filterAll": "All",
@@ -1834,6 +1879,9 @@
         "movies": "Movies",
         "totalMovies": "Total in library",
         "pendingWithdrawals": "Pending Withdrawals",
+        "pendingPayouts": "Pending Payouts",
+        "noPendingPayouts": "No pending payouts",
+        "viewPayouts": "View monthly payouts",
         "noPendingWithdrawals": "No pending requests",
         "actionNeeded": "Action needed",
         "pendingReview": "pending review",
@@ -1850,6 +1898,14 @@
         "tabRevenue": "Revenue",
         "tabCommission": "Commission",
         "tabPayouts": "Payouts",
+        "peak": "Peak: {{month}} ({{value}})",
+        "current": "This month · to date",
+        "unavailable": "No data",
+        "compared": "vs {{month}} total · current month incomplete",
+        "noBaseline": "Previous-month comparison unavailable",
+        "logScale": "Logarithmic scale",
+        "scaleHelp": "Compare relative changes across quieter and peak months.",
+        "zeroScaleHelp": "Linear scale preserves zero and negative values.",
         "empty": "No trend data available."
       },
       "recentPayments": {
@@ -1860,6 +1916,7 @@
       "quickActions": {
         "title": "Quick Actions",
         "withdrawals": "Manage Withdrawals",
+        "payouts": "Manage Payouts",
         "pendingCount": "{{count}} pending",
         "noPending": "No pending requests",
         "producers": "Manage Producers",
@@ -1901,8 +1958,8 @@
           "sub": "Registrations & activity"
         },
         "withdrawals": {
-          "label": "Withdrawal Summary",
-          "sub": "Payout status by month"
+          "label": "Legacy Withdrawal History",
+          "sub": "Historical requests before monthly payouts"
         },
         "paying": {
           "label": "Paying Users",
@@ -2010,7 +2067,7 @@
         "sheetName": "User Growth"
       },
       "withdrawalSummary": {
-        "title": "Withdrawal Summary",
+        "title": "Legacy Withdrawal History",
         "subtitle": "Monthly withdrawal request status breakdown",
         "completed": "Completed",
         "pending": "Pending",
@@ -2316,6 +2373,11 @@
       "completions": "Completed views"
     },
     "abuse": {
+      "urgentReview": "Urgent · child safety",
+      "rightsReview": "Rights review",
+      "saving": "Saving decision…",
+      "pagination": "Report queue pages",
+      "page": "Page {{page}} of {{pages}} · {{total}} reports",
       "title": "Abuse reports",
       "subtitle": "Reports from users about films, casting calls and actors. Resolving a report records your decision and tells the reporter; act on the content from its moderation page.",
       "itemType": "Item type",
@@ -2713,7 +2775,9 @@
     "navLabel": "Page navigation"
   },
   "ads": {
-    "sponsored": "Sponsored"
+    "sponsored": "Sponsored",
+    "discover": "Explore our partner",
+    "newTab": "Opens in a new tab"
   },
   "terms": {
     "seoTitle": "Terms & Conditions",

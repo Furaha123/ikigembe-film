@@ -17,6 +17,7 @@
     "upload": "Ohereza Filime",
     "movies": "Filime Zanjye",
     "wallet": "Imari",
+    "payouts": "Amafaranga yishyurwa",
     "withdrawals": "Gukura Amafaranga",
     "contracts": "Amasezerano",
     "settings": "Igenamiterere",
@@ -297,7 +298,7 @@
     }
   },
   "wallet": {
-    "title": "Imari",
+    "title": "Amafaranga yishyurwa",
     "subtitle": "Your earnings and monthly payouts.",
     "totalEarnings": "Inyungu Zose",
     "totalWithdrawn": "Yose Yakuwe",
@@ -1297,6 +1298,28 @@
       "endsAfterStarts": "The end must be after the start.",
       "creative": "Creative",
       "creativeHint": "Image file (required).",
+      "bannerDrop": "Shyira ifoto y’iyamamaza hano",
+      "bannerBrowse": "Hitamo ifoto",
+      "bannerFormats": "JPEG, PNG cyangwa WebP · nturenze MB 5",
+      "bannerWideGuide": "Ingano isabwa: 1200 × 400 px (3:1). Ifoto igaragazwa hagati: 3:1 kuri mudasobwa, 16:9 kuri telefoni. Shyira amagambo y’ingenzi hagati.",
+      "bannerSidebarGuide": "Ku ruhande: 1280 × 720 px (16:9). Ifoto igaragazwa hagati kandi ikuzuza umwanya.",
+      "bannerOneFile": "Hitamo ifoto imwe buri gihe.",
+      "bannerFormat": "Koresha ifoto ya JPEG, PNG cyangwa WebP.",
+      "bannerSize": "Hitamo ifoto itarimo ubusa kandi itarenza MB 5.",
+      "bannerUnreadable": "Iyi foto ntiyashoboye gusomwa. Hitamo indi foto iboneye.",
+      "bannerAspectRatio": "Hitamo ifoto itambitse ifite igipimo cyegereye 3:1 (ingano isabwa: 1200 × 400 px). Ibipimo byemewe: 2.7:1–3.3:1. Amafoto ahagaze cyangwa afite ibindi bipimo ntashobora kubikwa.",
+      "generalDetails": "Amakuru rusange",
+      "scheduleStatus": "Igihe n’imimerere",
+      "creativeBanner": "Ifoto y’iyamamaza",
+      "bannerChecking": "Kugenzura ifoto…",
+      "bannerRemove": "Kuraho ifoto nshya",
+      "bannerCurrent": "Ifoto isanzwe",
+      "bannerTitleInvalid": "Andika umutwe w’iyamamaza ufite inyuguti 1–255.",
+      "adSaved": "Iyamamaza ryabitswe.",
+      "statusScheduled": "Ryateganyijwe",
+      "statusEnded": "Ryarangiye",
+      "pauseAd": "Hagarika",
+      "enableAd": "Emeza",
       "creativeKeep": "Leave empty to keep the current image.",
       "creativeRequired": "Choose an image for the ad.",
       "creativeImage": "The creative must be an image.",
@@ -1383,7 +1406,9 @@
       },
       "releaseTime": "Release time (Kigali)",
       "releaseTimeHint": "Before this moment the film is \"coming soon\": trailer only, no purchase or playback.",
-      "priceHint": "Default Frw 1,000. Only admins can change a film's price; buyers are always charged this amount.",
+      "priceHint": "Abayobozi bonyine ni bo bashobora guhindura igiciro cya filime; abaguzi bishyura igiciro cyabitswe.",
+      "platformDefaultPrice": "Igiciro gisanzwe cya porogaramu: {{price}} RWF. Gikoreshwa kuri filime nshya.",
+      "priceLoadFailed": "Igiciro gisanzwe nticyabonetse. Ongera ugerageze cyangwa wandike igiciro.",
       "genresHint": "Pick one or more. Manage the list under Genres.",
       "genresLoadError": "Couldn’t load the genre list.",
       "genreInactive": "inactive",
@@ -1651,6 +1676,26 @@
       "loadFailed": "Couldn't load withdrawals. Refresh to try again."
     },
     "contractsPage": {
+      "refresh": "Ongera ufungure",
+      "terminated": "Yaseshwe",
+      "actions": "Ibikorwa",
+      "details": "Ibisobanuro",
+      "contractVersion": "Amasezerano v{{version}}",
+      "terminate": "Sesa amasezerano",
+      "terminateTitle": "Gusesa amasezerano ya {{name}}?",
+      "terminateImpact": "Ibi bisesa amasezerano kandi bigahagarika gukwirakwiza filime z’uyu mutunganya, harimo n’iziteganyijwe. Azamenyeshwa kuri imeli. Filime zizongera gusuzumwa mbere yo gukwirakwizwa.",
+      "reason": "Impamvu yo gusesa",
+      "reasonHint": "Ni ngombwa. Inyuguti zitarenze 2.000. Iyi mpamvu izoherezwa mu butumwa bugenewe umutunganya.",
+      "cancel": "Reka",
+      "confirmTermination": "Emeza iseswa",
+      "terminating": "Biraseswa…",
+      "terminateFailed": "Gusesa byanze. Ongera ufungure urutonde niba amasezerano yahindutse, cyangwa wongere ugerageze.",
+      "terminateSuccess": "Amasezerano yaseshwe. Ikwirakwizwa ryahagaritswe kandi ubutumwa bugenewe umutunganya bwashyizwe ku murongo.",
+      "signingMetadata": "Ibisobanuro by’amasezerano",
+      "ipAddress": "Aderesi ya IP yakoreshejwe mu gusinya",
+      "userAgent": "Igikoresho / mushakisha yakoreshejwe mu gusinya",
+      "terminatedOn": "Yaseshwe ku wa",
+      "terminatedBy": "Umuyobozi wayasheshe",
       "title": "Contracts",
       "subtitle": "Monitor producer distribution agreement status across the platform.",
       "filterAll": "All",
@@ -1834,6 +1879,9 @@
         "movies": "Movies",
         "totalMovies": "Total in library",
         "pendingWithdrawals": "Pending Withdrawals",
+        "pendingPayouts": "Amafaranga ategereje kwishyurwa",
+        "noPendingPayouts": "Nta mafaranga ategereje kwishyurwa",
+        "viewPayouts": "Reba ubwishyu bwa buri kwezi",
         "noPendingWithdrawals": "No pending requests",
         "actionNeeded": "Action needed",
         "pendingReview": "pending review",
@@ -1850,6 +1898,14 @@
         "tabRevenue": "Revenue",
         "tabCommission": "Commission",
         "tabPayouts": "Payouts",
+        "peak": "Ukwezi kwinjije menshi: {{month}} ({{value}})",
+        "current": "Uku kwezi · kugeza ubu",
+        "unavailable": "Nta makuru",
+        "compared": "ugereranyije n’igiteranyo cya {{month}} · uku kwezi ntikurarangira",
+        "noBaseline": "Nta gereranya n’ukwezi gushize rihari",
+        "logScale": "Igipimo cya logarithme",
+        "scaleHelp": "Gereranya impinduka z’amezi yinjije make n’ayinjiye menshi.",
+        "zeroScaleHelp": "Igipimo gisanzwe kigaragaza zeru n’imibare iri munsi yayo.",
         "empty": "No trend data available."
       },
       "recentPayments": {
@@ -1860,6 +1916,7 @@
       "quickActions": {
         "title": "Quick Actions",
         "withdrawals": "Manage Withdrawals",
+        "payouts": "Gucunga ubwishyu",
         "pendingCount": "{{count}} pending",
         "noPending": "No pending requests",
         "producers": "Manage Producers",
@@ -1901,8 +1958,8 @@
           "sub": "Registrations & activity"
         },
         "withdrawals": {
-          "label": "Withdrawal Summary",
-          "sub": "Payout status by month"
+          "label": "Amateka yo gukura amafaranga",
+          "sub": "Ubusabe bwa kera mbere y'ubwishyu bwa buri kwezi"
         },
         "paying": {
           "label": "Paying Users",
@@ -2010,7 +2067,7 @@
         "sheetName": "User Growth"
       },
       "withdrawalSummary": {
-        "title": "Withdrawal Summary",
+        "title": "Amateka yo gukura amafaranga",
         "subtitle": "Monthly withdrawal request status breakdown",
         "completed": "Completed",
         "pending": "Pending",
@@ -2316,6 +2373,11 @@
       "completions": "Completed views"
     },
     "abuse": {
+      "urgentReview": "Byihutirwa · umutekano w’abana",
+      "rightsReview": "Kugenzura uburenganzira",
+      "saving": "Kubika icyemezo…",
+      "pagination": "Impapuro za raporo",
+      "page": "Urupapuro {{page}} muri {{pages}} · raporo {{total}}",
       "title": "Abuse reports",
       "subtitle": "Reports from users about films, casting calls and actors. Resolving a report records your decision and tells the reporter; act on the content from its moderation page.",
       "itemType": "Item type",
@@ -2713,7 +2775,9 @@
     "navLabel": "Page navigation"
   },
   "ads": {
-    "sponsored": "Sponsored"
+    "sponsored": "Sponsored",
+    "discover": "Menya umufatanyabikorwa wacu",
+    "newTab": "Bifungukira mu yindi tab"
   },
   "terms": {
     "seoTitle": "Terms & Conditions",

@@ -1,22 +1,43 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal, computed, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminService } from '../../services/admin.service';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { IdentityDocumentDialogComponent } from '../../shared/components/identity-document/identity-document-dialog.component';
 import { ProducerContractItem } from '../../models/admin.interface';
 
-type ContractFilter = 'all' | 'active' | 'expiring' | 'expired' | 'none';
+type ContractFilter = 'all' | 'active' | 'expiring' | 'expired' | 'terminated' | 'none';
 
 @Component({
   selector: 'app-admin-contracts',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, AdminSectionTabsComponent, IdentityDocumentDialogComponent],
+  imports: [CommonModule, FormsModule, ModalBackdropDirective, TranslatePipe, AdminSectionTabsComponent, IdentityDocumentDialogComponent],
   templateUrl: './admin-contracts.component.html',
   styleUrl: './admin-contracts.component.scss',
 })
 export class AdminContractsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly document = inject(DOCUMENT);
+  private previousFocus: HTMLElement | null = null;
+  private dialog?: HTMLElement;
+
+  @ViewChild('terminationDialog') set terminationDialog(ref: ElementRef<HTMLElement> | undefined) {
+    this.dialog = ref?.nativeElement;
+    if (this.dialog) queueMicrotask(() => this.dialog?.querySelector<HTMLTextAreaElement>('textarea')?.focus());
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  trapFocus(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || !this.dialog) return;
+    const elements = this.dialog.querySelectorAll<HTMLElement>('textarea:not(:disabled), button:not(:disabled)');
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    if (!first) { event.preventDefault(); this.dialog.focus(); return; }
+    if (event.shiftKey && this.document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && this.document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
 
   contracts = signal<ProducerContractItem[]>([]);
   loading   = signal(true);
@@ -24,6 +45,51 @@ export class AdminContractsComponent implements OnInit {
   filter    = signal<ContractFilter>('all');
   /** Contract whose identity document is open. */
   viewing   = signal<ProducerContractItem | null>(null);
+  expanded = signal<number | null>(null);
+  terminating = signal<ProducerContractItem | null>(null);
+  saving = signal(false);
+  terminationError = signal<string | null>(null);
+  success = signal(false);
+  reason = '';
+
+  openTermination(c: ProducerContractItem) {
+    if (!this.canTerminate(c)) return;
+    this.previousFocus = this.document.activeElement as HTMLElement | null;
+    this.reason = '';
+    this.success.set(false);
+    this.terminationError.set(null);
+    this.terminating.set(c);
+  }
+
+  closeTermination() {
+    if (!this.saving()) {
+      this.terminating.set(null);
+      this.previousFocus?.focus();
+    }
+  }
+
+  canTerminate(c: ProducerContractItem): boolean {
+    return c.status === 'active' && this.daysRemaining(c) > 0;
+  }
+
+  terminate() {
+    const c = this.terminating();
+    if (!c || !this.canTerminate(c) || this.saving() || !this.reason.trim() || this.reason.trim().length > 2000) return;
+    this.saving.set(true);
+    this.terminationError.set(null);
+    this.adminService.terminateContract(c.id, this.reason.trim()).subscribe({
+      next: result => {
+        this.contracts.update(rows => rows.map(row => row.id === c.id ? result.contract : row));
+        this.saving.set(false);
+        this.closeTermination();
+        this.success.set(true);
+      },
+      error: () => {
+        this.saving.set(false);
+        this.terminationError.set('admin.contractsPage.terminateFailed');
+      },
+    });
+  }
 
   filtered = computed(() => {
     const f = this.filter();
@@ -37,6 +103,12 @@ export class AdminContractsComponent implements OnInit {
       : this.contracts().filter(c => this.contractState(c) === f).length;
 
   ngOnInit() {
+    this.load();
+  }
+
+  load() {
+    this.loading.set(true);
+    this.error.set(null);
     this.adminService.getProducerContracts().subscribe({
       next:  (data) => { this.contracts.set(data); this.loading.set(false); },
       error: ()     => { this.error.set('admin.contractsPage.loadFailed'); this.loading.set(false); },
@@ -47,7 +119,9 @@ export class AdminContractsComponent implements OnInit {
     return Math.ceil((new Date(c.expires_at).getTime() - Date.now()) / 86400000);
   }
 
-  contractState(c: ProducerContractItem): 'active' | 'expiring' | 'expired' | 'none' {
+  contractState(c: ProducerContractItem): Exclude<ContractFilter, 'all'> {
+    if (c.status === 'terminated') return 'terminated';
+    if (!c.signed_at) return 'none';
     if (c.status === 'expired') return 'expired';
     const days = this.daysRemaining(c);
     if (days <= 0) return 'expired';
@@ -56,13 +130,15 @@ export class AdminContractsComponent implements OnInit {
   }
 
   stateLabel(state: string): string {
+    if (state === 'terminated') return 'admin.contractsPage.terminated';
     if (state === 'active')   return 'admin.contractsPage.active';
     if (state === 'expiring') return 'admin.contractsPage.expiringSoon';
     if (state === 'expired')  return 'admin.contractsPage.expired';
-    return 'admin.contractsPage.none';
+    return 'admin.contractsPage.notSigned';
   }
 
   stateClass(state: string): string {
+    if (state === 'terminated') return 'badge-terminated';
     if (state === 'active')   return 'badge-active';
     if (state === 'expiring') return 'badge-expiring';
     if (state === 'expired')  return 'badge-expired';

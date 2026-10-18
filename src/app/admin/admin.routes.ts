@@ -85,7 +85,8 @@ export const adminRoutes: Routes = [
       },
       {
         path: 'withdrawals',
-        loadComponent: () => import('./pages/withdrawals/admin-withdrawals.component').then(m => m.AdminWithdrawalsComponent),
+        redirectTo: 'payouts',
+        pathMatch: 'full',
       },
       {
         path: 'contracts',

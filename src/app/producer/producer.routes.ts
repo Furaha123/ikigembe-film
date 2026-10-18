@@ -43,7 +43,8 @@ export const producerRoutes: Routes = [
       },
       {
         path: 'withdrawals',
-        loadComponent: () => import('./pages/withdrawals/producer-withdrawals.component').then(m => m.ProducerWithdrawalsComponent),
+        redirectTo: 'wallet',
+        pathMatch: 'full',
       },
       {
         path: 'contracts',

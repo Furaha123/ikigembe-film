@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject, signal, computed, viewChild, ElementRef, afterRenderEffect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -6,6 +6,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   AbuseReportService, AbuseStatus, AbuseTargetType, AdminAbuseReport,
 } from '../../../core/services/abuse-report.service';
+import { Subscription } from 'rxjs';
+import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 
 /**
@@ -14,25 +16,39 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
  */
 @Component({
   selector: 'app-admin-abuse-reports',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, LoadingSkeletonComponent],
   templateUrl: './admin-abuse-reports.component.html',
-  styleUrl: '../payments/admin-payments.component.scss',
+  styleUrls: ['../payments/admin-payments.component.scss', './admin-abuse-reports.component.scss'],
 })
-export class AdminAbuseReportsComponent implements OnInit {
+export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
   private readonly api = inject(AbuseReportService);
   private readonly translate = inject(TranslateService);
+
+  private readonly resolutionNote = viewChild<ElementRef<HTMLTextAreaElement>>('resolutionNote');
+
+  constructor() {
+    afterRenderEffect(() => this.resolutionNote()?.nativeElement.focus());
+  }
 
   readonly statuses: AbuseStatus[] = ['open', 'actioned', 'dismissed'];
   readonly targets: AbuseTargetType[] = ['film', 'casting_call', 'actor'];
   reports = signal<AdminAbuseReport[]>([]);
   counts = signal<Partial<Record<AbuseStatus, number>>>({});
   loading = signal(true);
+  readonly hasLoadError = signal(false);
   error = signal<string | null>(null);
   notice = signal<string | null>(null);
   busyId = signal<number | null>(null);
   resolving = signal<{ id: number; status: 'actioned' | 'dismissed' } | null>(null);
   note = '';
+  readonly page = signal(1);
+  readonly pageSize = 10;
+  readonly total = signal(0);
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
+  private listSub?: Subscription;
+  private resolveSub?: Subscription;
   status: AbuseStatus = 'open';
   targetType: AbuseTargetType | '' = '';
 
@@ -41,20 +57,48 @@ export class AdminAbuseReportsComponent implements OnInit {
   }
 
   load(): void {
+    this.listSub?.unsubscribe();
     this.loading.set(true);
+    this.hasLoadError.set(false);
     this.error.set(null);
-    this.api.adminList({ status: this.status, target_type: this.targetType }).subscribe({
-      next: ({ results, counts }) => { this.reports.set(results); this.counts.set(counts); this.loading.set(false); },
-      error: (err: unknown) => { this.loading.set(false); this.fail(err); },
+    this.listSub = this.api.adminList({ status: this.status, target_type: this.targetType, page: this.page(), page_size: this.pageSize }).subscribe({
+      next: ({ results, counts, count }) => {
+        this.reports.set(results);
+        this.counts.set(counts);
+        this.total.set(count ?? results.length);
+        if (this.page() > this.totalPages()) {
+          this.page.set(this.totalPages());
+          this.load();
+          return;
+        }
+        this.loading.set(false);
+      },
+      error: (err: unknown) => { this.loading.set(false); this.hasLoadError.set(true); this.fail(err); },
     });
   }
 
   setStatus(s: AbuseStatus): void {
+    if (this.busyId() !== null || this.status === s) return;
     this.status = s;
+    this.filterChanged();
+  }
+
+  filterChanged(): void {
+    this.page.set(1);
+    this.resolving.set(null);
+    this.notice.set(null);
+    this.load();
+  }
+
+  goToPage(page: number): void {
+    if (this.loading() || this.busyId() !== null || page < 1 || page > this.totalPages()) return;
+    this.page.set(page);
+    this.resolving.set(null);
     this.load();
   }
 
   startResolve(id: number, status: 'actioned' | 'dismissed'): void {
+    if (this.busyId() !== null) return;
     this.note = '';
     this.error.set(null);
     this.resolving.set({ id, status });
@@ -68,15 +112,26 @@ export class AdminAbuseReportsComponent implements OnInit {
       return;
     }
     this.busyId.set(r.id);
-    this.api.resolve(r.id, r.status, this.note.trim()).subscribe({
+    this.resolveSub = this.api.resolve(r.id, r.status, this.note.trim()).subscribe({
       next: () => {
         this.busyId.set(null);
         this.resolving.set(null);
         this.notice.set(this.translate.instant('admin.abuse.resolved'));
         this.load();
       },
-      error: (err: unknown) => { this.busyId.set(null); this.fail(err); this.load(); },
+      error: (err: unknown) => { this.busyId.set(null); this.fail(err); },
     });
+  }
+
+  resizeNote(event: Event): void {
+    const textarea = event.target as HTMLTextAreaElement;
+    textarea.style.height = 'auto';
+    textarea.style.height = textarea.scrollHeight + 'px';
+  }
+
+  ngOnDestroy(): void {
+    this.listSub?.unsubscribe();
+    this.resolveSub?.unsubscribe();
   }
 
   private fail(err: unknown): void {

@@ -74,7 +74,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       labelKey: 'admin.nav.financials',
       path: '/admin/payments',
       icon: 'withdrawals',
-      activePaths: ['/admin/payments', '/admin/finance', '/admin/payouts', '/admin/withdrawals', '/admin/contracts'],
+      activePaths: ['/admin/payments', '/admin/finance', '/admin/payouts', '/admin/contracts'],
     },
     {
       labelKey: 'admin.nav.marketplace',
@@ -85,7 +85,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     {
       labelKey: 'admin.nav.abuseReports',
       path: '/admin/abuse-reports',
-      icon: 'marketplace',
+      icon: 'shield-alert',
       activePaths: ['/admin/abuse-reports'],
     },
     {
@@ -97,7 +97,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     {
       labelKey: 'admin.nav.auditLog',
       path: '/admin/audit-log',
-      icon: 'reports',
+      icon: 'audit',
       activePaths: ['/admin/audit-log'],
     },
     {
@@ -115,7 +115,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     {
       labelKey: 'admin.nav.usage',
       path: '/admin/usage',
-      icon: 'pulse',
+      icon: 'server',
       activePaths: ['/admin/usage'],
     },
     {
@@ -156,6 +156,12 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     ) {
       this.sidebarOpen.set(false);
     }
+  }
+
+  @HostListener('document:keydown.escape')
+  closeDisclosures() {
+    this.showUserDropdown.set(false);
+    this.closeSidebarOnMobile();
   }
 
   toggleUserDropdown(event: Event) {

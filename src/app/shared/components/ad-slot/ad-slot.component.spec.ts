@@ -1,7 +1,7 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { AdSlotComponent, AD_VISIBLE_MS } from './ad-slot.component';
 import { AdsService } from '../../../core/services/ads.service';
 import { DataSaverService } from '../../../core/services/data-saver.service';
@@ -67,6 +67,54 @@ describe('AdSlotComponent', () => {
     const img = el().querySelector('img')!;
     expect(img.getAttribute('alt')).toBe('MTN MoMo');
     expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('src')).toBe(AD.creative_url);
+    expect(el().querySelector('.ad-fallback')).toBeNull();
+  });
+
+  it('shows a skeleton through API and media loading, then clears it on success', () => {
+    const response = new Subject<Ad[]>();
+    ads.list.and.returnValue(response);
+    setup();
+    expect(el().querySelector('[aria-busy="true"]')).toBeTruthy();
+    expect(el().querySelector('a')).toBeNull();
+    response.next([AD]);
+    fixture.detectChanges();
+    expect(el().querySelector('.ad-media-skeleton')).toBeTruthy();
+    const img = el().querySelector('img')!;
+    Object.defineProperty(img, 'naturalWidth', { value: 1200 });
+    Object.defineProperty(img, 'naturalHeight', { value: 400 });
+    img.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(el().querySelector('.ad-skeleton')).toBeNull();
+    expect(el().querySelector('aside')?.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('hides the loading slot if the API fails', () => {
+    const response = new Subject<Ad[]>();
+    ads.list.and.returnValue(response);
+    setup();
+    response.error(new Error('Network failure'));
+    fixture.detectChanges();
+    expect(el().children.length).toBe(0);
+  });
+
+  it('warns in development for a missing asset and never creates an empty image', () => {
+    const warning = spyOn(console, 'warn');
+    ads.list.and.returnValue(of([{ ...AD, creative_url: '  ' }]));
+    setup();
+    expect(warning).toHaveBeenCalledWith(jasmine.stringContaining('Active ad 7'));
+    expect(el().querySelector('img')).toBeNull();
+    expect(el().querySelector('.ad-skeleton')).toBeNull();
+  });
+
+  it('ignores stale image events and allows a replacement asset to load', () => {
+    setup();
+    const oldImage = el().querySelector('img')!;
+    fixture.componentInstance.ad.set({ ...AD, creative_url: 'https://cdn.test/new.jpg' });
+    oldImage.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(el().querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/new.jpg');
+    expect(el().querySelector('.ad-media-skeleton')).toBeTruthy();
   });
 
   it('opens the target in a new tab with noopener noreferrer sponsored', () => {
@@ -135,4 +183,58 @@ describe('AdSlotComponent', () => {
     tick(AD_VISIBLE_MS * 2);
     expect(ads.trackImpression).not.toHaveBeenCalled();
   }));
+  it('renders supplied URLs even when the hostname or path mentions placeholders', () => {
+    ads.list.and.returnValue(of([{ ...AD, creative_url: 'https://placehold.co/1200x400?text=Banner' }]));
+    setup();
+    expect(el().querySelector('img')?.getAttribute('src')).toBe('https://placehold.co/1200x400?text=Banner');
+    expect(el().querySelector('.ad-fallback')).toBeNull();
+    fixture.componentInstance.ad.set({ ...AD, creative_url: '/ads/creatives/placeholder-banner.png' });
+    fixture.detectChanges();
+    expect(el().querySelector('img')?.getAttribute('src')).toBe('/ads/creatives/placeholder-banner.png');
+    expect(el().querySelector('.ad-fallback')).toBeNull();
+  });
+
+  it('shows a branded fallback only when no creative URL is supplied', () => {
+    setup();
+    fixture.componentInstance.ad.set({ ...AD, creative_url: null }); fixture.detectChanges();
+    expect(el().querySelector('img')).toBeNull();
+    expect(el().querySelector('.ad-fallback')).toBeTruthy();
+    expect(el().querySelector('a')?.getAttribute('href')).toBe(AD.target_url);
+    fixture.componentInstance.ad.set({ ...AD, creative_url: '' }); fixture.detectChanges();
+    expect(el().querySelector('img')).toBeNull();
+    expect(el().querySelector('.ad-fallback')).toBeTruthy();
+  });
+
+  it('replaces a failed image without displaying a broken image icon', () => {
+    setup();
+    el().querySelector('img')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(el().querySelector('img')).toBeNull();
+    expect(el().querySelector('.ad-label')).toBeTruthy();
+    expect(el().querySelector('.ad-skeleton')).toBeNull();
+    expect(el().querySelector('.ad-fallback__name')?.textContent).toBe(AD.name);
+  });
+
+  it('displays successfully loaded creatives regardless of their dimensions', () => {
+    setup();
+    const img = el().querySelector('img')!;
+    Object.defineProperty(img, 'naturalWidth', { value: 1200, configurable: true });
+    Object.defineProperty(img, 'naturalHeight', { value: 400, configurable: true });
+    img.dispatchEvent(new Event('load')); fixture.detectChanges();
+    expect(img.classList.contains('ad-img--loaded')).toBeTrue();
+    Object.defineProperty(img, 'naturalWidth', { value: 100 });
+    img.dispatchEvent(new Event('load')); fixture.detectChanges();
+    expect(el().querySelector('img')).toBe(img);
+    expect(img.classList.contains('ad-img--loaded')).toBeTrue();
+    expect(el().querySelector('.ad-fallback')).toBeNull();
+    expect(el().querySelector('.ad-skeleton')).toBeNull();
+  });
+
+  it('keeps placeholder URLs out of fallback text and labels', () => {
+    ads.list.and.returnValue(of([{ ...AD, name: 'https://placehold.co/1200', creative_url: null }]));
+    setup();
+    expect(el().textContent).not.toContain('https://');
+    expect(el().querySelector('a')?.getAttribute('aria-label')).toContain('Ikigembe');
+  });
+
 });

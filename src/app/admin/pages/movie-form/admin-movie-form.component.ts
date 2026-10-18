@@ -43,7 +43,6 @@ type EditableMovie = MovieDetailResponse & {
  * `video_file` / `trailer_file` uploads. Images are sent as files.
  */
 import { isoToKigaliParts, kigaliDateTimeToIso } from '../../../shared/utils/local-date';
-import { DEFAULT_FILM_PRICE } from '../../../shared/models/video-content.interface';
 @Component({
   selector: 'app-admin-movie-form',
   imports: [CommonModule, ReactiveFormsModule, TranslatePipe],
@@ -72,6 +71,8 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
   producers  = signal<ProducerItem[]>([]);
   isSaving   = signal(false);
   saveError  = signal<string | null>(null);
+  defaultFilmPrice = signal<number | null>(null);
+  priceLoadFailed = signal(false);
 
   // ── File state ────────────────────────────────────────────────────────
   thumbnailFile = signal<File | null>(null);
@@ -103,7 +104,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     overview:     ['', Validators.required],
     release_date: ['', Validators.required],
     release_time: ['00:00'],   // Kigali time; the film is purchasable/streamable from this moment
-    price:        [DEFAULT_FILM_PRICE, [Validators.required, Validators.min(1)]],
+    price:        this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
     cast:         [''],
     director:     [''],
     writer:       [''],
@@ -128,6 +129,19 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
       this.isEditMode.set(true);
       this.loadMovieForEdit(+id);
     }
+    this.loadDefaultFilmPrice();
+  }
+
+  loadDefaultFilmPrice() {
+    this.priceLoadFailed.set(false);
+    this.adminService.getDefaultFilmPrice().subscribe({
+      next: price => {
+        this.defaultFilmPrice.set(price);
+        const control = this.form.controls.price;
+        if (!this.isEditMode() && control.pristine && control.value === null) control.setValue(price);
+      },
+      error: () => this.priceLoadFailed.set(true),
+    });
   }
 
   ngOnDestroy(): void {
@@ -147,7 +161,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
           ...(movie.release_at
             ? { release_date: isoToKigaliParts(movie.release_at).date, release_time: isoToKigaliParts(movie.release_at).time }
             : { release_date: movie.release_date ?? '', release_time: '00:00' }),
-          price:        movie.price ?? DEFAULT_FILM_PRICE,
+          price:        movie.price ?? null,
           cast:         list(movie.cast),
           director:     movie.director ?? '',
           writer:       movie.writer ?? '',
@@ -292,7 +306,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     fd.append('overview',     v.overview ?? '');
     fd.append('release_date', v.release_date ?? '');
     if (v.release_date) fd.append('release_at', kigaliDateTimeToIso(v.release_date, v.release_time));
-    fd.append('price',        String(v.price ?? DEFAULT_FILM_PRICE));
+    if (v.price != null) fd.append('price', String(v.price));
     fd.append('is_active',    String(v.is_active ?? true));
 
     const list = (s: string | null | undefined) => JSON.stringify((s ?? '').split(',').map(x => x.trim()).filter(Boolean));

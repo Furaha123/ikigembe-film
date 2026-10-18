@@ -2,9 +2,6 @@
  * Server-computed availability (apps/movies/release.py): `released` can be bought and streamed;
  * `coming_soon` shows metadata and the trailer only; `unavailable` is only seen by admins/owners.
  */
-/** Platform default selling price (RWF), mirrors the API's DEFAULT_FILM_PRICE. Display/default only. */
-export const DEFAULT_FILM_PRICE = 1000;
-
 export type ReleaseState = 'released' | 'coming_soon' | 'unavailable';
 
 export interface IVideoContent {

@@ -219,6 +219,7 @@ export interface ProducerNotification {
     | 'contract_required'
     | 'contract_expiring'
     | 'contract_expired'
+    | 'contract_terminated'
     | 'contract_deadline_missed';
   message: string;
   read: boolean;

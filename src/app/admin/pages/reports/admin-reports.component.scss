@@ -360,8 +360,14 @@ $ctrl-width: 256px;
   overflow: auto;
 
   /* Hide child export buttons & date pickers — topbar handles both */
-  ::ng-deep .btn-export           { display: none; }
-  ::ng-deep app-date-picker { display: none; }
+  ::ng-deep app-top-movies .btn-export,
+  ::ng-deep app-user-growth .btn-export,
+  ::ng-deep app-withdrawal-summary .btn-export,
+  ::ng-deep app-paying-users .btn-export { display: none; }
+  ::ng-deep app-top-movies app-date-picker,
+  ::ng-deep app-user-growth app-date-picker,
+  ::ng-deep app-withdrawal-summary app-date-picker,
+  ::ng-deep app-paying-users app-date-picker { display: none; }
 
   /* Hide chart when toggled off */
   &.no-chart ::ng-deep .chart-body { display: none !important; }
@@ -389,3 +395,10 @@ $ctrl-width: 256px;
   .main-topbar { flex-wrap: wrap; }
   .report-area { padding: 0.75rem; }
 }
+
+.filter-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--ik-border); }
+.filter-toolbar__filters { display: flex; flex: 1 1 380px; align-items: center; flex-wrap: wrap; gap: .75rem; min-width: 0; }
+.filter-toolbar__actions { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+.range-presets { flex-wrap: wrap; flex-shrink: 1; }
+.range-btn, .btn-export { min-height: 44px; }
+@media (max-width: 640px) { .filter-toolbar { padding: .75rem; } .filter-toolbar__actions { width: 100%; justify-content: flex-end; } }

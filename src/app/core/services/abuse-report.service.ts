@@ -45,11 +45,13 @@ export class AbuseReportService {
     return this.http.post<AbuseReport>(`${environment.apiUrl}/abuse-reports/`, body);
   }
 
-  adminList(filters: { status?: AbuseStatus | ''; target_type?: AbuseTargetType | '' } = {}):
-    Observable<{ results: AdminAbuseReport[]; counts: Record<AbuseStatus, number> }> {
+  adminList(filters: { status?: AbuseStatus | ''; target_type?: AbuseTargetType | ''; page?: number; page_size?: number } = {}):
+    Observable<{ results: AdminAbuseReport[]; counts: Record<AbuseStatus, number>; count?: number }> {
     let params = new HttpParams().set('status', filters.status ?? 'open');
+    if (filters.page) params = params.set('page', filters.page);
+    if (filters.page_size) params = params.set('page_size', filters.page_size);
     if (filters.target_type) params = params.set('target_type', filters.target_type);
-    return this.http.get<{ results: AdminAbuseReport[]; counts: Record<AbuseStatus, number> }>(
+    return this.http.get<{ results: AdminAbuseReport[]; counts: Record<AbuseStatus, number>; count?: number }>(
       `${environment.apiUrl}/admin/dashboard/abuse-reports/`, { params });
   }
 

@@ -6,7 +6,7 @@
     </div>
     <label class="field">
       <span>{{ 'admin.abuse.itemType' | translate }}</span>
-      <select [(ngModel)]="targetType" (ngModelChange)="load()" name="targetType">
+      <select [(ngModel)]="targetType" (ngModelChange)="filterChanged()" [disabled]="busyId() !== null" name="targetType">
         <option value="">{{ 'admin.abuse.allItems' | translate }}</option>
         @for (t of targets; track t) { <option [value]="t">{{ 'admin.abuse.target.' + t | translate }}</option> }
       </select>
@@ -15,63 +15,87 @@
 
   <div class="filters" role="group" [attr.aria-label]="'admin.abuse.statusFilter' | translate">
     @for (s of statuses; track s) {
-      <button type="button" class="btn small" [class.ghost]="status !== s" [attr.aria-pressed]="status === s" (click)="setStatus(s)">
+      <button type="button" class="btn small" [class.ghost]="status !== s" [attr.aria-pressed]="status === s" (click)="setStatus(s)" [disabled]="busyId() !== null">
         {{ 'admin.abuse.status.' + s | translate }} ({{ counts()[s] ?? 0 }})
       </button>
     }
   </div>
 
-  <div aria-live="polite">
+  <div class="queue-feedback" aria-live="polite">
     @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
   </div>
 
+  <div class="moderation-queue" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
+    <span class="sr-only" role="status">{{ 'admin.payments.loading' | translate }}</span>
+    <app-loading-skeleton />
+  } @else if (hasLoadError()) {
+    <div class="empty-state"><button class="btn ghost" type="button" (click)="load()">{{ 'admin.reports.retry' | translate }}</button></div>
   } @else if (reports().length === 0) {
     <div class="empty-state">{{ 'admin.abuse.empty' | translate }}</div>
   } @else {
-    <ul class="refund-list">
+    <ul class="report-cards">
       @for (r of reports(); track r.id) {
-        <li>
-          <div class="row-between">
-            <strong>{{ 'admin.abuse.target.' + r.target_type | translate }} · {{ r.target_label }}</strong>
-            <span class="muted">{{ r.created_at | date:'medium' }}</span>
-          </div>
-          <p>
-            <span class="warn">{{ 'abuse.category.' + r.category | translate }}</span>
-            @if (r.open_reports_for_item > 1) {
-              · {{ 'admin.abuse.openForItem' | translate: { count: r.open_reports_for_item } }}
-            }
-          </p>
-          @if (r.details) { <p>“{{ r.details }}”</p> }
-          <p class="muted">{{ 'admin.abuse.reportedBy' | translate: { who: r.reporter } }}</p>
-          @if (r.status !== 'open') {
-            <p class="muted">
-              {{ 'admin.abuse.resolvedBy' | translate: { who: r.reviewed_by ?? '—', date: (r.reviewed_at | date:'medium') } }}
-              @if (r.resolution_note) { — {{ r.resolution_note }} }
-            </p>
-          }
-          <div class="drawer-actions">
-            <a class="btn small ghost" [routerLink]="r.admin_link">{{ 'admin.abuse.openItem' | translate }}</a>
-            @if (r.status === 'open') {
-              @if (resolving()?.id === r.id) {
-                <label class="field">
-                  <span>{{ (resolving()!.status === 'actioned' ? 'admin.abuse.actionNote' : 'admin.abuse.dismissNote') | translate }}</span>
-                  <input type="text" name="note-{{ r.id }}" [(ngModel)]="note" maxlength="1000" />
-                </label>
-                <button type="button" class="btn small ghost" (click)="resolving.set(null)">{{ 'admin.payments.cancel' | translate }}</button>
-                <button type="button" class="btn small" (click)="confirmResolve()" [disabled]="busyId() === r.id" [attr.aria-busy]="busyId() === r.id">
-                  {{ 'admin.payments.confirm' | translate }}
-                </button>
-              } @else {
-                <button type="button" class="btn small" (click)="startResolve(r.id, 'actioned')">{{ 'admin.abuse.markActioned' | translate }}</button>
-                <button type="button" class="btn small ghost" (click)="startResolve(r.id, 'dismissed')">{{ 'admin.abuse.dismiss' | translate }}</button>
+        <li class="report-card" [class.report-card--urgent]="r.category === 'minor_safety'" [attr.aria-busy]="busyId() === r.id">
+          <article [attr.aria-labelledby]="'report-title-' + r.id">
+            <header class="report-card__header">
+              <div class="report-card__identity">
+                <span class="ik-badge report-type">{{ 'admin.abuse.target.' + r.target_type | translate }}</span>
+                <span class="report-card__id">#{{ r.id }}</span>
+                <h2 [id]="'report-title-' + r.id">{{ r.target_label }}</h2>
+              </div>
+              <time [attr.datetime]="r.created_at">{{ r.created_at | date:'medium' }}</time>
+            </header>
+            <div class="report-card__badges">
+              @if (r.category === 'minor_safety') {
+                <span class="ik-badge severity severity--urgent">{{ 'admin.abuse.urgentReview' | translate }}</span>
+              } @else if (r.category === 'copyright') {
+                <span class="ik-badge severity severity--rights">{{ 'admin.abuse.rightsReview' | translate }}</span>
               }
+              <span class="report-reason">{{ 'abuse.category.' + r.category | translate }}</span>
+              <span class="report-status">{{ 'admin.abuse.status.' + r.status | translate }}</span>
+              @if (r.open_reports_for_item > 1) {
+                <span class="repeat-reports">{{ 'admin.abuse.openForItem' | translate: { count: r.open_reports_for_item } }}</span>
+              }
+            </div>
+            <p class="report-card__reporter">{{ 'admin.abuse.reportedBy' | translate: { who: r.reporter } }}</p>
+            @if (r.details) { <blockquote class="report-card__notes">{{ r.details }}</blockquote> }
+            @if (r.status !== 'open') {
+              <div class="report-card__resolution">
+                <p>{{ 'admin.abuse.resolvedBy' | translate: { who: r.reviewed_by ?? '—', date: (r.reviewed_at | date:'medium') } }}</p>
+                @if (r.resolution_note) { <p>{{ r.resolution_note }}</p> }
+              </div>
             }
-          </div>
+            <footer class="report-card__actions">
+              <a class="btn ghost" [routerLink]="r.admin_link">{{ 'admin.abuse.openItem' | translate }} <span aria-hidden="true">↗</span></a>
+              @if (r.status === 'open' && resolving()?.id !== r.id) {
+                <button type="button" class="btn" (click)="startResolve(r.id, 'actioned')" [disabled]="busyId() !== null">{{ 'admin.abuse.markActioned' | translate }}</button>
+                <button type="button" class="btn ghost" (click)="startResolve(r.id, 'dismissed')" [disabled]="busyId() !== null">{{ 'admin.abuse.dismiss' | translate }}</button>
+              }
+            </footer>
+            @if (r.status === 'open' && resolving()?.id === r.id) {
+              <form class="resolve-form" (ngSubmit)="confirmResolve()">
+                <label class="field" [for]="'note-' + r.id">{{ (resolving()!.status === 'actioned' ? 'admin.abuse.actionNote' : 'admin.abuse.dismissNote') | translate }}</label>
+                <textarea #resolutionNote (input)="resizeNote($event)" class="ik-control" [id]="'note-' + r.id" name="note" [(ngModel)]="note" maxlength="1000" rows="3" [required]="resolving()!.status === 'actioned'" [disabled]="busyId() !== null"></textarea>
+                <div class="report-card__actions">
+                  <button type="button" class="btn ghost" (click)="resolving.set(null)" [disabled]="busyId() !== null">{{ 'admin.payments.cancel' | translate }}</button>
+                  <button type="submit" class="btn" [disabled]="busyId() !== null" [attr.aria-busy]="busyId() === r.id">
+                    @if (busyId() === r.id) { <span class="action-spinner" aria-hidden="true"></span> }
+                    {{ (busyId() === r.id ? 'admin.abuse.saving' : resolving()!.status === 'actioned' ? 'admin.abuse.markActioned' : 'admin.abuse.dismiss') | translate }}
+                  </button>
+                </div>
+              </form>
+            }
+          </article>
         </li>
       }
     </ul>
   }
+  </div>
+  <nav class="queue-pagination" [attr.aria-label]="'admin.abuse.pagination' | translate">
+    <button type="button" class="btn ghost" (click)="goToPage(page() - 1)" [disabled]="loading() || busyId() !== null || page() === 1">{{ 'admin.table.previous' | translate }}</button>
+    <span role="status">{{ 'admin.abuse.page' | translate: { page: page(), pages: totalPages(), total: total() } }}</span>
+    <button type="button" class="btn ghost" (click)="goToPage(page() + 1)" [disabled]="loading() || busyId() !== null || page() >= totalPages()">{{ 'admin.table.next' | translate }}</button>
+  </nav>
 </div>

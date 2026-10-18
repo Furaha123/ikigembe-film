@@ -1,7 +1,9 @@
 import {
-  AfterViewChecked, Component, ElementRef, Input, NgZone, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject, signal,
+  AfterViewChecked, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Input, NgZone, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject, signal, computed, effect, isDevMode,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdsService } from '../../../core/services/ads.service';
 import { DataSaverService } from '../../../core/services/data-saver.service';
@@ -13,11 +15,13 @@ export const AD_VISIBLE_MS = 1000;
 
 /**
  * One sponsored slot. Renders nothing (no box, no layout shift) when there is
- * no live ad, the request fails, data saver is on, or during SSR. Tracking is
+ * no live ad, the request fails, data saver is on, or during SSR. A skeleton
+ * reserves the slot while fetching; missing media uses a branded fallback. Tracking is
  * browser-only and never blocks navigation.
  */
 @Component({
   selector: 'app-ad-slot',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [TranslatePipe],
   templateUrl: './ad-slot.component.html',
@@ -32,8 +36,43 @@ export class AdSlotComponent implements OnInit, AfterViewChecked, OnDestroy {
   private readonly dataSaver = inject(DataSaverService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly zone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
 
   ad = signal<Ad | null>(null);
+  readonly loading = signal(false);
+  private readonly rejectedUrl = signal<string | null>(null);
+  readonly loadedUrl = signal<string | null>(null);
+  readonly displayName = computed(() => {
+    const name = this.ad()?.name?.trim();
+    return name && !/^(https?:\/\/|www\.)/i.test(name) ? name : 'Ikigembe';
+  });
+  readonly creativeSource = computed(() => {
+    const source = this.ad()?.creative_url?.trim();
+    if (!source || source === this.rejectedUrl()) return null;
+    return source;
+  });
+  readonly mediaLoading = computed(() => !!this.creativeSource() && this.loadedUrl() !== this.creativeSource());
+
+  constructor() {
+    effect(() => {
+      const ad = this.ad();
+      if (isDevMode() && ad && !this.creativeSource()) {
+        console.warn(`[AdSlot] Active ad ${ad.id} (${this.placement}) has a missing or unusable banner asset.`);
+      }
+    });
+  }
+
+  onImageLoad(ad: Ad): void {
+    if (this.ad() !== ad) return;
+    this.loadedUrl.set(ad.creative_url?.trim() ?? null);
+  }
+
+  rejectCreative(ad: Ad): void {
+    if (this.ad() === ad) {
+      this.loadedUrl.set(null);
+      this.rejectedUrl.set(ad.creative_url?.trim() ?? null);
+    }
+  }
 
   private observer: IntersectionObserver | null = null;
   private observedEl: HTMLElement | null = null;
@@ -43,10 +82,17 @@ export class AdSlotComponent implements OnInit, AfterViewChecked, OnDestroy {
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId) || this.dataSaver.isActive()) return;
-    this.ads.list(this.placement).subscribe(list => {
-      const first = list.find(a => !!a.creative_url) ?? null;
+    this.loading.set(true);
+    this.ads.list(this.placement).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loading.set(false)),
+    ).subscribe({ next: list => {
+      const first = list[0] ?? null;
+      this.rejectedUrl.set(null);
+      this.loadedUrl.set(null);
       this.ad.set(first);
-    });
+      this.loading.set(false);
+    }, error: () => { this.ad.set(null); } });
   }
 
   ngAfterViewChecked(): void {

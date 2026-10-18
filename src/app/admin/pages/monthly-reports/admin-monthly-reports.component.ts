@@ -15,7 +15,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent],
   templateUrl: './admin-monthly-reports.component.html',
-  styleUrl: '../payments/admin-payments.component.scss',
+  styleUrls: ['../payments/admin-payments.component.scss', './monthly-export.scss'],
 })
 export class AdminMonthlyReportsComponent implements OnInit {
   private readonly api = inject(AdminFinanceService);

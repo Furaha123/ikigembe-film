@@ -1,4 +1,4 @@
-<div class="admin-page">
+<div class="admin-page films-page">
   <app-admin-section-tabs [tabs]="[
     { labelKey: 'admin.nav.movies', path: '/admin/movies', exact: true },
     { labelKey: 'admin.nav.filmRequests', path: '/admin/film-requests', exact: true },
@@ -82,9 +82,10 @@
                 <td class="muted">{{ formatDuration(s.duration_minutes ?? 0) }}</td>
                 <td class="muted">{{ s.submission_date | date:'d MMM yyyy' }}</td>
                 <td>
-                  <app-film-status-badge [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
+                  <app-film-status-badge class="film-status-wrap" [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
                 </td>
-                <td class="actions" (click)="$event.stopPropagation()">
+                <td class="film-actions-cell" (click)="$event.stopPropagation()">
+                  <div class="film-actions">
                   @if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
                     <button class="action-btn approve" (click)="approveSubmission(s.id)" [disabled]="actionId() === s.id">
                       {{ actionId() === s.id ? '…' : ('admin.movies.approve' | translate) }}
@@ -106,6 +107,7 @@
                     <button class="action-btn reject" (click)="openLifecycle(s, 'unpublish')">{{ 'admin.movies.lifecycle.unpublish' | translate }}</button>
                   }
                   <button class="action-btn danger" (click)="openRemoveConfirm(s.id)">{{ 'admin.movies.remove' | translate }}</button>
+                  </div>
                 </td>
               </tr>
             }
@@ -169,10 +171,12 @@
                     }
                   </button>
                 </td>
-                <td class="actions">
+                <td class="film-actions-cell">
+                  <div class="film-actions">
                   <button class="action-btn edit" (click)="goToEdit(movie.id)">{{ 'admin.movies.edit' | translate }}</button>
                   <button class="action-btn neutral" (click)="revenueMovie.set(movie)">{{ 'admin.revenue.open' | translate }}</button>
                   <button class="action-btn danger" (click)="confirmDeleteMovie(movie.id)" [disabled]="actionId() === movie.id">{{ 'admin.movies.delete' | translate }}</button>
+                  </div>
                 </td>
               </tr>
             }

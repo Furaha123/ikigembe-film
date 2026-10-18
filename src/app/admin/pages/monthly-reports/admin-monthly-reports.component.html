@@ -45,10 +45,13 @@
       <section class="refund-form" aria-labelledby="report-title">
         <div class="row-between">
           <h2 id="report-title">{{ 'admin.monthlyReports.reportFor' | translate: { month: r.month } }}</h2>
-          <div class="drawer-actions">
-            <button type="button" class="btn ghost" (click)="download('csv')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'csv'">CSV</button>
-            <button type="button" class="btn ghost" (click)="download('pdf')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'pdf'">PDF</button>
-          </div>
+          <details class="monthly-export" (keydown.escape)="$any($event.currentTarget).open = false">
+            <summary>{{ 'admin.reports.export' | translate }} · PDF · CSV</summary>
+            <div class="monthly-export__options">
+              <button type="button" class="btn ghost" (click)="download('csv')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'csv'">CSV</button>
+              <button type="button" class="btn ghost" (click)="download('pdf')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'pdf'">PDF</button>
+            </div>
+          </details>
         </div>
         <p class="muted">
           {{ 'admin.monthlyReports.generatedInfo' | translate: { date: (r.generated_at | date:'medium'), by: r.generated_by ?? ('admin.monthlyReports.scheduled' | translate) } }}

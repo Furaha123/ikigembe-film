@@ -145,6 +145,17 @@ export class AdminService {
       .pipe(map(r => r.contracts));
   }
 
+  getDefaultFilmPrice(): Observable<number> {
+    return this.http.get<{ settings: { default_film_price: number } }>(`${BASE}/admin/dashboard/platform-settings/`)
+      .pipe(map(response => response.settings.default_film_price));
+  }
+
+  terminateContract(contractId: number, reason: string): Observable<{ contract: ProducerContractItem; unpublished_count: number }> {
+    return this.http.post<{ contract: ProducerContractItem; unpublished_count: number }>(
+      `${BASE}/admin/dashboard/contracts/${contractId}/terminate/`, { termination_reason: reason },
+    );
+  }
+
   /** Fresh 5-minute link to the ID a producer signed with; the API logs every call. */
   getContractIdentityDocument(contractId: number): Observable<ContractIdentityDocument> {
     return this.http.get<ContractIdentityDocument>(`${BASE}/admin/dashboard/contracts/${contractId}/identity-document/`);

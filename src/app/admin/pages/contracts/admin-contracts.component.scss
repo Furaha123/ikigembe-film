@@ -5,7 +5,33 @@ $border:  #2a2a2a;
 $surface: #141414;
 $muted:   #888;
 
-.admin-page { max-width: 1100px; }
+.admin-page { max-width: 1100px; width: 100%; min-width: 0; }
+table { min-width: 840px; }
+.producer-cell { display: flex; align-items: center; gap: .65rem; }
+small { display: block; color: $muted; margin-top: .3rem; font-size: .75rem; }
+.date-cell { white-space: nowrap; }
+.row-actions { display: flex; justify-content: flex-end; gap: .4rem; flex-wrap: wrap; }
+.actions-heading { text-align: right; }
+.action-button { padding: .45rem .65rem; border: 1px solid #555; border-radius: 6px; background: #202020; color: #eee; cursor: pointer; white-space: nowrap; font: inherit; font-size: .8rem; }
+.action-button:hover { background: #303030; }
+.action-button.danger { color: #fca5a5; border-color: #934242; background: #381e1e; }
+.action-button:disabled { opacity: .5; cursor: wait; }
+button:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outline: 2px solid $gold; outline-offset: 3px; }
+.badge.badge-terminated { color: #fca5a5; background: #38282d; }
+.contract-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: .5rem 0; }
+.contract-details dt { color: $muted; font-size: .75rem; margin-bottom: .4rem; }
+.contract-details dd { margin: 0; overflow-wrap: anywhere; font-size: .85rem; }
+.reason-text { white-space: pre-wrap; }
+.details-row { background: #181818; }
+.termination-overlay { position: fixed; inset: 0; z-index: 1100; background: #000b; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.termination-dialog { width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto; padding: 1.5rem; background: #181818; color: #eee; border: 1px solid $border; border-radius: 12px; }
+.termination-dialog h2 { margin-top: 0; font-size: 1.25rem; }
+.termination-dialog p { line-height: 1.6; }
+.termination-dialog label { display: block; margin-bottom: .5rem; }
+.termination-dialog textarea { box-sizing: border-box; width: 100%; resize: vertical; background: #101010; color: #eee; border: 1px solid #555; border-radius: 6px; padding: .75rem; font: inherit; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+.success-banner { color: #4ade80; padding: .75rem 1rem; border: 1px solid #285d3b; border-radius: 8px; }
+@media (max-width: 640px) { .contract-details { grid-template-columns: 1fr 1fr; } .termination-dialog { padding: 1rem; } }
 
 .page-header {
   display: flex;

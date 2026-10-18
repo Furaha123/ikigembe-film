@@ -143,7 +143,10 @@ export interface ProducerContractItem {
   producer_name: string;
   studio_name: string | null;
   version: number;
-  status: 'active' | 'expired';
+  status: 'active' | 'expired' | 'terminated';
+  terminated_at?: string | null;
+  terminated_by?: number | null;
+  termination_reason?: string;
   signed_at: string;
   expires_at: string;
   /** Older contracts only (drawn on screen or an uploaded photo). */
@@ -170,7 +173,7 @@ export interface ProducerDocuments {
   identity_document: {
     contract_id: number;
     contract_version: number;
-    contract_status: 'active' | 'expired';
+    contract_status: 'active' | 'expired' | 'terminated';
     signed_name: string;
     signed_at: string;
     document_type: IdentityDocumentType;

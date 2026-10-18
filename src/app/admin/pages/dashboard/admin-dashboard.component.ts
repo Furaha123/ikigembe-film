@@ -1,35 +1,40 @@
 import {
-  Component, signal, computed, inject, OnInit, OnDestroy,
-  AfterViewChecked, ViewChild, ElementRef, PLATFORM_ID,
+  ChangeDetectionStrategy, Component, signal, computed, inject, OnInit, OnDestroy,
+  afterRenderEffect, viewChild, ElementRef, PLATFORM_ID,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import {
-  Chart, CategoryScale, LinearScale, Tooltip,
+  Chart, CategoryScale, LinearScale, LogarithmicScale, Tooltip,
   LineController, LineElement, PointElement, Filler,
 } from 'chart.js';
 import { AdminService } from '../../services/admin.service';
+import { AdminFinanceService } from '../../services/admin-finance.service';
 import type { DashboardOverview, RevenueTrendItem, TransactionHistory } from '../../models/admin.interface';
+import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { toLocalDateString } from '../../../shared/utils/local-date';
 
-Chart.register(CategoryScale, LinearScale, Tooltip, LineController, LineElement, PointElement, Filler);
+Chart.register(CategoryScale, LinearScale, LogarithmicScale, Tooltip, LineController, LineElement, PointElement, Filler);
 
 type ChartTab = 'revenue' | 'commission' | 'producer';
 
 @Component({
   selector: 'app-admin-dashboard',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe],
+  imports: [CommonModule, RouterLink, TranslatePipe, LoadingSkeletonComponent],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',
 })
-export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDestroy {
+export class AdminDashboardComponent implements OnInit, OnDestroy {
+  private readonly translate = inject(TranslateService);
   private readonly adminService = inject(AdminService);
+  private readonly financeService = inject(AdminFinanceService);
   private readonly platformId   = inject(PLATFORM_ID);
 
-  @ViewChild('trendChart') chartCanvas!: ElementRef<HTMLCanvasElement>;
+  readonly chartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('trendChart');
 
   overview  = signal<DashboardOverview | null>(null);
   trend     = signal<RevenueTrendItem[]>([]);
@@ -42,6 +47,34 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
 
   activeTab = signal<ChartTab>('revenue');
 
+  readonly logScale = signal(false);
+  readonly metricKey = computed(() => ({ revenue: 'total_revenue', commission: 'platform_commission', producer: 'producer_share' } as const)[this.activeTab()]);
+  readonly metricLabel = computed(() => ({ revenue: 'tabRevenue', commission: 'tabCommission', producer: 'tabPayouts' } as const)[this.activeTab()]);
+  readonly orderedTrend = computed(() => [...this.trend()].sort((a, b) => a.period_start.localeCompare(b.period_start)));
+  readonly chartValues = computed(() => this.orderedTrend().map(row => Number(row[this.metricKey()])));
+  readonly canUseLog = computed(() => this.chartValues().length > 0 && this.chartValues().every(value => value > 0));
+  readonly chartSummary = computed(() => {
+    const rows = this.orderedTrend();
+    if (!rows.length) return null;
+    const key = this.metricKey();
+    const peak = rows.reduce((best, row) => row[key] > best[key] ? row : best);
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const baselineMonth = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
+    const current = rows.find(row => row.period_start.slice(0, 7) === month);
+    const baseline = rows.find(row => row.period_start.slice(0, 7) === baselineMonth);
+    const change = current && baseline && baseline[key] > 0
+      ? Math.round((current[key] - baseline[key]) / baseline[key] * 1000) / 10 : null;
+    return { peakMonth: this.shortMonth(peak.period_start), peakValue: peak[key],
+      currentValue: current?.[key] ?? null, change,
+      baselineMonth: this.shortMonth(baselineMonth + '-01') };
+  });
+
+  exactCurrency(value: number): string {
+    return 'RWF ' + new Intl.NumberFormat('en-RW', { maximumFractionDigits: 2 }).format(value);
+  }
+
   readonly today = new Date().toLocaleDateString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
@@ -51,7 +84,8 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
   producerPayout = computed(() => this.overview()?.financials.producer_revenue   ?? 0);
   revenueToday   = computed(() => this.overview()?.financials.revenue_today      ?? 0);
   revenueMonth   = computed(() => this.overview()?.financials.revenue_this_month ?? 0);
-  pendingCount   = computed(() => this.txHistory()?.pending_withdrawals_total ?? this.txHistory()?.pending_withdrawals.length ?? 0);
+  pendingCount = signal<number | null>(null);
+  loadingPayouts = signal(true);
   recentPayments = computed(() => (this.txHistory()?.payments ?? []).slice(0, 5));
 
   /** Month-over-month % change derived from the last two trend data points. */
@@ -70,13 +104,17 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
   producerTrend  = this.trendChange('producer_share');
 
   private chart: Chart | null = null;
-  private needsBuild = false;
   private subs: Subscription[] = [];
 
   ngOnInit(): void {
+    this.subs.push(this.translate.onLangChange.subscribe(() => this.buildChart()));
     this.loadOverview();
     this.loadTrend();
     this.loadTransactions();
+    this.subs.push(this.financeService.payouts().subscribe({
+      next: data => { this.pendingCount.set(data.summary.pending.count); this.loadingPayouts.set(false); },
+      error: () => this.loadingPayouts.set(false),
+    }));
   }
 
   private loadOverview(): void {
@@ -98,7 +136,7 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
         toLocalDateString(from),
         toLocalDateString(to),
       ).subscribe({
-        next: (d)  => { this.trend.set(d.trend ?? []); this.loadingTrend.set(false); this.needsBuild = true; },
+        next: (d)  => { this.trend.set(d.trend ?? []); this.loadingTrend.set(false); },
         error: ()  => { this.loadingTrend.set(false); },
       })
     );
@@ -113,22 +151,36 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
     );
   }
 
-  setTab(tab: ChartTab): void {
-    this.activeTab.set(tab);
-    this.buildChart();
+  constructor() {
+    // The conditional canvas must exist and have its final layout before Chart.js measures it.
+    afterRenderEffect(() => {
+      const canvas = this.chartCanvas();
+      const loading = this.loadingTrend();
+      this.trend();
+      this.activeTab();
+      this.logScale();
+
+      if (!isPlatformBrowser(this.platformId)) return;
+      if (!canvas || loading) {
+        this.chart?.destroy();
+        this.chart = null;
+        return;
+      }
+      this.buildChart();
+    });
   }
 
-  ngAfterViewChecked(): void {
-    if (!this.needsBuild || !isPlatformBrowser(this.platformId) || !this.chartCanvas?.nativeElement) return;
-    this.needsBuild = false;
-    this.buildChart();
+  setTab(tab: ChartTab): void {
+    this.activeTab.set(tab);
   }
 
   private buildChart(): void {
     this.chart?.destroy();
-    if (!this.chartCanvas?.nativeElement) return;
+    this.chart = null;
+    const canvas = this.chartCanvas()?.nativeElement;
+    if (!canvas) return;
 
-    const data   = this.trend();
+    const data   = this.orderedTrend();
     const tab    = this.activeTab();
     const labels = data.map(d => this.shortMonth(d.period_start));
 
@@ -137,23 +189,19 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
       commission: '#818cf8',
       producer:   '#34d399',
     };
-    const dataMap: Record<ChartTab, number[]> = {
-      revenue:    data.map(d => d.total_revenue),
-      commission: data.map(d => d.platform_commission),
-      producer:   data.map(d => d.producer_share),
-    };
-
     const color = colorMap[tab];
-    this.chart = new Chart(this.chartCanvas.nativeElement, {
+    this.chart = new Chart(canvas, {
       type: 'line',
       data: {
         labels,
         datasets: [{
-          data: dataMap[tab],
+          label: this.translate.instant('admin.dashboard.chart.' + this.metricLabel()),
+          data: this.chartValues(),
           borderColor: color,
           backgroundColor: color + '18',
           fill: true,
-          tension: 0.45,
+          tension: 0.15,
+          cubicInterpolationMode: 'monotone',
           pointRadius: 4,
           pointHoverRadius: 7,
           pointBackgroundColor: color,
@@ -164,6 +212,9 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
       },
       options: {
         responsive: true,
+        resizeDelay: 100,
+        animation: false,
+        layout: { padding: { top: 12, right: 12 } },
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
@@ -172,30 +223,32 @@ export class AdminDashboardComponent implements OnInit, AfterViewChecked, OnDest
             backgroundColor: '#1c1c1c',
             borderColor: '#333',
             borderWidth: 1,
-            titleColor: '#888',
+            titleColor: '#b3b3b3',
             bodyColor: '#e5e5e5',
             padding: 10,
             callbacks: {
-              label: (ctx) => `  ${this.fmt(ctx.parsed.y as number)}`,
+              label: (ctx) => `${ctx.dataset.label}: ${this.exactCurrency(ctx.parsed.y ?? 0)}`,
             },
           },
         },
         scales: {
           x: {
-            ticks: { color: '#555', font: { size: 11 } },
+            ticks: { color: '#b3b3b3', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 },
             grid: { display: false },
             border: { display: false },
           },
           y: {
+            type: this.logScale() && this.canUseLog() ? 'logarithmic' : 'linear',
+            beginAtZero: !(this.logScale() && this.canUseLog()),
+            grace: '8%',
+            title: { display: true, text: 'RWF', color: '#b3b3b3' },
             ticks: {
-              color: '#555',
+              color: '#b3b3b3',
               font: { size: 11 },
-              callback: (v) =>
-                Number(v) >= 1_000_000 ? (Number(v) / 1_000_000).toFixed(1) + 'M' :
-                Number(v) >= 1_000     ? (Number(v) / 1_000).toFixed(0) + 'K' :
-                String(v),
+              maxTicksLimit: 6,
+              callback: (value) => new Intl.NumberFormat('en-RW', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value)),
             },
-            grid: { color: 'rgba(255,255,255,0.04)' },
+            grid: { color: 'rgba(255,255,255,0.09)' },
             border: { display: false },
           },
         },

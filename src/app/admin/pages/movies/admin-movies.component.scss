@@ -75,6 +75,26 @@ $muted: #888;
 
 .actions { display: flex; gap: 0.5rem; }
 
+// Film lists grow with their rows; the document owns vertical scrolling.
+.films-page .table-wrap {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  margin-bottom: 1rem;
+
+  table { min-width: 0; table-layout: fixed; }
+  th, td { padding: .625rem .5rem; vertical-align: middle; overflow-wrap: anywhere; }
+  th { font-size: .6875rem; letter-spacing: .025em; }
+  td { font-size: .8125rem; }
+  th:first-child { width: 16%; }
+  th:last-child { width: 28%; }
+  .film-actions-cell { display: table-cell; }
+}
+.film-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-width: 0; }
+.film-actions .action-btn { min-height: 36px; max-width: 100%; padding: .375rem .625rem; white-space: normal; overflow-wrap: anywhere; }
+.films-page .page-header { margin-bottom: 1rem; }
+.films-page .tabs { margin-bottom: 1rem; }
+
 /* ── Tabs ── */
 .tabs {
   display: flex; gap: 0; margin-bottom: 1.25rem;
