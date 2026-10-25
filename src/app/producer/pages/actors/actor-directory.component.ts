@@ -1,14 +1,14 @@
-import { Component, DestroyRef, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, ParamMap, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { CastingService } from '../../services/casting.service';
 import {
-  ActorGender, DirectoryActor, DirectoryFilters, MembershipStatus, Paginated, ShortlistEntry,
+  ActorGender, DirectoryActor, DirectoryFilters, MembershipStatus, Paginated,
 } from '../../../shared/models/marketplace.interface';
 import { RWANDA_PROVINCES } from '../../../shared/models/rwanda-locations';
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
@@ -26,8 +26,6 @@ export function directoryAccessOf(m: MembershipStatus): DirectoryAccess {
     .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
   return { active: m.producer.can_view_directory, expires_at: ends[0] ?? null };
 }
-
-type Tab = 'search' | 'shortlist';
 
 const GENDERS: readonly ActorGender[] = ['female', 'male', 'other'];
 const TEXT_FILTERS = ['q', 'location', 'skill', 'language'] as const;
@@ -69,7 +67,7 @@ export function visibleRange(res: Paginated<unknown>): { from: number; to: numbe
 }
 
 /**
- * Actor directory and shortlist (/producer/actors, /producer/shortlist).
+ * Actor directory (/producer/actors).
  * Nothing is requested until `actor-search/access/` reports an active pass;
  * without one the page points to My Access. A 403 later means the pass ended.
  * Search runs on the server, one page at a time, with filters kept in the URL.
@@ -77,7 +75,7 @@ export function visibleRange(res: Paginated<unknown>): { from: number; to: numbe
 @Component({
   selector: 'app-actor-directory',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './actor-directory.component.html',
   styleUrls: ['../../../shared/styles/marketplace-page.scss', './actor-directory.component.scss'],
 })
@@ -96,8 +94,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
   accessLoading = signal(true);
   /** Set when the plan ended mid-session (a 403 from a directory call, or the expiry passed). */
   expired       = signal(false);
-  /** /producer/actors or /producer/shortlist (both need a producer plan). */
-  readonly tab: Tab = this.route.snapshot.data['tab'] === 'shortlist' ? 'shortlist' : 'search';
 
   actors      = signal<DirectoryActor[]>([]);
   page        = signal(1);
@@ -106,10 +102,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
   range       = signal<{ from: number; to: number } | null>(null);
   searching   = signal(false);
   error       = signal<string | null>(null);
-
-  shortlist         = signal<ShortlistEntry[]>([]);
-  shortlistedIds    = computed(() => new Set(this.shortlist().map(e => e.actor.id)));
-  shortlistBusyId   = signal<number | null>(null);
 
   filters = this.fb.nonNullable.group({
     q: [''],
@@ -170,8 +162,7 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
         if (a.active) {
           this.expired.set(false);
           this.scheduleExpiry(a.expires_at);
-          if (this.tab === 'search') this.search(this.page());
-          this.loadShortlist();
+          this.search(this.page());
         }
       },
       error: (err: unknown) => {
@@ -201,33 +192,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
     this.search(1);
   }
 
-  loadShortlist(): void {
-    this.casting.getShortlist().subscribe({
-      next: (list) => this.shortlist.set(list),
-      error: (err: HttpErrorResponse) => this.handleError(err),
-    });
-  }
-
-  addToShortlist(actor: DirectoryActor): void {
-    this.shortlistBusyId.set(actor.id);
-    this.casting.addToShortlist(actor.id).subscribe({
-      next: () => { this.shortlistBusyId.set(null); this.loadShortlist(); },
-      error: (err: HttpErrorResponse) => {
-        this.shortlistBusyId.set(null);
-        if (err.status === 409) { this.loadShortlist(); return; } // already there
-        this.handleError(err);
-      },
-    });
-  }
-
-  removeFromShortlist(actorId: number): void {
-    this.shortlistBusyId.set(actorId);
-    this.casting.removeFromShortlist(actorId).subscribe({
-      next: () => { this.shortlistBusyId.set(null); this.loadShortlist(); },
-      error: (err: HttpErrorResponse) => { this.shortlistBusyId.set(null); this.handleError(err); },
-    });
-  }
-
   /** A 403 means the plan is gone (expired mid-session): drop the restricted data and show the renewal path. */
   private handleError(err: HttpErrorResponse, done?: () => void): void {
     done?.();
@@ -243,7 +207,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
     this.expired.set(true);
     this.access.set({ active: false, expires_at: null });
     this.actors.set([]);
-    this.shortlist.set([]);
     this.range.set(null);
   }
 

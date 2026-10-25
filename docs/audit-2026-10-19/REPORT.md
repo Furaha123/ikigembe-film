@@ -1,5 +1,8 @@
 # IKIGEMBE implementation and demo audit — 19 October 2026
 
+This is the original audit baseline. Subsequent repairs and fresh verification are tracked in
+[the remediation record](../audit-fixes-2026-10-19.md); the findings below are not the current fix status.
+
 **Verdict: all requirements are NOT established as met. Selected local demo journeys pass; a complete hosted demo is UNVERIFIED.** Production readiness is not asserted. Application defects and deferred full-scope capabilities remain below even where they do not prevent a controlled presentation.
 
 ## Scope, sources and limits

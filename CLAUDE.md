@@ -45,7 +45,7 @@ Three user roles (Viewer, Producer, Admin) each have separate lazy-loaded route 
 |------|-------|--------|-------|
 | Viewer | `/browse`, `/movie/:id`, `/profile`, `/my-list` | Core `header`/`footer` | `authGuard` + `viewerGuard` |
 | Viewer (actor marketplace) | `/actor/profile`, `/actor/videos`, `/actor/talent/new` (wizard), `/actor/applications`, `/casting`, `/casting/:id` (apply wizard; casting also for producers) | Core `header`/`footer` + `MarketplaceNavComponent` | `authGuard` + `marketplaceGuard` |
-| Producer | `/producer/*` incl. `/producer/casting`, `/producer/casting/:id`, `/producer/actors`, `/producer/actors/:id`, `/producer/shortlist`, `/producer/casting/new`, `/producer/casting/:id/edit` (wizard), `/producer/applications`, `/producer/access` | `ProducerLayoutComponent` | `producerGuard` (role = Producer); marketplace pages also `marketplaceGuard` |
+| Producer | `/producer/*` incl. `/producer/casting`, `/producer/casting/:id`, `/producer/actors`, `/producer/actors/:id`, `/producer/casting/new`, `/producer/casting/:id/edit` (wizard), `/producer/applications`, `/producer/access` | `ProducerLayoutComponent` | `producerGuard` (role = Producer); marketplace pages also `marketplaceGuard` |
 | Admin | `/admin/*` incl. `/admin/payouts`, `/admin/marketplace`, `/admin/marketplace/members`, `/admin/cms/pages`, `/admin/cms/ads`, `/admin/homepage`, `/admin/email-outbox` (demo: emails captured, not delivered; HTML previewed in a sandboxed iframe) | `AdminLayoutComponent` | `adminGuard` (is_staff = true) |
 | Public | `/actors-casting` (hub, no requests), `/terms`, `/about`, `/privacy`, `/contact`, `/pages/:slug` (CMS), `/preview/:id`, `/producers` | none | — |
 
@@ -87,7 +87,7 @@ Actors are **Viewer** accounts with an actor profile — there is no Actor role.
 | `MovieUploadService` | `shared/services/movie-upload.service.ts` | `/movies/upload/*` endpoints, bound to a `field_name` (admin + producer) |
 | `MultipartUploadService` | `shared/services/multipart-upload.service.ts` | initiate → sign-part → complete (abort on error/cancel) for any `MultipartUploadApi` |
 | `ActorMarketplaceService` | `shared/services/actor-marketplace.service.ts` | Actor profile, talent videos (+upload API), casting calls, applications |
-| `CastingService` | `producer/services/casting.service.ts` | Producer casting calls, applications, directory pass, actor search, shortlist |
+| `CastingService` | `producer/services/casting.service.ts` | Producer casting calls, applications, directory pass, actor search |
 | `CmsService` / `AdsService` | `core/services/` | Public CMS pages (bilingual lookup) and ads (+ impression/click tracking) |
 | `AdminService` | `admin/services/admin.service.ts` | Admin CRUD for users, producers, movies, withdrawals, reports, revenue shares |
 | `AdminMarketplaceService` / `AdminCmsService` | `admin/services/` | Marketplace moderation; CMS pages and ad campaigns (multipart) |

@@ -25,7 +25,7 @@ describe('MarketplaceNavComponent', () => {
   });
 
   it('shows producers the producer tabs', () => {
-    expect(render(marketplaceUser('Producer')).links).toEqual(['/casting', '/producer/actors', '/producer/shortlist', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access']);
+    expect(render(marketplaceUser('Producer')).links).toEqual(['/casting', '/producer/actors', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access']);
   });
 
   it('shows admins no tabs', () => {

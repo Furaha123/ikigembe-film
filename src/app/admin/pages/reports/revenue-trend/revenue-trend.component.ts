@@ -156,7 +156,8 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
         }],
       },
       options: {
-        responsive: true, maintainAspectRatio: false, animation: false, resizeDelay: 100,
+        // A delayed Chart.js resize can run after the canvas has been destroyed.
+        responsive: true, maintainAspectRatio: false, animation: false, resizeDelay: 0,
         layout: { padding: { top: 8, right: 12 } },
         interaction: { mode: 'index' as const, intersect: false },
         plugins: {

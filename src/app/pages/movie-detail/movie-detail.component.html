@@ -52,7 +52,7 @@
           @if (isComingSoon(movie)) {
             <span class="badge upcoming">{{ 'movieDetailPage.comingOn' | translate: { date: (releaseMoment(movie) | date: 'd MMM yyyy, HH:mm') } }}</span>
           }
-          <span class="badge hd">HD</span>
+          <span class="ik-quality-badge">HD</span>
           @if (movie.duration_minutes) {
             <span class="runtime">{{ 'movieDetailPage.minutes' | translate: { n: movie.duration_minutes } }}</span>
           }
@@ -179,7 +179,7 @@
             <button class="similar-card" (click)="goToMovie(similar.id)">
               <div class="similar-poster">
                 <img [src]="similar.thumbnail_url" [alt]="similar.title || similar.name" loading="lazy" />
-                <span class="similar-badge">HD</span>
+                <span class="similar-badge ik-quality-badge">HD</span>
               </div>
               <p class="similar-name">{{ similar.title || similar.name }}</p>
               <div class="similar-meta">

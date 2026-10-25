@@ -296,13 +296,6 @@ export interface DirectoryFilters {
   page?: number;
 }
 
-export interface ShortlistEntry {
-  id: number;
-  actor: DirectoryActor;
-  note: string;
-  created_at: string;
-}
-
 export interface AdminActionResponse {
   detail: string;
 }

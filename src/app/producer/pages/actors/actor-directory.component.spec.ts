@@ -30,10 +30,9 @@ describe('ActorDirectoryComponent (gated directory)', () => {
 
   beforeEach(() => {
     casting = jasmine.createSpyObj<CastingService>('CastingService', [
-      'getMembership', 'searchActors', 'getShortlist', 'addToShortlist', 'removeFromShortlist',
+      'getMembership', 'searchActors',
     ]);
     casting.searchActors.and.returnValue(of(page([ACTOR])));
-    casting.getShortlist.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       imports: [ActorDirectoryComponent],
@@ -86,6 +85,14 @@ describe('ActorDirectoryComponent (gated directory)', () => {
     expect(el().textContent).toContain('aline@example.rw');
   });
 
+  it('keeps actor profiles available without shortlist links or bookmark actions', () => {
+    casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
+    create();
+    expect(el().querySelector('.dir-card__footer a')?.getAttribute('href')).toBe('/producer/actors/5');
+    expect(el().querySelector('.dir-card__footer button')).toBeNull();
+    expect(el().querySelector('a[href="/producer/shortlist"]')).toBeNull();
+  });
+
   it('sends the filters when searching', () => {
     casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
     create();
@@ -108,15 +115,6 @@ describe('ActorDirectoryComponent (gated directory)', () => {
     expect(el().textContent).not.toContain('aline@example.rw');
   });
 
-  it('shortlists an actor (409 duplicate is treated as already shortlisted)', () => {
-    casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
-    casting.addToShortlist.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
-    create();
-    const btn = el().querySelector<HTMLButtonElement>('button[aria-label="marketplace.directory.shortlist"]')!;
-    btn.click();
-    expect(casting.addToShortlist).toHaveBeenCalledOnceWith(5);
-    expect(casting.getShortlist).toHaveBeenCalledTimes(2);
-  });
 });
 
 describe('directory URL filters and range', () => {

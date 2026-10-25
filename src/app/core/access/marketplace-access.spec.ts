@@ -11,7 +11,7 @@ const ALL = MARKETPLACE_FEATURES.map(f => f.key);
 /** What each role may do with an active account, mirroring the backend permission classes. */
 const ACTIVE: Record<Role, MarketplaceFeatureKey[]> = {
   Viewer:   ['casting-calls', 'my-applications', 'actor-profile', 'talent-videos', 'actor-membership', 'submit-talent', 'apply-casting'],
-  Producer: ['casting-calls', 'find-actors', 'shortlist', 'post-casting', 'my-casting-calls', 'casting-applications', 'my-access'],
+  Producer: ['casting-calls', 'find-actors', 'post-casting', 'my-casting-calls', 'casting-applications', 'my-access'],
   Admin:    ['moderation'],
 };
 /** What survives a pending or suspended account. */
@@ -27,7 +27,7 @@ const TABS: Record<Role, Record<AccountStatus, string[]>> = {
     suspended: ['/casting'],
   },
   Producer: {
-    active: ['/casting', '/producer/actors', '/producer/shortlist', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access'],
+    active: ['/casting', '/producer/actors', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access'],
     pending_approval: ['/casting'],
     suspended: ['/casting'],
   },
@@ -70,7 +70,7 @@ describe('marketplace access map', () => {
     for (const key of ['actor-profile', 'talent-videos', 'actor-membership', 'submit-talent', 'my-applications', 'apply-casting'] as const) {
       expect(can(user('Producer'), key)).withContext(key).toBeFalse();
     }
-    for (const key of ['my-casting-calls', 'post-casting', 'casting-applications', 'my-access', 'find-actors', 'shortlist'] as const) {
+    for (const key of ['my-casting-calls', 'post-casting', 'casting-applications', 'my-access', 'find-actors'] as const) {
       expect(can(user('Viewer'), key)).withContext(key).toBeFalse();
     }
   });

@@ -75,7 +75,7 @@ export class ProducerLayoutComponent implements OnInit {
     const casting = pick('post', 'my-casting', 'inbox');
     if (casting.length) groups.push({ groupKey: 'nav.group.castingManagement', items: casting });
 
-    const talent = pick('actors', 'shortlist');
+    const talent = pick('actors');
     if (talent.length) groups.push({ groupKey: 'nav.group.talentDiscovery', items: talent });
 
     const media = pick('movies', 'upload');

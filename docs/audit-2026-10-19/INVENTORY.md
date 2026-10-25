@@ -1,5 +1,7 @@
 # Available-source inventory
 
+This is the audit baseline. See [the remediation record](../audit-fixes-2026-10-19.md) for subsequent fixes and current test results.
+
 This inventory is limited to the user's audit prompt and the repository sources inspected. The three requested input documents are unavailable. It does not claim complete M1–M17 coverage. Stable IDs below must be retained when the missing documents are supplied; add source mappings rather than renumbering.
 
 Types: **E** explicit user requirement; **R** repository policy/implemented feature, not a newly inferred business requirement; **D** unresolved business/configuration decision; **O** optional industry comparison. PASS-local is restricted to the execution slice in REPORT.md. B paths are relative to adjacent `ikigembe_backend`; F paths are relative to frontend repository. Test evidence refers to the fresh executed suites; API tests using mocks are not full browser/provider acceptance.

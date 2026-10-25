@@ -112,18 +112,8 @@ describe('CastingService', () => {
     it('403 without a plan', () => {
       errorFor(403, `${BASE}/actors/`, onErr => service.searchActors().subscribe({ error: onErr }));
       errorFor(403, `${BASE}/actors/5/`, onErr => service.getActor(5).subscribe({ error: onErr }));
-      errorFor(403, `${BASE}/shortlist/`, onErr => service.getShortlist().subscribe({ error: onErr }));
     });
 
-    it('shortlist add (409 duplicate) and delete', () => {
-      service.addToShortlist(5, 'great').subscribe();
-      expect(http.expectOne(`${BASE}/shortlist/`).request.body).toEqual({ actor_id: 5, note: 'great' });
-      errorFor(409, `${BASE}/shortlist/`, onErr => service.addToShortlist(5).subscribe({ error: onErr }));
-      service.removeFromShortlist(5).subscribe();
-      const del = http.expectOne(`${BASE}/shortlist/5/`);
-      expect(del.request.method).toBe('DELETE');
-      del.flush(null, { status: 204, statusText: 'No Content' });
-    });
   });
 
   describe('access', () => {
@@ -139,10 +129,9 @@ describe('CastingService', () => {
           service.getMyCalls().subscribe(onErr);
           service.getMembership().subscribe(onErr);
           service.searchActors().subscribe(onErr);
-          service.getShortlist().subscribe(onErr);
           http.expectNone(() => true);
           expect(errors.every(e => e instanceof MarketplaceAccessError)).withContext(user.role).toBeTrue();
-          expect(errors.length).toBe(4);
+          expect(errors.length).toBe(3);
         }
       });
     }

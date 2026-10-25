@@ -91,13 +91,7 @@ export const producerRoutes: Routes = [
       {
         path: 'actors',
         canActivate: [marketplaceGuard],
-        data: marketplaceRoute('find-actors', { tab: 'search' }),
-        loadComponent: () => import('./pages/actors/actor-directory.component').then(m => m.ActorDirectoryComponent),
-      },
-      {
-        path: 'shortlist',
-        canActivate: [marketplaceGuard],
-        data: marketplaceRoute('shortlist', { tab: 'shortlist' }),
+        data: marketplaceRoute('find-actors'),
         loadComponent: () => import('./pages/actors/actor-directory.component').then(m => m.ActorDirectoryComponent),
       },
       {

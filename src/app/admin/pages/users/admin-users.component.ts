@@ -8,6 +8,7 @@ import { TableColumn } from '../../shared/components/admin-table/table-column.in
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
+import { apiErrorMessage } from '../../../shared/utils/api-error';
 @Component({
   selector: 'app-admin-users',
   imports: [ModalBackdropDirective, CommonModule, AdminTableComponent, TranslatePipe, AdminSectionTabsComponent],
@@ -24,6 +25,7 @@ export class AdminUsersComponent implements OnInit {
 
   confirmSuspendId = signal<number | null>(null);
   confirmDeleteId  = signal<number | null>(null);
+  deleteError = signal<string | null>(null);
 
   targetUserName = computed(() => {
     const id = this.confirmSuspendId() ?? this.confirmDeleteId();
@@ -119,12 +121,13 @@ export class AdminUsersComponent implements OnInit {
   }
 
   // ── Delete flow ────────────────────────────────────────
-  openDeleteConfirm(id: number) { this.closeMenu(); this.confirmDeleteId.set(id); }
-  cancelDelete() { this.confirmDeleteId.set(null); }
+  openDeleteConfirm(id: number) { this.closeMenu(); this.deleteError.set(null); this.confirmDeleteId.set(id); }
+  cancelDelete() { this.confirmDeleteId.set(null); this.deleteError.set(null); }
 
   confirmDelete() {
     const id = this.confirmDeleteId();
     if (id === null) return;
+    this.deleteError.set(null);
     this.actionId.set(id);
     this.adminService.deleteUser(id).subscribe({
       next: () => {
@@ -133,7 +136,10 @@ export class AdminUsersComponent implements OnInit {
         this.actionId.set(null);
         this.confirmDeleteId.set(null);
       },
-      error: () => { this.actionId.set(null); this.confirmDeleteId.set(null); },
+      error: (err) => {
+        this.actionId.set(null);
+        this.deleteError.set(apiErrorMessage(err) ?? this.translate.instant('admin.users.deleteFailed'));
+      },
     });
   }
 

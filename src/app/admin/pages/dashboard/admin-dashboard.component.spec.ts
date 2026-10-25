@@ -70,7 +70,10 @@ describe('Admin dashboard payout summary', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(Chart.getChart(canvas)?.scales['y'].type).toBe('logarithmic');
+    // A responsive resize immediately before navigation must not update a destroyed canvas later.
+    Chart.getChart(canvas)?.resize(640, 240);
     fixture.destroy();
+    await new Promise(resolve => setTimeout(resolve, 150));
     expect(Chart.getChart(canvas)).toBeUndefined();
   });
 

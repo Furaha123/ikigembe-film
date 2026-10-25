@@ -113,3 +113,21 @@ button, input, select, textarea { font: inherit; }
 .ik-badge { display: inline-flex; align-items: center; gap: var(--ik-space-1); padding: var(--ik-space-1) var(--ik-space-2); border: 1px solid currentColor; border-radius: 999px; font-size: var(--ik-font-sm); }
 .ik-badge--success { color: var(--ik-success); }
 .ik-badge--danger { color: var(--ik-danger); }
+
+/* Shared movie quality label: frosted glass on poster art and detail surfaces. */
+.ik-quality-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}

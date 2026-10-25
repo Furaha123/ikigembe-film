@@ -212,7 +212,8 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       },
       options: {
         responsive: true,
-        resizeDelay: 100,
+        // Keep resize updates synchronous: Chart.js does not cancel a delayed update on destroy.
+        resizeDelay: 0,
         animation: false,
         layout: { padding: { top: 12, right: 12 } },
         maintainAspectRatio: false,

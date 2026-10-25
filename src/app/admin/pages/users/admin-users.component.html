@@ -176,6 +176,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
         </div>
         <h3>{{ 'admin.users.deleteUser' | translate }}</h3>
+        @if (deleteError()) { <p role="alert">{{ deleteError() }}</p> }
         <p>{{ 'admin.users.deleteConfirmBefore' | translate }} <strong>{{ targetUserName() || ('admin.users.userNumber' | translate: { id: confirmDeleteId() }) }}</strong><span [innerHTML]="'admin.users.deleteConfirmAfter' | translate"></span></p>
         <div class="modal-actions">
           <button class="btn neutral" (click)="cancelDelete()">{{ 'admin.users.cancel' | translate }}</button>

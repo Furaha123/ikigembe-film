@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CastingApplication, CastingCall, CastingCallPayload, DirectoryActor, DirectoryActorDetail, DirectoryFilters,
-  MembershipStatus, Paginated, ProducerPlan, ServicePurchaseAccepted, ShortlistEntry, ServiceQuote,
+  MembershipStatus, Paginated, ProducerPlan, ServicePurchaseAccepted, ServiceQuote,
 } from '../../shared/models/marketplace.interface';
 import { MarketplaceAccessService } from '../../core/access/marketplace-access.service';
 
@@ -109,16 +109,5 @@ export class CastingService {
     return this.access.request('find-actors', () => this.http.get<DirectoryActorDetail>(`${BASE}/actors/${actorId}/`));
   }
 
-  getShortlist(): Observable<ShortlistEntry[]> {
-    return this.access.request('shortlist', () => this.http.get<ShortlistEntry[]>(`${BASE}/shortlist/`));
-  }
 
-  /** 409 already shortlisted. */
-  addToShortlist(actorId: number, note?: string): Observable<ShortlistEntry> {
-    return this.access.request('shortlist', () => this.http.post<ShortlistEntry>(`${BASE}/shortlist/`, note ? { actor_id: actorId, note } : { actor_id: actorId }));
-  }
-
-  removeFromShortlist(actorId: number): Observable<void> {
-    return this.access.request('shortlist', () => this.http.delete<void>(`${BASE}/shortlist/${actorId}/`));
-  }
 }

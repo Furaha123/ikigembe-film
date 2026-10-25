@@ -1,5 +1,8 @@
 # Execution record
 
+Historical audit baseline. Current repairs are documented in [the remediation record](../audit-fixes-2026-10-19.md).
+The `probes.py` entry point now runs acceptance regressions instead of asserting the old adverse behaviours.
+
 Audit date: 2026-10-19, Africa/Kigali. Results belong to the current working trees, not just their base commits. No assertion of hosted deployment parity.
 
 | Command / environment | Final result |

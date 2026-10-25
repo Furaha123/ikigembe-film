@@ -70,14 +70,15 @@ $red:    #f87171;
 
 // ── Rules page ─────────────────────────────────────────
 .rules-page {
-  padding: 0.5rem 0;
+  padding: 1rem 0 2rem;
 }
 
 .rules-card {
-  background: $card;
-  border: 1px solid $border;
-  border-radius: 16px;
+  background: radial-gradient(ellipse at top, rgba(245, 158, 11, 0.06), transparent 60%), #18181b;
+  border: 1px solid #27272a;
+  border-radius: 20px;
   padding: 2.5rem;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
 }
 
 .rules-header {
@@ -86,30 +87,35 @@ $red:    #f87171;
 }
 
 .rules-logo {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: rgba(200, 168, 75, 0.12);
-  border: 1px solid rgba(200, 168, 75, 0.25);
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: $gold;
-  margin: 0 auto 1rem;
+  color: #fbbf24;
+  margin: 0 auto 1.25rem;
 }
 
-.rules-header h2 {
-  font-size: 1.4rem;
+.rules-header h1 {
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
   font-weight: 700;
-  color: #fff;
-  margin: 0 0 0.5rem;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: #fafafa;
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
 }
 
 .rules-header p {
-  color: $muted;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  margin: 0;
+  color: #a1a1aa;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  max-width: 440px;
+  margin: 0 auto;
 }
 
 .rules-list {
@@ -118,47 +124,68 @@ $red:    #f87171;
   margin: 0 0 2rem;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
 
   li {
     display: flex;
     align-items: flex-start;
-    gap: 0.7rem;
-    font-size: 0.875rem;
-    color: #ccc;
-    line-height: 1.5;
+    gap: 0.875rem;
+    padding: 1rem 0;
+    font-size: 0.9375rem;
+    color: #d4d4d8;
+    line-height: 1.7;
+
+    + li { border-top: 1px solid #27272a; }
   }
 }
 
 .rule-check {
-  width: 18px;
-  height: 18px;
-  color: $green;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.1);
+  color: #fbbf24;
   flex-shrink: 0;
   margin-top: 1px;
 }
 
+.rules-footer {
+  border-top: 1px solid #27272a;
+  padding-top: 1.5rem;
+}
+
 .rules-cta-text {
   text-align: center;
-  color: $muted;
+  color: #a1a1aa;
   font-size: 0.875rem;
   line-height: 1.7;
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.25rem;
 }
 
 .btn-start {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
   width: 100%;
-  padding: 0.875rem;
-  background: $green;
-  color: #000;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.95rem;
+  min-height: 48px;
+  padding: 0.875rem 1.25rem;
+  background: #f59e0b;
+  color: #18181b;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
-  &:hover { background: #36d66b; }
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.12);
+  transition: background 0.15s, box-shadow 0.15s;
+
+  svg { flex-shrink: 0; }
+  &:hover { background: #d97706; box-shadow: 0 4px 24px rgba(245, 158, 11, 0.2); }
+  &:active { background: #b45309; }
+  &:focus-visible { outline: 2px solid #fbbf24; outline-offset: 4px; }
 }
 
 // ── Wizard layout ──────────────────────────────────────

@@ -39,7 +39,9 @@ describe('Revenue report', () => {
     component.switchTab('commission'); fixture.detectChanges(); await fixture.whenStable();
     expect(Chart.getChart(canvas)?.data.datasets[0].data).toEqual([800, null, null, 100]);
     expect(Chart.getChart(canvas)?.data.datasets[0].label).toBe('admin.reports.revenueTrend.platformCommission');
+    Chart.getChart(canvas)?.resize(640, 240);
     fixture.componentRef.setInput('showChart', false); fixture.detectChanges(); await fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve, 150));
     expect(Chart.getChart(canvas)).toBeUndefined();
   });
 });
