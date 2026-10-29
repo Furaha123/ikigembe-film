@@ -1,6 +1,7 @@
+@use '../../shared/styles/brand' as brand;
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-$gold:   #C5A253;
+$gold:   brand.$gold;
 $border: #2a2a2a;
 $text:   #e5e5e5;
 $muted:  #888;
@@ -103,7 +104,7 @@ $muted:  #888;
 .role-badge {
   display: inline-block;
   padding: 0.1rem 0.55rem;
-  background: rgba(197,162,83,0.12);
+  background: rgba(195, 162, 80,0.12);
   color: $gold;
   border-radius: 20px;
   font-size: 0.7rem;
@@ -204,7 +205,7 @@ $muted:  #888;
 }
 
 .toggle-input:checked + .toggle-track {
-  background: rgba(197,162,83,0.2);
+  background: rgba(195, 162, 80,0.2);
   &::after { transform: translateX(20px); background: $gold; }
 }
 
@@ -243,7 +244,7 @@ $muted:  #888;
     outline: none;
     transition: border-color 0.2s;
     &::placeholder { color: #555; }
-    &:focus { border-color: rgba(197,162,83,0.5); }
+    &:focus { border-color: rgba(195, 162, 80,0.5); }
   }
 }
 
@@ -341,7 +342,7 @@ $muted:  #888;
   background: none;
   border: none;
   padding: 0;
-  color: #c9a84c;
+  color: brand.$gold;
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

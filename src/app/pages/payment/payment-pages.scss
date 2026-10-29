@@ -17,12 +17,12 @@
   font-size: 1.8rem; font-weight: 800;
   &--ok { background: rgba(92, 201, 139, 0.15); color: var(--ik-success); }
   &--bad { background: rgba(242, 112, 107, 0.15); color: var(--ik-danger); }
-  &--wait { background: rgba(197, 162, 83, 0.12); color: var(--ik-gold); }
+  &--wait { background: rgba(195, 162, 80, 0.12); color: var(--ik-gold); }
 }
 
 .pr-spinner, .dc-spinner {
   width: 26px; height: 26px; border-radius: 50%;
-  border: 3px solid rgba(197, 162, 83, 0.3); border-top-color: var(--ik-gold);
+  border: 3px solid rgba(195, 162, 80, 0.3); border-top-color: var(--ik-gold);
   animation: pr-spin 0.9s linear infinite;
 }
 @keyframes pr-spin { to { transform: rotate(360deg); } }

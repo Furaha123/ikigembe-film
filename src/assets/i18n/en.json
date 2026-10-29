@@ -1,4 +1,52 @@
 {
+  "castingActions": {
+    "menuLabel": "Actions for {{title}}",
+    "edit": "Edit casting",
+    "delete": "Delete draft",
+    "unavailable": "No actions available",
+    "deleteTitle": "Delete this draft?",
+    "closeTitle": "End this casting?",
+    "deleteHelp": "This permanently deletes the unpaid draft and its poster. This cannot be undone.",
+    "deleted": "Casting draft deleted."
+  },
+  "directoryTable": {
+    "name": "Actor Name",
+    "thumbnail": "Profile Thumbnail",
+    "location": "Location",
+    "contact": "Contact (Email / Phone)",
+    "actions": "Actions",
+    "searchLabel": "Search actors by name or location",
+    "searchPlaceholder": "Search by actor name or location…",
+    "inviteEmail": "Invite by email",
+    "noThumbnail": "No profile thumbnail",
+    "noContact": "Not provided"
+  },
+  "filmActions": {
+    "menuLabel": "Actions for {{title}}",
+    "view": "View details",
+    "earnings": "Manage payout / earnings"
+  },
+  "payoutUi": {
+    "producerWallet": "Producer wallet",
+    "available": "Available Balance",
+    "balanceHelp": "Your earnings, ready when you need them.",
+    "withdrawFunds": "Withdraw Funds",
+    "confirmWithdrawal": "Confirm Withdrawal",
+    "confirmHelp": "Confirm the amount and destination. Your transfer starts immediately without admin approval.",
+    "sendTo": "Payout destination",
+    "destinationHelp": "Check these details before sending. To change them, close this window and edit your payout account.",
+    "onDemand": "On-Demand Withdrawals",
+    "scheduled": "Scheduled Batch Payouts",
+    "queueType": "Payout type",
+    "requested": "Requested",
+    "disbursed": "Disbursed",
+    "queueHelp": "Producer withdrawals start automatically. Approve or reject pending requests only; processing transfers are already with the payment network.",
+    "previous": "Previous",
+    "next": "Next",
+    "refresh": "Refresh",
+    "page": "Page {{page}} of {{total}}",
+    "pageFilters": "Status filters apply to the current page."
+  },
   "accessibility": {
     "skipToContent": "Skip to content"
   },
@@ -141,6 +189,9 @@
     "submitting": "Saving…"
   },
   "upload": {
+    "introTitle": "Upload your film",
+    "introSubtitle": "Prepare your film, trailer and copyright document.",
+    "beforeUpload": "Before you upload",
     "rulesTitle": "Welcome to Ikigembe Film Arts",
     "rulesSubtitle": "Please read and follow the rules and requirements before uploading your film.",
     "readyText": "Ready to upload your movie? Click the button below to get started.",
@@ -298,8 +349,21 @@
     }
   },
   "wallet": {
-    "title": "Payouts",
-    "subtitle": "Your earnings and monthly payouts.",
+    "withdraw": {
+      "title": "Withdraw",
+      "description": "Withdraw your available balance to your saved Rwanda Mobile Money account without admin approval. Transfers depend on the payment network. Save your Mobile Money details below to get started.",
+      "amount": "Amount (RWF)",
+      "sending": "Sending…",
+      "history": "View withdrawals",
+      "inFlight": "Withdrawals processing",
+      "invalid": "Choose an amount from RWF 1 up to your available balance and save a Rwanda Mobile Money account.",
+      "processing": "Your withdrawal is processing. The amount is reserved while the payment network confirms the transfer.",
+      "completed": "Withdrawal completed.",
+      "failed": "The transfer failed. Your balance is available again.",
+      "error": "Could not confirm your withdrawal. Retry with the same amount to check it safely."
+    },
+    "title": "Wallet",
+    "subtitle": "Your earnings. Withdraw when you need them.",
     "totalEarnings": "Total Earnings",
     "totalWithdrawn": "Total Withdrawn",
     "form": {
@@ -309,7 +373,7 @@
       "accountHolder": "Account Holder Name"
     },
     "shareNoteBlended": "Your overall revenue share across your films is {{percent}}%. Each film's contract can set its own split.",
-    "notPaidYet": "Earned, not paid yet",
+    "notPaidYet": "Available to withdraw",
     "totalPaidOut": "Total Paid Out",
     "nextPayout": "Next payout day",
     "payouts": {
@@ -318,10 +382,10 @@
       "scheduleText": "On day {{day}} of each month we close the previous month and prepare your payout. It is sent once our team approves it. Payouts start at RWF {{minimum}}; smaller amounts are added to the next month.",
       "carried": "RWF {{amount}} from closed months is waiting for your next payout (below the minimum, or still being reviewed).",
       "accountTitle": "Where we pay you",
-      "accountSubtitle": "Mobile money or a bank account, in Rwanda or abroad. Each payout uses the details saved here when it is sent.",
-      "noAccount": "Add your payout details so your monthly payout can be sent.",
+      "accountSubtitle": "Save your payout destination for automated Mobile Money or bank transfers.",
+      "noAccount": "Save your payout details to receive your earnings.",
       "historyTitle": "Your payouts",
-      "empty": "No payouts yet. Your first one is prepared after the first month in which you earned.",
+      "empty": "No monthly payouts recorded. Use Withdraw above to access your available balance.",
       "offset": "RWF {{amount}} was already paid through an earlier withdrawal",
       "status": {
         "pending": "Being prepared",
@@ -357,8 +421,10 @@
   },
   "withdrawals": {
     "title": "Withdrawals",
-    "subtitle": "Payout requests made before monthly payouts.",
+    "subtitle": "Your withdrawals and transfer status.",
     "tabs": {
+      "processing": "Processing",
+      "failed": "Failed",
       "all": "All",
       "pending": "Pending",
       "processed": "Processed",
@@ -377,8 +443,8 @@
       "requested": "Requested",
       "processed": "Processed"
     },
-    "retired": "Withdrawal requests were replaced by monthly payouts: you are paid automatically each month.",
-    "retiredLink": "See your payouts"
+    "retired": "Withdraw your available balance from your wallet without admin approval.",
+    "retiredLink": "Open wallet"
   },
   "movieDetail": {
     "myContent": "My Content",
@@ -612,6 +678,26 @@
     }
   },
   "marketplace": {
+    "management": {
+      "project": "Casting call",
+      "deadline": "Application deadline",
+      "published": "Published",
+      "status": "Status",
+      "actions": "Actions",
+      "statusDetails": "Status details",
+      "actor": "Actor name",
+      "email": "Email",
+      "phone": "Phone number",
+      "submitted": "Submission date",
+      "viewApplication": "View application",
+      "applicationNote": "Application note",
+      "noNote": "No note provided.",
+      "applicationStatus": {
+        "submitted": "Pending",
+        "shortlisted": "Shortlisted",
+        "declined": "Rejected"
+      }
+    },
     "nav": {
       "label": "Actor marketplace",
       "casting": "Casting calls",
@@ -1029,10 +1115,25 @@
       "upload": "Upload video"
     },
     "postCasting": {
+      "simpleSubtitle": "Add a few notes, set a deadline and upload your casting poster.",
+      "simpleDetails": "Casting details",
+      "projectDescription": "Project description",
+      "simpleDescriptionPlaceholder": "Project name\nAdd any extra notes or details for applicants…",
+      "simpleDescriptionHint": "Your first line becomes the listing title.",
+      "posterRequirementsHint": "Put roles, ages, gender, location, languages and skills on your poster.",
+      "descriptionRequired": "Enter a project description (up to 5,000 characters).",
+      "posterDropHint": "Drop your casting poster here, or choose an image.",
+      "posterRequired": "Add a casting poster before continuing.",
+      "generalApplication": "General application — see project description",
       "title": "Post a casting",
       "editTitle": "Edit casting draft",
       "subtitle": "Describe the project and roles. Your casting is published after the announcement fee is paid.",
       "stepType": "Casting type",
+      "stepOverview": "Project Overview",
+      "stepRolesMedia": "Roles & Media",
+      "stepReviewPublish": "Review & Publish",
+      "sharedRequirements": "Applies to all roles · optional",
+      "sharedRequirementsHint": "Use these for requirements shared by every role. Add role-specific ages, appearance, skills and languages in each role description.",
       "stepDetails": "Project details",
       "stepRoles": "Roles",
       "stepReview": "Review & payment",
@@ -1084,7 +1185,7 @@
       "numActorsError": "Enter a number between 1 and 999.",
       "ageRange": "Age {{min}}–{{max}}",
       "stepPoster": "Poster",
-      "posterTitle": "Project poster",
+      "posterTitle": "Casting poster",
       "posterHint": "Upload a poster or key image for your casting. Optional — you can skip this step.",
       "posterUpload": "Upload image",
       "posterReplace": "Replace",
@@ -1671,6 +1772,8 @@
       "loadFailed": "Couldn't load withdrawals. Refresh to try again."
     },
     "contractsPage": {
+      "colContractId": "Contract ID",
+      "review": "Review",
       "refresh": "Refresh",
       "terminated": "Terminated",
       "actions": "Actions",
@@ -2322,6 +2425,7 @@
       "generate": "Generate report",
       "generating": "Generating…",
       "empty": "No reports yet. Pick a month and generate one.",
+      "emptyTitle": "Your monthly reports start here",
       "history": "Report history",
       "partial": "partial",
       "reportFor": "Report for {{month}}",
@@ -2368,6 +2472,25 @@
       "completions": "Completed views"
     },
     "abuse": {
+      "columns": {
+        "id": "Report ID",
+        "target": "Reported item / user",
+        "reason": "Reason / category",
+        "reporter": "Reporter",
+        "submitted": "Date submitted",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "tableStatus": {
+        "open": "Pending",
+        "actioned": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "review": "Review",
+      "hideReview": "Close review",
+      "reportDetails": "Report details",
+      "noDetails": "No additional details provided.",
+      "moderationHint": "Use the linked moderation page to take down content or manage the reported account. Resolving this report records your decision.",
       "urgentReview": "Urgent · child safety",
       "rightsReview": "Rights review",
       "saving": "Saving decision…",
@@ -2401,6 +2524,25 @@
       "resolved": "Report resolved."
     },
     "members": {
+      "planDetails": {
+        "actor": "One year of talent portfolio listing, talent-video uploads and casting applications.",
+        "producer_full": "One year of actor directory search and casting announcements included in the plan.",
+        "producer_view": "One year of actor directory search. Casting announcements are paid per call."
+      },
+      "filmUploadNote": "Film uploads are available to producers after profile setup and agreement signing; they do not require a marketplace plan.",
+      "revenue": {
+        "title": "Marketplace revenue by customer",
+        "scope": "All-time collections after confirmed refunds, before provider fees. Includes historical service fees. Member filters do not change these totals; movie sales are excluded.",
+        "actors": "From actors",
+        "producers": "From producers",
+        "memberships": "Actor memberships",
+        "talentUploads": "Legacy talent-video upload fees",
+        "producerPlans": "Full and View-only subscriptions",
+        "castingFees": "Casting announcement fees",
+        "directoryFees": "Legacy directory access fees",
+        "simulated": "Simulated totals",
+        "unavailable": "Revenue totals are currently unavailable."
+      },
       "title": "Members",
       "subtitle": "Actors and producers with a yearly plan: one row per person and plan, renewals included.",
       "activeNow": "Active right now",
@@ -2476,6 +2618,10 @@
       "actions": "Actions",
       "offset": "Earned RWF {{earned}}, less RWF {{offset}} paid by earlier withdrawals",
       "noDetails": "No payout details yet",
+      "missingDetailsWarning": "{{count}} pending payout(s) have no payout destination and cannot be sent.",
+      "detailsRequired": "Add payout details before sending these payouts.",
+      "detailsNextStep": "Ask the producer to open Producer → Payouts and save their Mobile Money or bank details. Refresh this page after they save.",
+      "refreshDetails": "Refresh payout details",
       "via": "via {{provider}}",
       "send": "Approve and send",
       "sendAgain": "Send again",
@@ -3307,6 +3453,10 @@
     }
   },
   "datePicker": {
+    "selectMonthYear": "Select month and year",
+    "year": "Year",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
     "days": {
       "0": "Mo",
       "1": "Tu",

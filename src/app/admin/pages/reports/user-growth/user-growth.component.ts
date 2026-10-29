@@ -90,7 +90,7 @@ export class UserGrowthComponent implements OnInit, AfterViewChecked, OnDestroy 
         labels,
         datasets: [
           { label: this.translate.instant('admin.reports.userGrowth.viewers'),   data: data.map(d => d.viewers),   backgroundColor: 'rgba(96,165,250,0.75)',  borderRadius: 5, borderSkipped: false as const },
-          { label: this.translate.instant('admin.reports.userGrowth.producers'), data: data.map(d => d.producers), backgroundColor: 'rgba(197,162,83,0.75)', borderRadius: 5, borderSkipped: false as const },
+          { label: this.translate.instant('admin.reports.userGrowth.producers'), data: data.map(d => d.producers), backgroundColor: 'rgba(195,162,80,0.75)', borderRadius: 5, borderSkipped: false as const },
         ],
       },
       options: {

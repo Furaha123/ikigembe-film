@@ -1,7 +1,8 @@
+@use './brand' as brand;
 // Shared layout for marketplace pages (actor hub, casting, producer directory).
 // Components list this file first in `styleUrls`, then their own overrides.
 
-$gold: #c5a253;
+$gold: brand.$gold;
 $bg-card: #1c1c1c;
 $border: #4a4a4a;
 $muted: #b3b3b3;

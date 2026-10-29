@@ -13,14 +13,14 @@ function futureDeadline(): string {
 /** Writes a call in the wizard up to the review step. */
 async function writeCall(page: Page, title: string): Promise<void> {
   await page.goto('/producer/casting/new');
-  await page.getByRole('button', { name: 'Next' }).click();                           // type: a specific role
-  await page.locator('#cw-title').fill(title);
+  await page.locator('#cw-desc').fill(title + '\nFeature film shooting in Kigali. Lead: a teacher in her thirties, warm and determined.');
   await page.locator('#cw-deadline').fill(futureDeadline());
-  await page.locator('#cw-desc').fill('Feature film shooting in Kigali. Looking for a lead actor.');
-  await page.getByRole('button', { name: 'Next' }).click();                           // details
-  await page.locator('#cw-role-0').fill('Lead: a teacher in her thirties, warm and determined.');
-  await page.getByRole('button', { name: 'Next' }).click();                           // roles → draft saved
-  await page.getByRole('button', { name: 'Next' }).click();                           // poster (optional)
+  await page.locator('#cw-poster').setInputFiles({
+    name: 'casting-poster.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'),
+  });
+  await page.getByRole('button', { name: 'Review your casting' }).click();
+
 }
 
 test('without the Full plan a casting call is published as soon as its per-call fee is paid', async ({ browser }) => {

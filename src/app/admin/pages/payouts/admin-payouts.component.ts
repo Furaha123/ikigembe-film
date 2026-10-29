@@ -8,6 +8,7 @@ import {
   AdminFinanceService, AdminPayout, AdminPayouts, PayoutDestination, PayoutStatus,
 } from '../../services/admin-finance.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { AdminWithdrawalsComponent } from '../withdrawals/admin-withdrawals.component';
 
 const STATUSES: PayoutStatus[] = ['pending', 'processing', 'failed', 'paid'];
 const POLL_MS = 4000;
@@ -21,7 +22,7 @@ const POLL_MS = 4000;
 @Component({
   selector: 'app-admin-payouts',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, AdminWithdrawalsComponent],
   templateUrl: './admin-payouts.component.html',
   styleUrls: ['../payments/admin-payments.component.scss', './admin-payouts.component.scss'],
 })
@@ -33,6 +34,7 @@ export class AdminPayoutsComponent implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly statuses = STATUSES;
+  queue = signal<'scheduled' | 'withdrawals'>('scheduled');
   data = signal<AdminPayouts | null>(null);
   loading = signal(true);
   error = signal<string | null>(null);
@@ -42,12 +44,15 @@ export class AdminPayoutsComponent implements OnInit {
   confirmAll = signal(false);
   markFor = signal<number | null>(null);
   reference = '';
+  skippedPayouts = signal<{ id: number; error: string }[]>([]);
   period = '';
   status: PayoutStatus | '' = '';
 
   readonly provider = computed(() => this.data()?.provider ?? null);
   readonly canSend = computed(() => !!this.provider()?.automatic && !!this.provider()?.ready);
   readonly pendingCount = computed(() => this.data()?.summary.pending.count ?? 0);
+  readonly missingDestinations = computed(() => (this.data()?.results ?? []).filter(p => p.status === 'pending' && !p.destination));
+  readonly allPendingMissingDetails = computed(() => this.pendingCount() > 0 && this.missingDestinations().length === this.pendingCount());
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -57,10 +62,19 @@ export class AdminPayoutsComponent implements OnInit {
 
   ngOnInit(): void {
     const q = this.route.snapshot.queryParamMap;
+    this.queue.set(q.get('queue') === 'withdrawals' ? 'withdrawals' : 'scheduled');
     this.period = q.get('period') ?? '';
     const s = q.get('status') as PayoutStatus | null;
     this.status = s && STATUSES.includes(s) ? s : '';
-    this.load();
+    if (this.queue() === 'scheduled') this.load();
+  }
+
+  setQueue(queue: 'scheduled' | 'withdrawals') {
+    this.queue.set(queue);
+    this.stopPolling();
+    if (queue === 'scheduled') this.load();
+    void this.router.navigate([], { relativeTo: this.route, replaceUrl: true,
+      queryParams: { queue: queue === 'withdrawals' ? queue : null }, queryParamsHandling: 'merge' });
   }
 
   load(quiet = false): void {
@@ -71,7 +85,7 @@ export class AdminPayoutsComponent implements OnInit {
         this.data.set(d);
         this.loading.set(false);
         // Follow payouts being sent (demo settles in seconds; DPO on the next check).
-        if (d.results.some(p => p.status === 'processing')) this.schedulePoll();
+        if (this.queue() === 'scheduled' && d.results.some(p => p.status === 'processing')) this.schedulePoll();
       },
       error: (err: unknown) => { this.loading.set(false); this.fail(err); },
     });
@@ -79,9 +93,10 @@ export class AdminPayoutsComponent implements OnInit {
 
   applyFilters(): void {
     this.confirmAll.set(false);
+    this.skippedPayouts.set([]);
     void this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
-      queryParams: { period: this.period || null, status: this.status || null },
+      queryParams: { period: this.period || null, status: this.status || null }, queryParamsHandling: 'merge',
     });
     this.load();
   }
@@ -104,11 +119,18 @@ export class AdminPayoutsComponent implements OnInit {
   sendAll(): void {
     if (!this.period || this.sendingAll()) return;
     this.clearMessages();
+    this.skippedPayouts.set([]);
+    if (this.allPendingMissingDetails()) {
+      this.error.set(this.translate.instant('admin.payouts.detailsRequired'));
+      this.confirmAll.set(false);
+      return;
+    }
     this.sendingAll.set(true);
     this.api.sendAllPayouts(this.period).subscribe({
       next: ({ sent, skipped }) => {
         this.sendingAll.set(false);
         this.confirmAll.set(false);
+        this.skippedPayouts.set(skipped);
         this.notice.set(this.translate.instant('admin.payouts.sentAll', { sent, skipped: skipped.length }));
         this.load(true);
       },
@@ -153,6 +175,11 @@ export class AdminPayoutsComponent implements OnInit {
     return d.method === 'mobile_money'
       ? `${d.mobile_network} · ${d.mobile_number}`
       : [d.bank_name, d.account_number, d.swift_code].filter(Boolean).join(' · ');
+  }
+
+  payoutLabel(id: number): string {
+    const payout = this.data()?.results.find(p => p.id === id);
+    return payout ? `${payout.producer} (#${id})` : `#${id}`;
   }
 
   private replace(updated: AdminPayout): void {

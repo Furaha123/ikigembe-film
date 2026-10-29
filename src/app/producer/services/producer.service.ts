@@ -147,7 +147,7 @@ export interface ProducerWithdrawalPage {
 }
 
 // ── Monthly payouts (GET /producer/payouts/) ───────────
-// Producers are paid once a month from their closed statements; withdrawal requests are retired
+// Monthly payout records remain available alongside producer initiated withdrawals.
 // (the API answers 410 `monthly_payouts`), older ones stay listed as history.
 
 export type PayoutMethod = 'mobile_money' | 'bank';
@@ -309,6 +309,12 @@ export class ProducerService {
   /** Real per-film trend, totals and watch engagement (GET …/movies/<id>/analytics/). */
   getMovieAnalytics(id: number, range: AnalyticsRange, period: AnalyticsPeriod): Observable<MovieAnalytics> {
     return this.http.get<MovieAnalytics>(`${BASE}/producer/dashboard/movies/${id}/analytics/`, { params: { range, period } });
+  }
+
+  withdraw(amount: number, requestId: string): Observable<ProducerWithdrawal> {
+    return this.http.post<ProducerWithdrawal>(`${BASE}/producer/dashboard/withdrawals/`, {
+      amount, request_id: requestId,
+    });
   }
 
   getWithdrawals(page = 1): Observable<ProducerWithdrawalPage> {

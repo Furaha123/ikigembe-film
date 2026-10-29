@@ -21,7 +21,7 @@ import { RETURN_URL_PARAM, safeReturnUrl } from '../../shared/utils/safe-redirec
     .verify-required .email { color: #fff; font-weight: 600; word-break: break-all; }
     .verify-required .actions { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.25rem; }
     .verify-required .link-btn {
-      background: none; border: 0; color: #C5A253; cursor: pointer; font: inherit; text-decoration: underline; padding: 0.25rem;
+      background: none; border: 0; color: #c3a250; cursor: pointer; font: inherit; text-decoration: underline; padding: 0.25rem;
     }
     .verify-required form { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; text-align: left; }
     .verify-required label { font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }

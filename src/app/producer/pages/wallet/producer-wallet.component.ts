@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, inject, OnInit, signal, computed } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import {
   ProducerService, ProducerWallet, ProducerPayouts, PayoutAccount, PayoutMethod,
@@ -15,18 +16,17 @@ const COUNTRIES = [
   'IT', 'ES', 'PT', 'PL', 'AU', 'NZ', 'IN', 'CN', 'JP',
 ];
 
-/**
- * Producers are paid once a month (apps/finance/payouts.py on the API): on the payout day the
- * previous month is closed and its payout prepared; an admin approves and sends it. Here the
- * producer sees their balance, the schedule, where they are paid, and their payouts.
- */
+/** Available earnings can be withdrawn to the saved Mobile Money account. */
 @Component({
   selector: 'app-producer-wallet',
-  imports: [TranslatePipe, CommonModule, ReactiveFormsModule],
+  imports: [TranslatePipe, CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './producer-wallet.component.html',
   styleUrl: './producer-wallet.component.scss'
 })
-export class ProducerWalletComponent implements OnInit {
+export class ProducerWalletComponent implements OnInit, AfterViewInit {
+  @ViewChild('withdrawalDialog') private withdrawalDialog?: ElementRef<HTMLDialogElement>;
+  private readonly route = inject(ActivatedRoute);
+  private openFromDashboard = false;
   private readonly producerService = inject(ProducerService);
   private readonly language = inject(LanguageService);
   private readonly fb = inject(FormBuilder);
@@ -39,6 +39,13 @@ export class ProducerWalletComponent implements OnInit {
   editing = signal(false);
   successMsg = signal('');
   apiError = signal('');
+  withdrawing = signal(false);
+  withdrawalMessage = signal('');
+  withdrawalError = signal('');
+  amount = this.fb.nonNullable.control(1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]);
+  private withdrawalRequest: { amount: number; id: string } | null = null;
+  canWithdraw = computed(() => !!this.wallet() && this.wallet()!.wallet_balance > 0 &&
+    this.account()?.method === 'mobile_money' && this.account()?.country === 'RW' && !this.editing());
 
   method = signal<PayoutMethod>('mobile_money');
   isBank = computed(() => this.method() === 'bank');
@@ -48,7 +55,7 @@ export class ProducerWalletComponent implements OnInit {
   form = this.fb.nonNullable.group({
     account_holder_name: ['', Validators.required],
     country: ['RW', Validators.required],
-    mobile_number: [''],
+    mobile_number: ['+250'],
     mobile_network: [''],
     bank_name: [''],
     account_number: [''],
@@ -58,24 +65,81 @@ export class ProducerWalletComponent implements OnInit {
   needsSwift = computed(() => this.isBank() && this.country() !== 'RW');
 
   ngOnInit() {
+    this.openFromDashboard = this.route.snapshot.queryParamMap.get('withdraw') === '1';
     this.form.controls.country.valueChanges.subscribe(c => this.country.set(c));
     this.load();
   }
 
+  ngAfterViewInit() { this.maybeOpenWithdrawal(); }
+
+  private maybeOpenWithdrawal() {
+    if (this.openFromDashboard && this.canWithdraw() && this.withdrawalDialog) {
+      this.openFromDashboard = false;
+      this.openWithdrawal();
+    }
+  }
+
+  openWithdrawal() {
+    if (!this.canWithdraw()) return;
+    this.withdrawalError.set('');
+    this.withdrawalMessage.set('');
+    if (!this.withdrawalRequest) this.amount.setValue(this.wallet()!.wallet_balance);
+    this.withdrawalDialog?.nativeElement.showModal();
+  }
+
+  closeWithdrawal(event?: Event) {
+    if (this.withdrawing()) { event?.preventDefault(); return; }
+    this.withdrawalDialog?.nativeElement.close();
+  }
+
   load() {
+    this.loadError.set('');
     this.producerService.getWallet().subscribe({
-      next: (data) => this.wallet.set(data),
-      error: () => { /* the cards stay empty */ },
+      next: (data) => { this.wallet.set(data); this.maybeOpenWithdrawal(); },
+      error: () => { this.wallet.set(null); this.loadError.set('wallet.payouts.loadFailed'); },
     });
     this.producerService.getPayouts().subscribe({
       next: (data) => {
         this.payouts.set(data);
         this.isLoading.set(false);
         if (data.account) this.fill(data.account); else this.editing.set(true);
+        this.maybeOpenWithdrawal();
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
         this.loadError.set(apiErrorMessage(err) ?? 'wallet.payouts.loadFailed');
+      },
+    });
+  }
+
+  withdraw() {
+    if (this.withdrawing()) return;
+    const amount = Number(this.amount.value);
+    this.withdrawalMessage.set('');
+    this.withdrawalError.set('');
+    if (!this.canWithdraw() || this.amount.invalid || !Number.isSafeInteger(amount) ||
+        amount > this.wallet()!.wallet_balance) {
+      this.withdrawalError.set('wallet.withdraw.invalid');
+      return;
+    }
+    if (!this.withdrawalRequest || this.withdrawalRequest.amount !== amount) {
+      this.withdrawalRequest = { amount, id: crypto.randomUUID() };
+    }
+    this.withdrawing.set(true);
+    this.producerService.withdraw(amount, this.withdrawalRequest.id).subscribe({
+      next: result => {
+        this.withdrawing.set(false);
+        this.withdrawalRequest = null;
+        this.closeWithdrawal();
+        this.withdrawalMessage.set(result.status === 'Failed' ? 'wallet.withdraw.failed' :
+          result.status === 'Completed' ? 'wallet.withdraw.completed' : 'wallet.withdraw.processing');
+        this.wallet.set(null);
+        this.load();
+      },
+      error: (err: unknown) => {
+        this.withdrawing.set(false);
+        // Retain the request identifier: retrying an uncertain response must not resend funds.
+        this.withdrawalError.set(apiErrorMessage(err) ?? 'wallet.withdraw.error');
       },
     });
   }

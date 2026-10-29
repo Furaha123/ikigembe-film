@@ -3,7 +3,7 @@
     <div>
       <a routerLink="/producer/casting" class="mk-muted">← {{ 'marketplace.nav.myCastingCalls' | translate }}</a>
       <h1>{{ (editingLive() ? 'marketplace.postCasting.editLiveTitle' : callId() ? 'marketplace.postCasting.editTitle' : 'marketplace.postCasting.title') | translate }}</h1>
-      <p>{{ 'marketplace.postCasting.subtitle' | translate }}</p>
+      <p>{{ 'marketplace.postCasting.simpleSubtitle' | translate }}</p>
     </div>
   </div>
 
@@ -18,7 +18,7 @@
     </div>
 
     @if (!loading() && !loadError()) {
-      <app-wizard-steps [steps]="stepLabels" [current]="stepIndex()" />
+      @if (step() !== 'result') { <app-wizard-steps [steps]="stepLabels" [current]="stepIndex()" [compact]="true" /> }
 
       @if (call()?.status === 'rejected' && step() !== 'result') {
         <div class="mk-banner" role="alert">
@@ -26,88 +26,31 @@
           <p class="mk-muted" style="margin: .25rem 0 0">{{ 'marketplace.postCasting.rejectedHelp' | translate }}</p>
         </div>
       }
+      @if (step() !== 'review' && saveError()) { <p class="mk-error" role="alert">{{ saveError()! | translate }}</p> }
       @switch (step()) {
-        @case ('type') {
-          <section class="mk-card" aria-labelledby="cw-type">
-            <h2 id="cw-type" #stepHeading tabindex="-1">{{ 'marketplace.postCasting.typeTitle' | translate }}</h2>
-            <div class="mk-choices" role="radiogroup" [attr.aria-labelledby]="'cw-type'">
-              <button type="button" class="mk-choice" role="radio" [attr.aria-checked]="type() === 'specific'"
-                      [class.selected]="type() === 'specific'" (click)="chooseType('specific')">
-                <h3>{{ 'marketplace.postCasting.typeSpecific' | translate }}</h3>
-                <p>{{ 'marketplace.postCasting.typeSpecificText' | translate }}</p>
-              </button>
-              <button type="button" class="mk-choice" role="radio" [attr.aria-checked]="type() === 'various'"
-                      [class.selected]="type() === 'various'" (click)="chooseType('various')">
-                <h3>{{ 'marketplace.postCasting.typeVarious' | translate }}</h3>
-                <p>{{ 'marketplace.postCasting.typeVariousText' | translate }}</p>
-              </button>
-            </div>
-            <div class="mk-actions">
-              <a routerLink="/producer/casting" class="mk-btn mk-btn--ghost">{{ 'marketplace.common.cancel' | translate }}</a>
-              <button type="button" class="mk-btn" (click)="next()">{{ 'marketplace.wizard.next' | translate }}</button>
-            </div>
-          </section>
-        }
-
         @case ('details') {
-          <section class="mk-card" aria-labelledby="cw-details">
-            <h2 id="cw-details" #stepHeading tabindex="-1">{{ 'marketplace.postCasting.detailsTitle' | translate }}</h2>
+          <section class="mk-card cw-details-card bg-[#18181b] border border-[#27272a] rounded-2xl p-6" aria-labelledby="cw-details">
+            <h2 id="cw-details" class="sr-only" #stepHeading tabindex="-1">{{ 'marketplace.postCasting.simpleDetails' | translate }}</h2>
             <form [formGroup]="details" (ngSubmit)="next()" novalidate>
-              <div class="mk-form">
-
-                <!-- Title -->
+              <div class="mk-form cw-essential-fields">
                 <div class="mk-field mk-field--wide">
-                  <label for="cw-title">{{ 'marketplace.producerCasting.fieldTitle' | translate }} *</label>
-                  <input id="cw-title" formControlName="title" maxlength="255" (input)="persist()"
-                         [attr.aria-invalid]="details.controls.title.invalid && details.controls.title.touched" aria-describedby="cw-title-err" />
-                  @if (details.controls.title.invalid && details.controls.title.touched) {
-                    <p id="cw-title-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
+                  <label for="cw-desc">{{ 'marketplace.postCasting.projectDescription' | translate }} *</label>
+                  <textarea id="cw-desc" formControlName="description" rows="6" maxlength="5000" required (input)="persist()"
+                    [placeholder]="'marketplace.postCasting.simpleDescriptionPlaceholder' | translate"
+                    [attr.aria-invalid]="details.controls.description.invalid && details.controls.description.touched"
+                    aria-describedby="cw-desc-hint cw-desc-err"></textarea>
+                  <div class="cw-field-meta">
+                    <span id="cw-desc-hint" class="mk-hint">{{ 'marketplace.postCasting.simpleDescriptionHint' | translate }}</span>
+                    <span class="mk-hint cw-character-count" aria-hidden="true">{{ details.controls.description.value.length | number }} / 5,000</span>
+                  </div>
+                  @if (details.controls.description.invalid && details.controls.description.touched) {
+                    <p id="cw-desc-err" class="mk-error">{{ 'marketplace.postCasting.descriptionRequired' | translate }}</p>
                   }
                 </div>
-
-                <!-- Project type -->
-                <div class="mk-field">
-                  <label for="cw-ptype">{{ 'marketplace.postCasting.projectType' | translate }}</label>
-                  <select id="cw-ptype" formControlName="project_type" (change)="persist()">
-                    <option value="">{{ 'marketplace.postCasting.projectTypeAny' | translate }}</option>
-                    @for (pt of projectTypes; track pt) {
-                      <option [value]="pt">{{ pt }}</option>
-                    }
-                  </select>
-                </div>
-
-                <!-- Genre -->
-                <div class="mk-field">
-                  <label for="cw-genre">{{ 'marketplace.postCasting.genre' | translate }}</label>
-                  <input id="cw-genre" formControlName="genre" maxlength="100" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.genrePlaceholder' | translate" />
-                </div>
-
-                <!-- Shooting location -->
-                <div class="mk-field">
-                  <label for="cw-location">{{ 'marketplace.postCasting.shootingLocation' | translate }}</label>
-                  <input id="cw-location" formControlName="shooting_location" maxlength="200" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.locationPlaceholder' | translate" />
-                </div>
-
-                <!-- Project start date -->
-                <div class="mk-field">
-                  <label for="cw-start">{{ 'marketplace.postCasting.projectStartDate' | translate }}</label>
-                  <input id="cw-start" type="date" formControlName="project_start_date" [min]="today" (input)="persist()"
-                         aria-describedby="cw-date-hint" />
-                </div>
-
-                <!-- Project end date -->
-                <div class="mk-field">
-                  <label for="cw-end">{{ 'marketplace.postCasting.projectEndDate' | translate }}</label>
-                  <input id="cw-end" type="date" formControlName="project_end_date" [min]="details.controls.project_start_date.value || today" (input)="persist()" />
-                  <span id="cw-date-hint" class="mk-hint">{{ 'marketplace.postCasting.projectDateHint' | translate }}</span>
-                </div>
-
                 <!-- Application deadline -->
                 <div class="mk-field">
                   <label for="cw-deadline">{{ 'marketplace.postCasting.deadline' | translate }} *</label>
-                  <input id="cw-deadline" type="datetime-local" formControlName="deadline_at" [min]="editingLive() ? originalDeadline : minDeadline" (input)="persist()"
+                  <input id="cw-deadline" type="datetime-local" required formControlName="deadline_at" [min]="editingLive() ? originalDeadline : minDeadline" (input)="persist()"
                          [attr.aria-invalid]="details.controls.deadline_at.invalid && details.controls.deadline_at.touched"
                          aria-describedby="cw-deadline-hint cw-deadline-err" />
                   <span id="cw-deadline-hint" class="mk-hint">{{ (!editingLive() ? 'marketplace.postCasting.deadlineHint'
@@ -121,196 +64,41 @@
                   }
                 </div>
 
-                <!-- Description -->
-                <div class="mk-field mk-field--wide">
-                  <label for="cw-desc">{{ 'marketplace.postCasting.description' | translate }} *</label>
-                  <textarea id="cw-desc" formControlName="description" rows="5" (input)="persist()"
-                            [attr.aria-invalid]="details.controls.description.invalid && details.controls.description.touched"
-                            aria-describedby="cw-desc-hint cw-desc-err"></textarea>
-                  <span id="cw-desc-hint" class="mk-hint">{{ 'marketplace.postCasting.descriptionHint' | translate }}</span>
-                  @if (details.controls.description.invalid && details.controls.description.touched) {
-                    <p id="cw-desc-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
-                  }
-                </div>
 
+                <div class="mk-field cw-poster-field">
+                  <label for="cw-poster">{{ 'marketplace.postCasting.posterTitle' | translate }} *</label>
+                  <div class="cw-dropzone" [class.cw-dropzone--over]="posterDragOver()" [attr.aria-disabled]="posterUploading() || saving()"
+                    (dragover)="onPosterDragOver($event)" (dragleave)="posterDragOver.set(false)" (drop)="onPosterDrop($event)">
+                    @if (posterPreview()) {
+                      <img [src]="posterPreview()!" [alt]="'marketplace.postCasting.posterTitle' | translate" class="cw-poster-preview" />
+                    } @else {
+                      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" />
+                      </svg>
+                    }
+                    <p>{{ 'marketplace.postCasting.posterDropHint' | translate }}</p>
+                    <input #posterInput id="cw-poster" type="file" class="sr-only" accept="image/jpeg,image/png,image/webp"
+                      (change)="onPosterFile($event)" [disabled]="posterUploading() || saving()" aria-describedby="cw-poster-hint cw-poster-requirements cw-poster-status"
+                      [attr.aria-invalid]="!!posterError()" />
+                    <label for="cw-poster" class="mk-btn cw-poster-picker bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium">
+                      {{ (posterPreview() ? 'marketplace.postCasting.posterReplace' : 'marketplace.postCasting.posterUpload') | translate }}
+                    </label>
+                    <span id="cw-poster-hint" class="mk-hint">{{ 'marketplace.postCasting.posterFormats' | translate }}</span>
+                  </div>
+                  <p id="cw-poster-requirements" class="mk-hint cw-poster-requirements">{{ 'marketplace.postCasting.posterRequirementsHint' | translate }}</p>
+                  <div id="cw-poster-status" aria-live="polite">
+                    @if (posterUploading()) { <p class="mk-muted">{{ 'marketplace.postCasting.posterUploading' | translate }}</p> }
+                    @if (posterError()) { <p class="mk-error" role="alert">{{ posterError()! | translate }}</p> }
+                  </div>
+                </div>
               </div>
               <div class="mk-actions">
-                <button type="button" class="mk-btn mk-btn--ghost" (click)="back()">{{ 'marketplace.wizard.back' | translate }}</button>
-                <button type="submit" class="mk-btn">{{ 'marketplace.wizard.next' | translate }}</button>
+                <a routerLink="/producer/casting" class="mk-btn mk-btn--ghost">{{ 'marketplace.wizard.back' | translate }}</a>
+                <button type="submit" class="mk-btn bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [disabled]="saving() || posterUploading()" [attr.aria-busy]="saving() || posterUploading()">
+                  {{ 'marketplace.postCasting.reviewTitle' | translate }}
+                </button>
               </div>
             </form>
-          </section>
-        }
-
-        @case ('roles') {
-          <section class="mk-card" aria-labelledby="cw-roles">
-            <h2 id="cw-roles" #stepHeading tabindex="-1">{{ (type() === 'various' ? 'marketplace.postCasting.rolesTitle' : 'marketplace.postCasting.roleTitle') | translate }}</h2>
-            <p class="mk-muted">{{ 'marketplace.postCasting.rolesHint' | translate }}</p>
-            @for (ctrl of roles.controls; track $index; let i = $index) {
-              <div class="mk-field" style="margin-bottom: .75rem">
-                <label [for]="'cw-role-' + i">{{ 'marketplace.postCasting.roleLabel' | translate: { n: i + 1 } }} *</label>
-                <textarea [id]="'cw-role-' + i" [formControl]="ctrl" rows="2" maxlength="500" (input)="persist()"
-                          [attr.aria-invalid]="ctrl.invalid && ctrl.touched"></textarea>
-                @if (ctrl.invalid && ctrl.touched) { <p class="mk-error">{{ 'marketplace.errors.required' | translate }}</p> }
-                @if (type() === 'various' && roles.length > 1) {
-                  <button type="button" class="mk-btn mk-btn--ghost" style="align-self: flex-start; margin-top: .25rem" (click)="removeRole(i)">
-                    {{ 'marketplace.postCasting.removeRole' | translate }}
-                  </button>
-                }
-              </div>
-            }
-            @if (type() === 'various') {
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="addRole()">+ {{ 'marketplace.postCasting.addRole' | translate }}</button>
-            }
-
-            <!-- Talent requirements (optional, global) -->
-            <div class="mk-section-head" style="margin-top: 1.25rem">
-              <h3>{{ 'marketplace.postCasting.talentReqs' | translate }}</h3>
-            </div>
-            <p class="mk-hint mk-muted">{{ 'marketplace.postCasting.talentReqsHint' | translate }}</p>
-            <form [formGroup]="requirements" novalidate>
-              <div class="mk-form" style="margin-top: .5rem">
-                <div class="mk-field">
-                  <label for="cw-minage">{{ 'marketplace.postCasting.minAge' | translate }}</label>
-                  <input id="cw-minage" type="number" formControlName="min_age" min="0" max="100" (input)="persist()"
-                         [attr.aria-invalid]="requirements.controls.min_age.invalid && requirements.controls.min_age.touched" />
-                  @if (requirements.controls.min_age.invalid && requirements.controls.min_age.touched) {
-                    <p class="mk-error">{{ 'marketplace.postCasting.ageRangeError' | translate }}</p>
-                  }
-                </div>
-                <div class="mk-field">
-                  <label for="cw-maxage">{{ 'marketplace.postCasting.maxAge' | translate }}</label>
-                  <input id="cw-maxage" type="number" formControlName="max_age" min="0" max="100" (input)="persist()"
-                         [attr.aria-invalid]="requirements.controls.max_age.invalid && requirements.controls.max_age.touched" />
-                  @if (requirements.controls.max_age.invalid && requirements.controls.max_age.touched) {
-                    <p class="mk-error">{{ 'marketplace.postCasting.ageRangeError' | translate }}</p>
-                  }
-                </div>
-                <div class="mk-field">
-                  <label for="cw-gender">{{ 'marketplace.postCasting.genderPref' | translate }}</label>
-                  <select id="cw-gender" formControlName="gender_preference" (change)="persist()">
-                    @for (g of genders; track g) {
-                      <option [value]="g">{{ (g ? 'marketplace.gender.' + g : 'marketplace.postCasting.anyGender') | translate }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="mk-field">
-                  <label for="cw-numactors">{{ 'marketplace.postCasting.numActors' | translate }}</label>
-                  <input id="cw-numactors" type="number" formControlName="num_actors" min="1" max="999" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.numActorsHint' | translate" />
-                  @if (requirements.controls.num_actors.invalid && requirements.controls.num_actors.touched) {
-                    <p class="mk-error">{{ 'marketplace.postCasting.numActorsError' | translate }}</p>
-                  }
-                </div>
-
-                <!-- Physical requirements -->
-                <div class="mk-field mk-field--wide">
-                  <div class="mk-section-head" style="margin: .5rem 0 0; color: #bbb"><h3>{{ 'marketplace.postCasting.physicalReqs' | translate }}</h3></div>
-                </div>
-                <div class="mk-field">
-                  <label for="cw-hmin">{{ 'marketplace.postCasting.heightMin' | translate }}</label>
-                  <input id="cw-hmin" type="number" formControlName="height_min" min="50" max="300" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.heightPlaceholder' | translate" />
-                </div>
-                <div class="mk-field">
-                  <label for="cw-hmax">{{ 'marketplace.postCasting.heightMax' | translate }}</label>
-                  <input id="cw-hmax" type="number" formControlName="height_max" min="50" max="300" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.heightPlaceholder' | translate" />
-                </div>
-                <div class="mk-field">
-                  <label for="cw-bodytype">{{ 'marketplace.postCasting.bodyType' | translate }}</label>
-                  <input id="cw-bodytype" formControlName="body_type" maxlength="100" (input)="persist()" />
-                </div>
-                <div class="mk-field">
-                  <label for="cw-complexion">{{ 'marketplace.postCasting.complexion' | translate }}</label>
-                  <input id="cw-complexion" formControlName="complexion" maxlength="100" (input)="persist()" />
-                </div>
-                <div class="mk-field mk-field--wide">
-                  <label for="cw-appearance">{{ 'marketplace.postCasting.appearanceNotes' | translate }}</label>
-                  <textarea id="cw-appearance" formControlName="appearance_notes" rows="3" (input)="persist()"></textarea>
-                </div>
-
-                <!-- Skills & languages -->
-                <div class="mk-field mk-field--wide">
-                  <div class="mk-section-head" style="margin: .5rem 0 0; color: #bbb"><h3>{{ 'marketplace.postCasting.skillsLangs' | translate }}</h3></div>
-                </div>
-                <div class="mk-field mk-field--wide">
-                  <label for="cw-skills">{{ 'marketplace.postCasting.requiredSkills' | translate }}</label>
-                  <input id="cw-skills" formControlName="required_skills" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.skillsPlaceholder' | translate" />
-                  <span class="mk-hint">{{ 'marketplace.profile.listHint' | translate }}</span>
-                </div>
-                <div class="mk-field mk-field--wide">
-                  <label for="cw-langs">{{ 'marketplace.postCasting.requiredLanguages' | translate }}</label>
-                  <input id="cw-langs" formControlName="required_languages" (input)="persist()"
-                         [placeholder]="'marketplace.postCasting.langsPlaceholder' | translate" />
-                  <span class="mk-hint">{{ 'marketplace.profile.listHint' | translate }}</span>
-                </div>
-              </div>
-            </form>
-
-            <!-- Availability & notes -->
-            <div class="mk-section-head" style="margin-top: 1.25rem">
-              <h3>{{ 'marketplace.postCasting.availabilityTitle' | translate }}</h3>
-            </div>
-            <form [formGroup]="details" novalidate>
-              <div class="mk-field">
-                <label for="cw-availability">{{ 'marketplace.postCasting.availabilityNotes' | translate }}</label>
-                <textarea id="cw-availability" formControlName="availability_notes" rows="4" (input)="persist()"
-                          [placeholder]="'marketplace.postCasting.availabilityPlaceholder' | translate"></textarea>
-              </div>
-            </form>
-
-            <div class="mk-actions">
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="back()">{{ 'marketplace.wizard.back' | translate }}</button>
-              <button type="button" class="mk-btn" (click)="next()" [disabled]="saving()" [attr.aria-busy]="saving()">
-                {{ (saving() ? 'marketplace.common.saving' : 'marketplace.wizard.next') | translate }}
-              </button>
-            </div>
-          </section>
-        }
-
-        @case ('poster') {
-          <section class="mk-card" aria-labelledby="cw-poster">
-            <h2 id="cw-poster" #stepHeading tabindex="-1">{{ 'marketplace.postCasting.posterTitle' | translate }}</h2>
-            <p class="mk-muted">{{ 'marketplace.postCasting.posterHint' | translate }}</p>
-
-            <div class="mk-file" style="margin: 1rem 0">
-              @if (posterPreview()) {
-                <img [src]="posterPreview()!" alt="" class="mk-casting-poster" />
-              } @else {
-                <div class="mk-poster-placeholder" aria-hidden="true"></div>
-              }
-              <div style="display: flex; flex-direction: column; gap: .6rem; justify-content: flex-end">
-                <label class="mk-btn" [class.mk-btn--ghost]="!!posterPreview()" style="cursor: pointer">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-                  </svg>
-                  {{ (posterPreview() ? 'marketplace.postCasting.posterReplace' : 'marketplace.postCasting.posterUpload') | translate }}
-                  <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" (change)="onPosterFile($event)" [disabled]="posterUploading()" />
-                </label>
-                @if (posterPreview()) {
-                  <button type="button" class="mk-btn mk-btn--danger" (click)="onRemovePoster()" [disabled]="posterUploading()">
-                    {{ 'marketplace.postCasting.posterRemove' | translate }}
-                  </button>
-                }
-                <span class="mk-hint mk-muted">{{ 'marketplace.postCasting.posterFormats' | translate }}</span>
-              </div>
-            </div>
-
-            <div aria-live="polite">
-              @if (posterUploading()) {
-                <p class="mk-muted">{{ 'marketplace.postCasting.posterUploading' | translate }}</p>
-              }
-              @if (posterError()) {
-                <p class="mk-error" role="alert">{{ posterError()! | translate }}</p>
-              }
-            </div>
-
-            <div class="mk-actions">
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="back()">{{ 'marketplace.wizard.back' | translate }}</button>
-              <button type="button" class="mk-btn" (click)="next()" [disabled]="posterUploading()">{{ 'marketplace.wizard.next' | translate }}</button>
-            </div>
           </section>
         }
 
@@ -321,7 +109,7 @@
             @if (posterPreview()) {
               <div class="mk-section-head">
                 <h3>{{ 'marketplace.postCasting.posterTitle' | translate }}</h3>
-                <button type="button" class="mk-btn mk-btn--ghost" (click)="editSection('poster')">{{ 'marketplace.wizard.edit' | translate }}</button>
+                <button type="button" class="mk-btn mk-btn--ghost" (click)="editSection('details')">{{ 'marketplace.wizard.edit' | translate }}</button>
               </div>
               <img [src]="posterPreview()!" alt="" class="mk-casting-poster" style="margin-bottom: .75rem" />
             }
@@ -342,87 +130,9 @@
               <button type="button" class="mk-btn mk-btn--ghost" (click)="editSection('details')">{{ 'marketplace.wizard.edit' | translate }}</button>
             </div>
             <dl class="mk-summary">
-              <dt>{{ 'marketplace.producerCasting.fieldTitle' | translate }}</dt><dd>{{ details.controls.title.value }}</dd>
-              @if (details.controls.project_type.value) {
-                <dt>{{ 'marketplace.postCasting.projectType' | translate }}</dt><dd>{{ details.controls.project_type.value }}</dd>
-              }
-              @if (details.controls.genre.value) {
-                <dt>{{ 'marketplace.postCasting.genre' | translate }}</dt><dd>{{ details.controls.genre.value }}</dd>
-              }
-              @if (details.controls.shooting_location.value) {
-                <dt>{{ 'marketplace.postCasting.shootingLocation' | translate }}</dt><dd>{{ details.controls.shooting_location.value }}</dd>
-              }
-              @if (details.controls.project_start_date.value) {
-                <dt>{{ 'marketplace.postCasting.projectStartDate' | translate }}</dt><dd>{{ details.controls.project_start_date.value | date:'mediumDate' }}</dd>
-              }
-              @if (details.controls.project_end_date.value) {
-                <dt>{{ 'marketplace.postCasting.projectEndDate' | translate }}</dt><dd>{{ details.controls.project_end_date.value | date:'mediumDate' }}</dd>
-              }
               <dt>{{ 'marketplace.postCasting.deadline' | translate }}</dt><dd>{{ details.controls.deadline_at.value | date:'medium' }}</dd>
-              <dt>{{ 'marketplace.postCasting.description' | translate }}</dt><dd style="white-space: pre-line">{{ details.controls.description.value }}</dd>
+              <dt>{{ 'marketplace.postCasting.projectDescription' | translate }}</dt><dd class="cw-description">{{ details.controls.description.value }}</dd>
             </dl>
-
-            <div class="mk-section-head">
-              <h3>{{ 'marketplace.postCasting.stepRoles' | translate }}</h3>
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="editSection('roles')">{{ 'marketplace.wizard.edit' | translate }}</button>
-            </div>
-            <ul class="mk-list">
-              @for (r of roles.value; track $index) { <li>{{ r }}</li> }
-            </ul>
-            @let req = requirements.getRawValue();
-            @if (req.min_age !== null || req.max_age !== null || req.gender_preference || req.num_actors !== null ||
-                 req.height_min !== null || req.height_max !== null || req.body_type || req.complexion ||
-                 req.appearance_notes || req.required_skills || req.required_languages) {
-              <dl class="mk-summary" style="margin-top: .5rem">
-                @if (req.min_age !== null || req.max_age !== null) {
-                  <dt>{{ 'marketplace.postCasting.ageRange' | translate }}</dt>
-                  <dd>
-                    @if (req.min_age !== null) { {{ req.min_age }} }
-                    @if (req.min_age !== null && req.max_age !== null) { – }
-                    @if (req.max_age !== null) { {{ req.max_age }} }
-                  </dd>
-                }
-                @if (req.gender_preference) {
-                  <dt>{{ 'marketplace.postCasting.genderPref' | translate }}</dt>
-                  <dd>{{ 'marketplace.gender.' + req.gender_preference | translate }}</dd>
-                }
-                @if (req.num_actors !== null) {
-                  <dt>{{ 'marketplace.postCasting.numActors' | translate }}</dt><dd>{{ req.num_actors }}</dd>
-                }
-                @if (req.height_min !== null || req.height_max !== null) {
-                  <dt>{{ 'marketplace.postCasting.physicalReqs' | translate }}</dt>
-                  <dd>
-                    @if (req.height_min !== null) { {{ req.height_min }} }
-                    @if (req.height_min !== null && req.height_max !== null) { – }
-                    @if (req.height_max !== null) { {{ req.height_max }} }
-                    cm
-                  </dd>
-                }
-                @if (req.body_type) {
-                  <dt>{{ 'marketplace.postCasting.bodyType' | translate }}</dt><dd>{{ req.body_type }}</dd>
-                }
-                @if (req.complexion) {
-                  <dt>{{ 'marketplace.postCasting.complexion' | translate }}</dt><dd>{{ req.complexion }}</dd>
-                }
-                @if (req.appearance_notes) {
-                  <dt>{{ 'marketplace.postCasting.appearanceNotes' | translate }}</dt><dd style="white-space: pre-line">{{ req.appearance_notes }}</dd>
-                }
-                @if (req.required_skills) {
-                  <dt>{{ 'marketplace.postCasting.requiredSkills' | translate }}</dt><dd>{{ req.required_skills }}</dd>
-                }
-                @if (req.required_languages) {
-                  <dt>{{ 'marketplace.postCasting.requiredLanguages' | translate }}</dt><dd>{{ req.required_languages }}</dd>
-                }
-              </dl>
-            }
-
-            @if (details.controls.availability_notes.value) {
-              <div class="mk-section-head" style="margin-top: .75rem">
-                <h3>{{ 'marketplace.postCasting.availabilityTitle' | translate }}</h3>
-                <button type="button" class="mk-btn mk-btn--ghost" (click)="editSection('roles')">{{ 'marketplace.wizard.edit' | translate }}</button>
-              </div>
-              <p style="white-space: pre-line; margin: 0">{{ details.controls.availability_notes.value }}</p>
-            }
 
             @if (editingLive()) {
               <div class="mk-banner">

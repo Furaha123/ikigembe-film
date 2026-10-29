@@ -27,9 +27,9 @@ import { TranslatePipe } from '@ngx-translate/core';
       display: inline-flex; align-items: center; gap: .45rem; padding: .65rem 1.1rem; border-radius: 8px;
       border: 1.5px solid #555; background: transparent; color: #ddd; font-size: .9rem; font-weight: 600; cursor: pointer;
     }
-    .share-btn:hover { border-color: #c9a84c; color: #c9a84c; }
-    .share-btn:focus-visible { outline: 2px solid #c9a84c; outline-offset: 2px; }
-    .share-status { font-size: .8rem; color: #c9a84c; }
+    .share-btn:hover { border-color: #c3a250; color: #c3a250; }
+    .share-btn:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+    .share-status { font-size: .8rem; color: #c3a250; }
   `],
 })
 export class ShareButtonComponent {

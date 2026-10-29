@@ -1,6 +1,7 @@
+@use '../../../shared/styles/payout-theme' as payout;
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-$gold:    #C5A253;
+$gold:    var(--ik-gold);
 $border:  #2a2a2a;
 $surface: #141414;
 $text:    #e5e5e5;
@@ -176,8 +177,8 @@ dialog.detail-modal {
 
 .detail-amount {
   display: flex; flex-direction: column; gap: 0.25rem;
-  background: rgba(197,162,83,0.07);
-  border: 1px solid rgba(197,162,83,0.2);
+  background: rgb(var(--ik-gold-rgb) / 0.07);
+  border: 1px solid rgb(var(--ik-gold-rgb) / 0.2);
   border-radius: 10px; padding: 0.9rem 1.1rem;
 
   .detail-amount-label { font-size: 0.75rem; color: $muted; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -223,7 +224,7 @@ dialog.confirm-modal {
     margin: 0 auto 1.25rem;
     svg { width: 26px; height: 26px; }
     &.success { background: rgba(34,197,94,0.12);  color: #4ade80; }
-    &.gold    { background: rgba(197,162,83,0.12); color: $gold; }
+    &.gold    { background: rgb(var(--ik-gold-rgb) / 0.12); color: $gold; }
     &.danger  { background: rgba(239,68,68,0.12);  color: #f87171; }
   }
 
@@ -249,3 +250,16 @@ dialog.confirm-modal {
   .page-header h1 { font-size: 1.2rem; }
   .filter-tab { font-size: 0.7rem; padding: 0.3rem 0.5rem; }
 }
+
+.withdrawal-intro { @include payout.card; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.25rem; }
+.withdrawal-intro h2 { margin: 0 0 .5rem; font-size: 1.15rem; color: #fafafa; }
+.withdrawal-intro p { color: #a1a1aa; font-size: .85rem; line-height: 1.6; margin: 0; max-width: 65ch; }
+.table-wrap { background: #18181b; border-color: #27272a; border-radius: 1rem; }
+.action-btn.success, .action-btn.gold, .confirm-btn.success, .confirm-btn.gold { @include payout.primary; }
+.badge.badge-processing, .badge.badge-pending, .badge.badge-approved { @include payout.active-status; }
+.request-source { display: block; font-size: .7rem; color: #c3a250; margin-bottom: .4rem; }
+.destination-line { display: block; white-space: nowrap; }
+.history-pagination { display: flex; justify-content: space-between; gap: .75rem; align-items: center; margin-top: 1.25rem; font-size: .8rem; color: #a1a1aa; }
+.page-filter-note { color: #a1a1aa; font-size: .8rem; }
+dialog.detail-modal, dialog.confirm-modal { background: #18181b; border-color: #27272a; border-radius: 1rem; }
+@media(max-width: 600px) { .withdrawal-intro { align-items: stretch; flex-direction: column; } }

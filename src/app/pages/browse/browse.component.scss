@@ -1,3 +1,4 @@
+@use '../../shared/styles/brand' as brand;
 .state-screen {
   min-height: 80vh;
   display: flex;
@@ -30,7 +31,7 @@
   width: 48px;
   height: 48px;
   border: 3px solid rgba(255, 255, 255, 0.1);
-  border-top-color: #C5A253;
+  border-top-color: brand.$gold;
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
@@ -51,7 +52,7 @@
   svg {
     width: 36px;
     height: 36px;
-    color: #C5A253;
+    color: brand.$gold;
   }
 }
 

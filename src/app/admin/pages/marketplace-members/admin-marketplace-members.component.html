@@ -21,13 +21,48 @@
       @for (p of plans; track p) {
         <li>
           <button type="button" class="member-kpi" [class.member-kpi--on]="filters.plan === p && filters.status === 'active'"
-                  (click)="showActive(p)">
+                  [attr.aria-pressed]="filters.plan === p && filters.status === 'active'" (click)="showActive(p)">
             <span class="member-kpi__value">{{ d.active[p] | number }}</span>
             <span class="member-kpi__label">{{ 'admin.members.activePlan.' + p | translate }}</span>
+            <span class="member-kpi__description">{{ 'admin.members.planDetails.' + p | translate }}</span>
           </button>
         </li>
       }
     </ul>
+    <p class="member-plan-note">{{ 'admin.members.filmUploadNote' | translate }}</p>
+
+    <section class="member-revenue" aria-labelledby="member-revenue-title" [attr.aria-busy]="loading()">
+      <header class="member-revenue__header">
+        <div>
+          <h2 id="member-revenue-title">{{ 'admin.members.revenue.title' | translate }}</h2>
+          <p>{{ 'admin.members.revenue.scope' | translate }}</p>
+        </div>
+        @if (d.revenue?.simulated) { <span class="member-revenue__demo">{{ 'admin.members.revenue.simulated' | translate }}</span> }
+      </header>
+      @if (d.revenue; as r) {
+        <div class="member-revenue__grid">
+          <article class="revenue-card" aria-labelledby="actor-revenue-title">
+            <h3 id="actor-revenue-title">{{ 'admin.members.revenue.actors' | translate }}</h3>
+            <p class="revenue-card__total">{{ r.actors.total | number }} <span>{{ r.currency }}</span></p>
+            <dl>
+              <div><dt>{{ 'admin.members.revenue.memberships' | translate }}</dt><dd>{{ r.actors.membership | number }} {{ r.currency }}</dd></div>
+              <div><dt>{{ 'admin.members.revenue.talentUploads' | translate }}</dt><dd>{{ r.actors.talent_upload | number }} {{ r.currency }}</dd></div>
+            </dl>
+          </article>
+          <article class="revenue-card" aria-labelledby="producer-revenue-title">
+            <h3 id="producer-revenue-title">{{ 'admin.members.revenue.producers' | translate }}</h3>
+            <p class="revenue-card__total">{{ r.producers.total | number }} <span>{{ r.currency }}</span></p>
+            <dl>
+              <div><dt>{{ 'admin.members.revenue.producerPlans' | translate }}</dt><dd>{{ r.producers.plans | number }} {{ r.currency }}</dd></div>
+              <div><dt>{{ 'admin.members.revenue.castingFees' | translate }}</dt><dd>{{ r.producers.casting | number }} {{ r.currency }}</dd></div>
+              <div><dt>{{ 'admin.members.revenue.directoryFees' | translate }}</dt><dd>{{ r.producers.directory | number }} {{ r.currency }}</dd></div>
+            </dl>
+          </article>
+        </div>
+      } @else {
+        <p class="member-revenue__unavailable">{{ 'admin.members.revenue.unavailable' | translate }}</p>
+      }
+    </section>
   }
 
   <form class="filters" role="search" (ngSubmit)="search()">

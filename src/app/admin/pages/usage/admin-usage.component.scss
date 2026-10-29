@@ -2,15 +2,15 @@ $border: #2a2a2a;
 $surface: #141414;
 $muted: #888;
 $text: #e5e5e5;
-$gold: #C5A253;
+$gold: var(--ik-gold);
 
 .estimate-banner {
   margin: 1rem 0;
   padding: 0.8rem 1rem;
-  border: 1px solid rgba(197, 162, 83, 0.5);
+  border: 1px solid rgb(var(--ik-gold-rgb) / 0.5);
   border-left: 4px solid $gold;
   border-radius: 8px;
-  background: rgba(197, 162, 83, 0.08);
+  background: rgb(var(--ik-gold-rgb) / 0.08);
   color: $text;
   font-size: 0.9rem;
 

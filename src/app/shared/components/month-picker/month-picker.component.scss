@@ -1,0 +1,48 @@
+:host { position: relative; display: block; min-width: 0; }
+button, input { box-sizing: border-box; font: inherit; font-size: .875rem; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--ik-gold); outline-offset: 3px; }
+.month-trigger {
+  display: flex; align-items: center; gap: .625rem; width: 100%; min-height: 44px;
+  padding: .625rem .75rem; border: 1px solid #27272a; border-radius: 8px;
+  background: #09090b; color: #fff; text-align: left;
+  > span { flex: 1; }
+  svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--ik-gold); }
+  .chevron { width: 16px; color: #a1a1aa; &.expanded { transform: rotate(180deg); } }
+  &:hover, &[aria-expanded=true] { border-color: var(--ik-gold); }
+}
+.month-popover {
+  position: absolute; top: calc(100% + .5rem); left: 0; z-index: 20;
+  box-sizing: border-box; width: 320px; max-width: calc(100vw - 4rem); padding: 1rem;
+  border: 1px solid #27272a; border-radius: 12px; background: #18181b;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
+}
+.year-controls {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem;
+  padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid #27272a;
+}
+.year-field {
+  display: flex; flex-direction: column; align-items: center; gap: .375rem; min-width: 0;
+  span { color: #a1a1aa; font-size: .75rem; }
+  input {
+    width: 100%; max-width: 120px; height: 44px; padding: .5rem; border: 1px solid var(--ik-gold);
+    border-radius: 8px; background: var(--ik-gold); color: #09090b; text-align: center; font-weight: 600;
+    appearance: textfield;
+    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  }
+}
+.year-step {
+  display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0;
+  border: 1px solid #27272a; border-radius: 8px; background: #09090b; color: var(--ik-gold);
+  svg { width: 18px; height: 18px; }
+  &:hover:not(:disabled) { border-color: var(--ik-gold); }
+}
+.month-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.month-option {
+  min-height: 44px; padding: .5rem .25rem; border: 1px solid #27272a;
+  border-radius: 8px; background: #09090b; color: #e4e4e7; overflow-wrap: anywhere;
+  &:hover:not(:disabled) { border-color: var(--ik-gold); color: var(--ik-gold); }
+  &[aria-pressed=true] { background: var(--ik-gold); border-color: var(--ik-gold); color: #09090b; font-weight: 600; }
+  &[aria-pressed=true]:hover { background: var(--ik-gold-hover); color: #09090b; }
+}

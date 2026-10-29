@@ -8,9 +8,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { CastingService } from '../../services/casting.service';
 import {
-  ActorGender, DirectoryActor, DirectoryFilters, MembershipStatus, Paginated,
+  DirectoryActor, DirectoryFilters, MembershipStatus, Paginated,
 } from '../../../shared/models/marketplace.interface';
-import { RWANDA_PROVINCES } from '../../../shared/models/rwanda-locations';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
 
 /** Directory access as this page uses it: open or not, and until when. */
@@ -27,22 +27,11 @@ export function directoryAccessOf(m: MembershipStatus): DirectoryAccess {
   return { active: m.producer.can_view_directory, expires_at: ends[0] ?? null };
 }
 
-const GENDERS: readonly ActorGender[] = ['female', 'male', 'other'];
-const TEXT_FILTERS = ['q', 'location', 'skill', 'language'] as const;
-
-/** Filters from the URL (`?q=…&gender=…&page=2`), ignoring anything malformed. */
+/** Only the single search term and page are restored; removed filters cannot hide actors. */
 export function filtersFromParams(params: ParamMap): DirectoryFilters {
   const f: DirectoryFilters = {};
-  for (const key of TEXT_FILTERS) {
-    const v = params.get(key)?.trim();
-    if (v) f[key] = v.slice(0, 100);
-  }
-  const gender = params.get('gender');
-  if (gender && (GENDERS as readonly string[]).includes(gender)) f.gender = gender as ActorGender;
-  for (const key of ['min_age', 'max_age'] as const) {
-    const n = Number(params.get(key));
-    if (params.get(key) && Number.isInteger(n) && n >= 0 && n <= 120) f[key] = n;
-  }
+  const q = params.get('q')?.trim() || params.get('location')?.trim();
+  if (q) f.q = q.slice(0, 100);
   const page = Number(params.get('page'));
   if (Number.isInteger(page) && page > 1) f.page = page;
   return f;
@@ -51,10 +40,8 @@ export function filtersFromParams(params: ParamMap): DirectoryFilters {
 /** URL query params for the filters (empty ones left out). */
 export function filtersToParams(f: DirectoryFilters): Record<string, string | number> {
   const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(f)) {
-    if (v === undefined || v === null || v === '' || (k === 'page' && v === 1)) continue;
-    out[k] = v as string | number;
-  }
+  if (f.q?.trim()) out['q'] = f.q.trim().slice(0, 100);
+  if (f.page && Number.isInteger(f.page) && f.page > 1) out['page'] = f.page;
   return out;
 }
 
@@ -75,7 +62,7 @@ export function visibleRange(res: Paginated<unknown>): { from: number; to: numbe
 @Component({
   selector: 'app-actor-directory',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ActionMenuComponent, CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './actor-directory.component.html',
   styleUrls: ['../../../shared/styles/marketplace-page.scss', './actor-directory.component.scss'],
 })
@@ -87,8 +74,7 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
 
-  readonly genders = GENDERS;
-  readonly provinces = RWANDA_PROVINCES;
+  failedThumbnails = signal<Set<number>>(new Set());
 
   access        = signal<DirectoryAccess | null>(null);
   accessLoading = signal(true);
@@ -105,12 +91,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
 
   filters = this.fb.nonNullable.group({
     q: [''],
-    gender: ['' as ActorGender | ''],
-    min_age: [null as number | null],
-    max_age: [null as number | null],
-    location: [''],
-    skill: [''],
-    language: [''],
   });
 
   /** Each search replaces the one before it (switchMap cancels the stale request). */
@@ -119,7 +99,7 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const initial = filtersFromParams(this.route.snapshot.queryParamMap);
-    this.filters.patchValue({ ...initial, gender: initial.gender ?? '' });
+    this.filters.patchValue({ q: initial.q ?? '' }, { emitEvent: false });
     this.page.set(initial.page ?? 1);
 
     this.searches.pipe(
@@ -130,7 +110,9 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(({ res, err }) => {
       this.searching.set(false);
+      if (!this.access()?.active) return;
       if (err || !res) { this.handleError(err!); return; }
+      this.failedThumbnails.set(new Set());
       this.actors.set(res.results);
       this.page.set(res.page);
       this.totalPages.set(res.total_pages);
@@ -138,7 +120,7 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
       this.range.set(visibleRange(res));
     });
 
-    // Typing in the name box searches after a pause; other filters apply on submit.
+    // Search by name or location after a pause; submission searches immediately.
     this.filters.controls.q.valueChanges.pipe(
       debounceTime(400),
       map(v => v.trim()),
@@ -177,8 +159,7 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
     if (!this.access()?.active) return;
     const v = this.filters.getRawValue();
     const f: DirectoryFilters = {
-      ...v,
-      q: v.q.trim(), location: v.location.trim(), skill: v.skill.trim(), language: v.language.trim(),
+      q: v.q.trim().slice(0, 100),
       page,
     };
     this.searching.set(true);
@@ -188,8 +169,26 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
   }
 
   resetFilters(): void {
-    this.filters.reset();
+    this.filters.reset({}, { emitEvent: false });
     this.search(1);
+  }
+
+  actorActions(actor: DirectoryActor): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ id: 'profile', label: 'marketplace.apply.viewProfile' }];
+    if (actor.contact_email) items.push({ id: 'invite', label: 'directoryTable.inviteEmail' });
+    return items;
+  }
+
+  runActorAction(actor: DirectoryActor, action: { id: string; event: Event }) {
+    if (!this.access()?.active) return;
+    if (action.id === 'profile') void this.router.navigate(['/producer/actors', actor.id]);
+    if (action.id === 'invite' && actor.contact_email && isPlatformBrowser(this.platformId)) {
+      window.location.href = `mailto:${encodeURIComponent(actor.contact_email)}?subject=${encodeURIComponent('Ikigembe casting invitation')}`;
+    }
+  }
+
+  thumbnailFailed(id: number) {
+    this.failedThumbnails.update(ids => new Set([...ids, id]));
   }
 
   /** A 403 means the plan is gone (expired mid-session): drop the restricted data and show the renewal path. */

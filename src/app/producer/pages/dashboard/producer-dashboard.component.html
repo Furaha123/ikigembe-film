@@ -1,5 +1,18 @@
 <div class="producer-dash">
 
+  <section class="dashboard-balance" aria-labelledby="dashboard-balance-title">
+    <div>
+      <span class="balance-eyebrow">{{ 'payoutUi.producerWallet' | translate }}</span>
+      <h2 id="dashboard-balance-title">{{ 'payoutUi.available' | translate }}</h2>
+      @if (wallet(); as w) {
+        <p class="dashboard-balance-amount"><span>RWF</span> {{ w.wallet_balance | number:'1.0-0' }}</p>
+        @if (w.simulated_gross_revenue) { <span class="balance-eyebrow">{{ 'payment.simulated' | translate }}</span> }
+      } @else { <p class="dashboard-balance-amount">—</p> }
+      <p>{{ 'payoutUi.balanceHelp' | translate }}</p>
+    </div>
+    <a class="withdraw-funds" routerLink="/producer/wallet" [queryParams]="{ withdraw: '1' }">{{ 'payoutUi.withdrawFunds' | translate }} <span aria-hidden="true">↗</span></a>
+  </section>
+
   <!-- ── Upload CTA banner ── -->
   <a routerLink="/producer/upload" class="upload-cta-banner">
     <div class="upload-cta-icon">
@@ -221,7 +234,7 @@
     </div>
 
     @for (m of dashboardMovies(); track m.id) {
-      <div class="movie-item" [class.expanded]="expandedMovie() === m.title">
+      <div class="movie-item bg-[#18181b] border border-[#27272a] rounded-xl p-4" [class.expanded]="expandedMovie() === m.title">
         <div class="movie-thumb">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </div>
@@ -234,13 +247,8 @@
         </div>
         <div class="movie-right">
           <span class="movie-earnings">{{ fmt(m.total_gross_revenue) }}</span>
-          <button class="detail-btn" (click)="toggleMovieDetail(m.title)">
-            {{ expandedMovie() === m.title ? ('dashboard.performance.close' | translate) : ('dashboard.performance.viewDetails' | translate) }}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                 [style.transform]="expandedMovie() === m.title ? 'rotate(180deg)' : 'none'">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
-          </button>
+          <app-action-menu [menuId]="'dashboard-film-actions-' + m.id" [label]="'filmActions.menuLabel' | translate: { title: m.title }"
+            [items]="dashboardFilmActions(m.title)" (selected)="runDashboardFilmAction(m, $event)" />
         </div>
       </div>
 

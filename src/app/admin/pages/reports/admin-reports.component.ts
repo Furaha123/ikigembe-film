@@ -47,7 +47,7 @@ export class AdminReportsComponent {
   readonly rangePresets: RangePreset[] = ['7D', '14D', '28D', '1M', '3M', '6M', '1Y'];
 
   readonly reports: { key: ReportKey; label: string; sub: string; color: string }[] = [
-    { key: 'revenue',     label: 'admin.reports.list.revenue.label',     sub: 'admin.reports.list.revenue.sub',     color: '#C8A84B' },
+    { key: 'revenue',     label: 'admin.reports.list.revenue.label',     sub: 'admin.reports.list.revenue.sub',     color: '#c3a250' },
     { key: 'movies',      label: 'admin.reports.list.movies.label',      sub: 'admin.reports.list.movies.sub',      color: '#2dd4bf' },
     { key: 'users',       label: 'admin.reports.list.users.label',       sub: 'admin.reports.list.users.sub',       color: '#60a5fa' },
     { key: 'withdrawals', label: 'admin.reports.list.withdrawals.label', sub: 'admin.reports.list.withdrawals.sub', color: '#34d399' },

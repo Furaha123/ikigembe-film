@@ -1,7 +1,7 @@
 // Shared by the payments ledger, its detail drawer and the audit log (same admin look as Withdrawals).
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-$gold:    #C5A253;
+$gold:    var(--ik-gold);
 $border:  #2a2a2a;
 $surface: #141414;
 $text:    #e5e5e5;
@@ -35,7 +35,7 @@ $green:   #4caf7a;
   border: 1px solid $gold;
   background: $gold;
   color: #000;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.82rem;
   cursor: pointer;
 
@@ -43,6 +43,7 @@ $green:   #4caf7a;
   &.danger { background: transparent; color: $red; border-color: $red; }
   &.small { padding: 0.3rem 0.65rem; font-size: 0.75rem; }
   &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:hover:not(:disabled):not(.ghost):not(.danger) { background: var(--ik-gold-hover); border-color: var(--ik-gold-hover); }
   &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
 }
 
@@ -134,7 +135,7 @@ $green:   #4caf7a;
   color: $text;
 }
 .status-completed { background: rgba(76, 175, 122, 0.15); color: $green; }
-.status-pending { background: rgba(197, 162, 83, 0.15); color: $gold; }
+.status-pending { background: rgb(var(--ik-gold-rgb) / 0.15); color: $gold; }
 .status-failed { background: rgba(229, 115, 104, 0.15); color: $red; }
 .status-refunded, .status-refund { background: rgba(120, 140, 255, 0.15); color: #9aa8ff; }
 

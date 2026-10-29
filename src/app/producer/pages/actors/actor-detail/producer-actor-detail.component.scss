@@ -1,4 +1,5 @@
-$gold:    #c5a253;
+@use '../../../../shared/styles/brand' as brand;
+$gold:    brand.$gold;
 $border:  #2e2e2e;
 $muted:   #9a9a9a;
 $surface: #181818;

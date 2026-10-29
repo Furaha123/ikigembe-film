@@ -45,7 +45,7 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
    */
   @Input() refreshSource: (() => Observable<PlaybackSource>) | null = null;
   @Input() poster = '';
-  @Input() accentColor = '#c9a84c';
+  @Input() accentColor = '#c3a250';
   @Input() startAt = 0;
   @Input() autoplay = false;
   @Input() showCloseButton = false;

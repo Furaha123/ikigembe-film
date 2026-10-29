@@ -103,4 +103,29 @@ describe('AdminPayoutsComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('not connected');
   });
+
+  it('warns before sending and blocks a batch with no payout destinations', () => {
+    api.payouts.and.returnValue(of(response([payout({ destination: null })], DEMO)));
+    const el = create();
+    const c = fixture.componentInstance;
+    c.period = '2026-09';
+    fixture.detectChanges();
+    expect(el.textContent).toContain('admin.payouts.missingDetailsWarning');
+    expect(el.querySelector<HTMLButtonElement>('.send-all button')!.disabled).toBeTrue();
+    c.sendAll();
+    expect(api.sendAllPayouts).not.toHaveBeenCalled();
+    expect(c.error()).toBe('admin.payouts.detailsRequired');
+  });
+
+  it('allows a mixed batch and displays each server skip reason', () => {
+    api.payouts.and.returnValue(of(response([payout(), payout({ id: 8, destination: null })], DEMO)));
+    api.sendAllPayouts.and.returnValue(of({ sent: 1, skipped: [{ id: 8, error: 'This producer has not added payout details yet.' }] }));
+    const el = create();
+    fixture.componentInstance.period = '2026-09';
+    fixture.componentInstance.sendAll();
+    fixture.detectChanges();
+    expect(api.sendAllPayouts).toHaveBeenCalledWith('2026-09');
+    expect(el.textContent).toContain('This producer has not added payout details yet.');
+    expect(el.textContent).toContain('Jean P (#8)');
+  });
 });

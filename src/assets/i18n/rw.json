@@ -1,4 +1,52 @@
 {
+  "castingActions": {
+    "menuLabel": "Ibikorwa kuri {{title}}",
+    "edit": "Hindura casting",
+    "delete": "Siba umushinga",
+    "unavailable": "Nta bikorwa bihari",
+    "deleteTitle": "Gusiba uyu mushinga?",
+    "closeTitle": "Gusoza iyi casting?",
+    "deleteHelp": "Ibi bisiba burundu umushinga utarishyurwa n’ifoto yawo. Ntibishobora gusubizwa inyuma.",
+    "deleted": "Umushinga wa casting wasibwe."
+  },
+  "directoryTable": {
+    "name": "Izina ry’umukinnyi",
+    "thumbnail": "Ifoto y’umukinnyi",
+    "location": "Aho aherereye",
+    "contact": "Imeli / Telefoni",
+    "actions": "Ibikorwa",
+    "searchLabel": "Shakisha umukinnyi ukoresheje izina cyangwa aho aherereye",
+    "searchPlaceholder": "Shakisha izina cyangwa aho umukinnyi aherereye…",
+    "inviteEmail": "Tumira ukoresheje imeli",
+    "noThumbnail": "Nta foto y’umukinnyi",
+    "noContact": "Nta makuru yatanzwe"
+  },
+  "filmActions": {
+    "menuLabel": "Ibikorwa kuri {{title}}",
+    "view": "Reba ibisobanuro",
+    "earnings": "Gucunga ubwishyu / amafaranga winjije"
+  },
+  "payoutUi": {
+    "producerWallet": "Konti y’umuproducer",
+    "available": "Amafaranga ushobora kubikuza",
+    "balanceHelp": "Amafaranga winjije, aboneka igihe uyakeneye.",
+    "withdrawFunds": "Bikuza amafaranga",
+    "confirmWithdrawal": "Emeza kubikuza",
+    "confirmHelp": "Emeza amafaranga na konti yakira. Kohereza bitangira ako kanya udakeneye kwemezwa n’umuyobozi.",
+    "sendTo": "Konti yakira amafaranga",
+    "destinationHelp": "Banza ugenzure aya makuru. Kugira ngo uyahindure, funga iri dirishya uhindure konti yawe.",
+    "onDemand": "Kubikuza bisabwe",
+    "scheduled": "Ubwishyu bwa buri gihe",
+    "queueType": "Ubwoko bw’ubwishyu",
+    "requested": "Byasabwe",
+    "disbursed": "Yoherejwe",
+    "queueHelp": "Kubikuza kw’abaproducer bitangira ako kanya. Emeza cyangwa wange gusa ubusabe bugitegereje; ibirimo gukorwa byamaze kugera ku muyoboro wo kwishyura.",
+    "previous": "Ibanje",
+    "next": "Ikurikira",
+    "refresh": "Vugurura",
+    "page": "Urupapuro {{page}} muri {{total}}",
+    "pageFilters": "Gutoranya bireba uru rupapuro gusa."
+  },
   "accessibility": {
     "skipToContent": "Jya ku bikubiye ku rupapuro"
   },
@@ -141,6 +189,9 @@
     "submitting": "Bika…"
   },
   "upload": {
+    "introTitle": "Ohereza filime yawe",
+    "introSubtitle": "Tegura filime, incamake yayo n’inyandiko y’uburenganzira.",
+    "beforeUpload": "Mbere yo kohereza",
     "rulesTitle": "Murakaza Neza kuri Ikigembe Film Arts",
     "rulesSubtitle": "Soma kandi ukurikire amabwiriza n'ibisabwa mbere yo kohereza filime yawe.",
     "readyText": "Witeguye kohereza filime yawe? Kanda buto hepfo utangire.",
@@ -298,8 +349,21 @@
     }
   },
   "wallet": {
-    "title": "Amafaranga yishyurwa",
-    "subtitle": "Your earnings and monthly payouts.",
+    "withdraw": {
+      "title": "Bikuza",
+      "description": "Bikuza amafaranga ufite kuri konti ya Mobile Money yo mu Rwanda wabitse, udakeneye kwemezwa n’umuyobozi. Ihererekanya riterwa n’umuyoboro wo kwishyura. Banza ubike amakuru ya Mobile Money hasi.",
+      "amount": "Amafaranga (RWF)",
+      "sending": "Birimo koherezwa…",
+      "history": "Reba amafaranga wabikuje",
+      "inFlight": "Amafaranga arimo koherezwa",
+      "invalid": "Hitamo amafaranga kuva kuri RWF 1 kugeza ku yo ufite, kandi ubike konti ya Mobile Money yo mu Rwanda.",
+      "processing": "Kubikuza birimo gukorwa. Aya mafaranga arabitswe mu gihe umuyoboro wemeza ihererekanya.",
+      "completed": "Kubikuza byarangiye.",
+      "failed": "Kohereza byanze. Amafaranga yawe yongeye kuboneka.",
+      "error": "Ntitwashoboye kwemeza kubikuza. Ongera ugerageze amafaranga angana kugira ngo ugenzure neza."
+    },
+    "title": "Konti y’amafaranga",
+    "subtitle": "Amafaranga winjije. Yabikuze igihe uyakeneye.",
     "totalEarnings": "Inyungu Zose",
     "totalWithdrawn": "Yose Yakuwe",
     "form": {
@@ -309,7 +373,7 @@
       "accountHolder": "Amazina y'Nyir'Konti"
     },
     "shareNoteBlended": "Your overall revenue share across your films is {{percent}}%. Each film's contract can set its own split.",
-    "notPaidYet": "Earned, not paid yet",
+    "notPaidYet": "Amafaranga ushobora kubikuza",
     "totalPaidOut": "Total Paid Out",
     "nextPayout": "Next payout day",
     "payouts": {
@@ -318,10 +382,10 @@
       "scheduleText": "On day {{day}} of each month we close the previous month and prepare your payout. It is sent once our team approves it. Payouts start at RWF {{minimum}}; smaller amounts are added to the next month.",
       "carried": "RWF {{amount}} from closed months is waiting for your next payout (below the minimum, or still being reviewed).",
       "accountTitle": "Where we pay you",
-      "accountSubtitle": "Mobile money or a bank account, in Rwanda or abroad. Each payout uses the details saved here when it is sent.",
-      "noAccount": "Add your payout details so your monthly payout can be sent.",
+      "accountSubtitle": "Bika konti wakiriraho amafaranga kuri Mobile Money cyangwa banki mu buryo bwikora.",
+      "noAccount": "Bika amakuru ya konti kugira ngo ubone amafaranga winjije.",
       "historyTitle": "Your payouts",
-      "empty": "No payouts yet. Your first one is prepared after the first month in which you earned.",
+      "empty": "Nta bwishyu bwa buri kwezi burabikwa. Koresha Bikuza hejuru kugira ngo ubone amafaranga yawe.",
       "offset": "RWF {{amount}} was already paid through an earlier withdrawal",
       "status": {
         "pending": "Being prepared",
@@ -357,8 +421,10 @@
   },
   "withdrawals": {
     "title": "Gukura Amafaranga",
-    "subtitle": "Payout requests made before monthly payouts.",
+    "subtitle": "Amafaranga wabikuje n’aho ihererekanya rigeze.",
     "tabs": {
+      "processing": "Birimo gukorwa",
+      "failed": "Byanze",
       "all": "Byose",
       "pending": "Bitegerejwe",
       "processed": "Bikoreshejwe",
@@ -377,8 +443,8 @@
       "requested": "Basabiye",
       "processed": "Bikoreshejwe"
     },
-    "retired": "Withdrawal requests were replaced by monthly payouts: you are paid automatically each month.",
-    "retiredLink": "See your payouts"
+    "retired": "Bikuza amafaranga ufite kuri konti yawe udakeneye kwemezwa n’umuyobozi.",
+    "retiredLink": "Fungura konti y’amafaranga"
   },
   "movieDetail": {
     "myContent": "Ibiri Gusesengura",
@@ -612,6 +678,26 @@
     }
   },
   "marketplace": {
+    "management": {
+      "project": "Itangazo rya casting",
+      "deadline": "Igihe ntarengwa cyo gusaba",
+      "published": "Byatangajwe",
+      "status": "Imiterere",
+      "actions": "Ibikorwa",
+      "statusDetails": "Ibisobanuro by’imiterere",
+      "actor": "Izina ry’umukinnyi",
+      "email": "Imeyili",
+      "phone": "Nimero ya telefoni",
+      "submitted": "Itariki yo gusaba",
+      "viewApplication": "Reba ubusabe",
+      "applicationNote": "Ubutumwa bw’usaba",
+      "noNote": "Nta butumwa bwatanzwe.",
+      "applicationStatus": {
+        "submitted": "Birategereje",
+        "shortlisted": "Yatoranyijwe",
+        "declined": "Byanzwe"
+      }
+    },
     "nav": {
       "label": "Actor marketplace",
       "casting": "Casting calls",
@@ -1029,10 +1115,25 @@
       "upload": "Upload video"
     },
     "postCasting": {
+      "simpleSubtitle": "Ongeraho ibisobanuro bike, ushyireho igihe ntarengwa kandi ushyireho ifoto ya casting.",
+      "simpleDetails": "Ibisobanuro bya casting",
+      "projectDescription": "Ibisobanuro by’umushinga",
+      "simpleDescriptionPlaceholder": "Izina ry’umushinga\nOngeraho ibisobanuro cyangwa amakuru y’inyongera ku basaba…",
+      "simpleDescriptionHint": "Umurongo wa mbere uba umutwe w’itangazo.",
+      "posterRequirementsHint": "Shyira imyanya, imyaka, igitsina, aho bizabera, indimi n’ubuhanga ku ifoto yawe.",
+      "descriptionRequired": "Andika ibisobanuro by’umushinga (inyuguti ntizirenge 5.000).",
+      "posterDropHint": "Kurura ifoto yo kwamamaza casting uyishyire hano, cyangwa uyihitemo.",
+      "posterRequired": "Ongeraho ifoto yo kwamamaza casting mbere yo gukomeza.",
+      "generalApplication": "Gusaba muri rusange — reba ibisobanuro by’umushinga",
       "title": "Post a casting",
       "editTitle": "Edit casting draft",
       "subtitle": "Describe the project and roles. Your casting is published after the announcement fee is paid.",
       "stepType": "Casting type",
+      "stepOverview": "Incamake y’umushinga",
+      "stepRolesMedia": "Inshingano n’amashusho",
+      "stepReviewPublish": "Suzuma maze utangaze",
+      "sharedRequirements": "Bireba inshingano zose · si ngombwa",
+      "sharedRequirementsHint": "Shyiramo ibisabwa ku nshingano zose. Ibisabwa ku nshingano imwe, nk’imyaka, isura, ubuhanga n’indimi, byandike mu bisobanuro byayo.",
       "stepDetails": "Project details",
       "stepRoles": "Roles",
       "stepReview": "Review & payment",
@@ -1084,7 +1185,7 @@
       "numActorsError": "Enter a number between 1 and 999.",
       "ageRange": "Age {{min}}–{{max}}",
       "stepPoster": "Poster",
-      "posterTitle": "Project poster",
+      "posterTitle": "Ifoto ya casting",
       "posterHint": "Upload a poster or key image for your casting. Optional — you can skip this step.",
       "posterUpload": "Upload image",
       "posterReplace": "Replace",
@@ -1671,6 +1772,8 @@
       "loadFailed": "Couldn't load withdrawals. Refresh to try again."
     },
     "contractsPage": {
+      "colContractId": "Nomero y’amasezerano",
+      "review": "Suzuma",
       "refresh": "Ongera ufungure",
       "terminated": "Yaseshwe",
       "actions": "Ibikorwa",
@@ -2322,6 +2425,7 @@
       "generate": "Generate report",
       "generating": "Generating…",
       "empty": "No reports yet. Pick a month and generate one.",
+      "emptyTitle": "Raporo zawe za buri kwezi zitangirira hano",
       "history": "Report history",
       "partial": "partial",
       "reportFor": "Report for {{month}}",
@@ -2368,6 +2472,25 @@
       "completions": "Completed views"
     },
     "abuse": {
+      "columns": {
+        "id": "Nimero ya raporo",
+        "target": "Icyatangajwe / umuntu warezwe",
+        "reason": "Impamvu / icyiciro",
+        "reporter": "Uwatanze raporo",
+        "submitted": "Itariki yatangiweho",
+        "status": "Imiterere",
+        "actions": "Ibikorwa"
+      },
+      "tableStatus": {
+        "open": "Birategereje",
+        "actioned": "Byakemuwe",
+        "dismissed": "Byanzwe"
+      },
+      "review": "Suzuma",
+      "hideReview": "Funga isuzuma",
+      "reportDetails": "Ibisobanuro bya raporo",
+      "noDetails": "Nta bindi bisobanuro byatanzwe.",
+      "moderationHint": "Koresha urupapuro ruhujwe hano kugira ngo ukureho ibyatangajwe cyangwa ucunge konti yarezwe. Gukemura iyi raporo byandika icyemezo wafashe.",
       "urgentReview": "Byihutirwa · umutekano w’abana",
       "rightsReview": "Kugenzura uburenganzira",
       "saving": "Kubika icyemezo…",
@@ -2401,6 +2524,25 @@
       "resolved": "Report resolved."
     },
     "members": {
+      "planDetails": {
+        "actor": "Umwaka umwe wo kugaragaza umwirondoro w’impano, kohereza amashusho y’impano no gusaba muri casting.",
+        "producer_full": "Umwaka umwe wo gushaka abakinnyi mu bubiko no gutangaza casting bikubiye muri gahunda.",
+        "producer_view": "Umwaka umwe wo gushaka abakinnyi mu bubiko. Buri tangazo rya casting ryishyurwa ukwaryo."
+      },
+      "filmUploadNote": "Abatunganya filime bashobora kuzohereza nyuma yo kuzuza umwirondoro no gusinya amasezerano; ntibisaba gahunda y’isoko.",
+      "revenue": {
+        "title": "Amafaranga y’isoko hakurikijwe abakiliya",
+        "scope": "Amafaranga yose yakiriwe hakuwemo ayasubijwe, mbere y’ikiguzi cy’abatanga serivisi. Harimo n’ibiciro bya kera. Akayunguruzo k’abanyamuryango ntikayahindura; amafaranga yo kugurisha filime ntarimo.",
+        "actors": "Ava ku bakinnyi",
+        "producers": "Ava ku batunganya filime",
+        "memberships": "Umunyamuryango w’abakinnyi",
+        "talentUploads": "Ikiguzi cya kera cyo kohereza amashusho y’impano",
+        "producerPlans": "Gahunda za Full na View-only",
+        "castingFees": "Ikiguzi cyo gutangaza casting",
+        "directoryFees": "Ikiguzi cya kera cyo kureba abakinnyi",
+        "simulated": "Amafaranga y’igerageza",
+        "unavailable": "Igiteranyo cy’amafaranga ntikiboneka ubu."
+      },
       "title": "Members",
       "subtitle": "Actors and producers with a yearly plan: one row per person and plan, renewals included.",
       "activeNow": "Active right now",
@@ -2476,6 +2618,10 @@
       "actions": "Actions",
       "offset": "Earned RWF {{earned}}, less RWF {{offset}} paid by earlier withdrawals",
       "noDetails": "No payout details yet",
+      "missingDetailsWarning": "Ubwishyu {{count}} butegereje ntibufite konti yo koherezaho amafaranga kandi ntibushobora koherezwa.",
+      "detailsRequired": "Banza ushyireho amakuru ya konti mbere yo kohereza ubu bwishyu.",
+      "detailsNextStep": "Saba utunganya filime gufungura Producer → Payouts maze abike amakuru ya Mobile Money cyangwa konti ya banki. Ongera ufungure iyi paji amaze kuyabika.",
+      "refreshDetails": "Ongera urebe amakuru y’ubwishyu",
       "via": "via {{provider}}",
       "send": "Approve and send",
       "sendAgain": "Send again",
@@ -3307,6 +3453,10 @@
     }
   },
   "datePicker": {
+    "selectMonthYear": "Hitamo ukwezi n’umwaka",
+    "year": "Umwaka",
+    "previousYear": "Umwaka ushize",
+    "nextYear": "Umwaka ukurikira",
     "days": {
       "0": "Mo",
       "1": "Tu",

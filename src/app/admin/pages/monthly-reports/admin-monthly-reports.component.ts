@@ -5,6 +5,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { AdminFinanceService, MonthlyReport, MonthlyReportSummary } from '../../services/admin-finance.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
 
 /**
  * Monthly reports: frozen snapshots (revenue and refunds from the ledger, views, users, films,
@@ -13,9 +14,9 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
 @Component({
   selector: 'app-admin-monthly-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, MonthPickerComponent],
   templateUrl: './admin-monthly-reports.component.html',
-  styleUrls: ['../payments/admin-payments.component.scss', './monthly-export.scss'],
+  styleUrls: ['../payments/admin-payments.component.scss', './monthly-export.scss', './admin-monthly-reports.component.scss'],
 })
 export class AdminMonthlyReportsComponent implements OnInit {
   private readonly api = inject(AdminFinanceService);

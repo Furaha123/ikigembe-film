@@ -1,3 +1,4 @@
+@use '../../../../shared/styles/brand' as brand;
 .rs-dialog {
   max-width: 720px; // .dialog caps at 400px
   width: 95%;
@@ -37,7 +38,7 @@ h4 { margin: 1.25rem 0 0.5rem; font-size: 0.9rem; }
       border-radius: 50%;
       background: #444;
     }
-    &.rs-now::before { background: #c9a84c; }
+    &.rs-now::before { background: brand.$gold; }
   }
 }
 
@@ -45,7 +46,7 @@ h4 { margin: 1.25rem 0 0.5rem; font-size: 0.9rem; }
 
 .rs-note {
   font-size: 0.8rem;
-  color: #c9a84c;
+  color: brand.$gold;
   margin: 0 0 0.75rem;
 }
 

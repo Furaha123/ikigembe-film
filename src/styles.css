@@ -2,9 +2,8 @@
 @import 'swiper/css/navigation';
 
 /*
- * Shared design tokens. Components still declare their own SCSS colours ($gold has three
- * near-identical values across the codebase); new and touched code should use these so the
- * palette converges on one set.
+ * Shared design tokens. Keep brand colors aligned with app/shared/styles/_brand.scss,
+ * which supplies compile-time colors for Sass color functions.
  */
 :root {
   --ik-bg: #141414;
@@ -15,7 +14,9 @@
   --ik-text: #ffffff;
   --ik-text-muted: #b3b3b3;   /* 9.6:1 on --ik-bg */
   --ik-text-subtle: #8f8f8f;  /* 5.6:1 on --ik-bg — smallest text allowed */
-  --ik-gold: #c5a253;
+  --ik-gold: #c3a250;
+  --ik-gold-hover: #ab893c;
+  --ik-gold-rgb: 195 162 80;
   --ik-on-gold: #141414;
   --ik-danger: #f2706b;
   --ik-success: #5cc98b;
@@ -44,6 +45,23 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--ik-bg);
   color: var(--ik-text);
+}
+
+/* Producer pages share the viewport with app banners, whose height can vary. */
+app-root:has(app-producer-layout) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+app-root:has(app-producer-layout) > app-demo-banner,
+app-root:has(app-producer-layout) > app-email-verification-banner { flex: none; }
+app-root:has(app-producer-layout) > #route-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .skip-link {
@@ -107,7 +125,8 @@ a {
 button, input, select, textarea { font: inherit; }
 .ik-card { background: var(--ik-surface); border: 1px solid var(--ik-border); border-radius: var(--ik-radius-card); padding: var(--ik-space-6); }
 .ik-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--ik-space-2); min-height: 44px; padding: var(--ik-space-2) var(--ik-space-4); border: 1px solid var(--ik-border-strong); border-radius: var(--ik-radius); background: var(--ik-surface-raised); color: var(--ik-text); cursor: pointer; }
-.ik-button--primary { background: var(--ik-gold); color: var(--ik-on-gold); border-color: var(--ik-gold); }
+.ik-button--primary { background: var(--ik-gold); color: var(--ik-on-gold); border-color: var(--ik-gold); font-weight: 500; }
+.ik-button--primary:hover:not(:disabled), .ik-button--primary:active:not(:disabled) { background: var(--ik-gold-hover); border-color: var(--ik-gold-hover); }
 .ik-button:disabled { opacity: .5; cursor: not-allowed; }
 .ik-control { width: 100%; min-height: 44px; padding: var(--ik-space-2) var(--ik-space-3); border: 1px solid var(--ik-border-strong); border-radius: var(--ik-radius); background: var(--ik-bg); color: var(--ik-text); }
 .ik-badge { display: inline-flex; align-items: center; gap: var(--ik-space-1); padding: var(--ik-space-1) var(--ik-space-2); border: 1px solid currentColor; border-radius: 999px; font-size: var(--ik-font-sm); }

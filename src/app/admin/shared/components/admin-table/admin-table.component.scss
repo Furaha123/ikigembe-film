@@ -1,6 +1,6 @@
 
 
-$gold:    #C5A253;
+$gold:    var(--ik-gold);
 $border: var(--ik-border);
 $surface: var(--ik-surface);
 $text: var(--ik-text);
@@ -44,7 +44,7 @@ $muted: var(--ik-text-muted);
   box-sizing: border-box;
 
   &::placeholder { color: $muted; }
-  &:focus { border-color: rgba(197,162,83,0.5); }
+  &:focus { border-color: rgb(var(--ik-gold-rgb) / 0.5); }
 }
 
 // Table
@@ -172,7 +172,7 @@ $muted: var(--ik-text-muted);
     font-size: 0.8rem;
     outline-offset: 2px;
     cursor: pointer;
-    &:focus { border-color: rgba(197,162,83,0.5); }
+    &:focus { border-color: rgb(var(--ik-gold-rgb) / 0.5); }
   }
 }
 

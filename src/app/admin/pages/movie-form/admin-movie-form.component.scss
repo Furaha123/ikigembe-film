@@ -1,4 +1,5 @@
-$gold:    #C5A253;
+@use '../../../shared/styles/brand' as brand;
+$gold:    var(--ik-gold);
 $border:  #2a2a2a;
 $surface: #141414;
 $text:    #e5e5e5;
@@ -96,7 +97,7 @@ $muted:   #888;
     font-family: inherit;
     transition: border-color 0.2s;
     &::placeholder { color: #555; }
-    &:focus { border-color: rgba(197,162,83,0.5); }
+    &:focus { border-color: rgb(var(--ik-gold-rgb) / 0.5); }
   }
 
   textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
@@ -131,8 +132,8 @@ $muted:   #888;
   input[type="file"] { display: none; }
 
   &:hover {
-    border-color: rgba(197,162,83,0.4);
-    background: rgba(197,162,83,0.04);
+    border-color: rgb(var(--ik-gold-rgb) / 0.4);
+    background: rgb(var(--ik-gold-rgb) / 0.04);
     color: $text;
   }
 }
@@ -224,7 +225,7 @@ $muted:   #888;
 }
 
 .toggle-input:checked + .toggle-track {
-  background: rgba(197,162,83,0.25);
+  background: rgb(var(--ik-gold-rgb) / 0.25);
   &::after { transform: translateX(20px); background: $gold; }
 }
 
@@ -298,7 +299,7 @@ $muted:   #888;
   border-radius: 999px;
   overflow: hidden;
 
-  div { height: 100%; background: #c9a84c; transition: width 0.2s; }
+  div { height: 100%; background: brand.$gold; transition: width 0.2s; }
 }
 
 .upload-done { color: #86efac; }
@@ -350,7 +351,7 @@ $muted:   #888;
   font-size: 0.8rem;
   cursor: pointer;
 
-  &.selected { border-color: $gold; color: $gold; background: rgba(197, 162, 83, 0.1); }
+  &.selected { border-color: $gold; color: $gold; background: rgb(var(--ik-gold-rgb) / 0.1); }
   &.inactive { border-style: dashed; }
   &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
 }

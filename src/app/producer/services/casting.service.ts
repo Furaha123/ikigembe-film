@@ -87,6 +87,11 @@ export class CastingService {
     return this.access.request('my-casting-calls', () => this.http.post<CastingCall>(`${BASE}/casting-calls/${id}/submit/`, {}));
   }
 
+  /** Delete an unpublished draft that has no payment or applications attached. */
+  deleteCall(id: number): Observable<void> {
+    return this.access.request('my-casting-calls', () => this.http.delete<void>(`${BASE}/casting-calls/${id}/`));
+  }
+
   closeCall(id: number): Observable<CastingCall> {
     return this.access.request('my-casting-calls', () => this.http.post<CastingCall>(`${BASE}/casting-calls/${id}/close/`, {}));
   }

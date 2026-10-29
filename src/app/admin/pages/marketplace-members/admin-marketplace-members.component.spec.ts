@@ -14,6 +14,9 @@ const row = (over: Partial<MemberRow> = {}): MemberRow => ({
 const page = (results: MemberRow[]): MemberPage => ({
   page: 1, page_size: 25, total_results: results.length, total_pages: 1,
   active: { actor: 4, producer_full: 2, producer_view: 1 }, results,
+  revenue: { currency: 'RWF', simulated: false,
+    actors: { total: 12500, membership: 10000, talent_upload: 2500 },
+    producers: { total: 21000, plans: 15000, casting: 5000, directory: 1000 } },
 });
 
 describe('AdminMarketplaceMembersComponent', () => {
@@ -70,6 +73,32 @@ describe('AdminMarketplaceMembersComponent', () => {
     expect(navigate).toHaveBeenCalledWith([], jasmine.objectContaining({
       queryParams: { plan: 'producer_full', status: 'active', page: null },
     }));
+  });
+
+  it('explains every plan and shows the actor/producer revenue breakdown', () => {
+    expect(el().querySelectorAll('.member-kpi__description').length).toBe(3);
+    expect(el().querySelector('.member-plan-note')?.textContent).toContain('admin.members.filmUploadNote');
+    const cards = el().querySelectorAll('.revenue-card');
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('12,500');
+    expect(cards[0].querySelectorAll('dl > div').length).toBe(2);
+    expect(cards[1].textContent).toContain('21,000');
+    expect(cards[1].querySelectorAll('dl > div').length).toBe(3);
+    expect(el().querySelector('.member-revenue__demo')).toBeNull();
+  });
+
+  it('labels simulated totals and handles an API without revenue data', () => {
+    const simulated = page([]);
+    simulated.revenue!.simulated = true;
+    service.listMembers.and.returnValue(of(simulated));
+    fixture.componentInstance.load(); fixture.detectChanges();
+    expect(el().querySelector('.member-revenue__demo')).not.toBeNull();
+    const unavailable = page([]);
+    delete unavailable.revenue;
+    service.listMembers.and.returnValue(of(unavailable));
+    fixture.componentInstance.load(); fixture.detectChanges();
+    expect(el().querySelectorAll('.revenue-card').length).toBe(0);
+    expect(el().querySelector('.member-revenue__unavailable')?.textContent).toContain('admin.members.revenue.unavailable');
   });
 
   it('exports the current filters and reports a failure', () => {

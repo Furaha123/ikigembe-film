@@ -34,7 +34,7 @@ export interface AdminSectionTab {
     </nav>
   `,
   styles: [`
-    $gold:   #C5A253;
+    $gold:   var(--ik-gold);
     $border: #2a2a2a;
     $muted:  #777;
     $surface: #141414;
@@ -66,7 +66,7 @@ export interface AdminSectionTab {
       &:hover { color: #e0e0e0; }
 
       &.ast-tab--active {
-        color: #fff;
+        color: $gold;
         border-bottom-color: $gold;
         font-weight: 600;
       }

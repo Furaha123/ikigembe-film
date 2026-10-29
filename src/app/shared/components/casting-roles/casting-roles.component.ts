@@ -69,17 +69,17 @@ export function roleRequirements(c: RolesSource): RoleRequirement[] {
     :host { display: block; }
     .roles {
       padding: .75rem .8rem .8rem;
-      border: 1px solid rgba(197, 162, 83, .28);
+      border: 1px solid rgba(195, 162, 80, .28);
       border-radius: 10px;
-      background: linear-gradient(180deg, rgba(197, 162, 83, .09), rgba(197, 162, 83, .03)), #111113;
+      background: linear-gradient(180deg, rgba(195, 162, 80, .09), rgba(195, 162, 80, .03)), #111113;
     }
     .roles__label {
       display: flex; align-items: center; gap: .45rem; margin: 0 0 .6rem;
-      font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #c5a253;
+      font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #c3a250;
     }
     .roles__count {
       display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .35rem;
-      border-radius: 999px; background: #c5a253; color: #111; font-size: .68rem; letter-spacing: 0;
+      border-radius: 999px; background: #c3a250; color: #111; font-size: .68rem; letter-spacing: 0;
     }
     .roles__list {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: .45rem;
@@ -93,7 +93,7 @@ export function roleRequirements(c: RolesSource): RoleRequirement[] {
     }
     .role__icon {
       flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
-      background: rgba(197, 162, 83, .16); color: #c5a253;
+      background: rgba(195, 162, 80, .16); color: #c3a250;
     }
     .role__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .roles__list--single .role__name { white-space: normal; overflow-wrap: anywhere; }

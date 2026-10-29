@@ -42,6 +42,7 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
   notice = signal<string | null>(null);
   busyId = signal<number | null>(null);
   resolving = signal<{ id: number; status: 'actioned' | 'dismissed' } | null>(null);
+  expandedId = signal<number | null>(null);
   note = '';
   readonly page = signal(1);
   readonly pageSize = 10;
@@ -86,6 +87,7 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
   filterChanged(): void {
     this.page.set(1);
     this.resolving.set(null);
+    this.expandedId.set(null);
     this.notice.set(null);
     this.load();
   }
@@ -94,12 +96,20 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
     if (this.loading() || this.busyId() !== null || page < 1 || page > this.totalPages()) return;
     this.page.set(page);
     this.resolving.set(null);
+    this.expandedId.set(null);
     this.load();
+  }
+
+  toggleReview(id: number): void {
+    if (this.busyId() !== null) return;
+    this.resolving.set(null);
+    this.expandedId.set(this.expandedId() === id ? null : id);
   }
 
   startResolve(id: number, status: 'actioned' | 'dismissed'): void {
     if (this.busyId() !== null) return;
     this.note = '';
+    this.expandedId.set(id);
     this.error.set(null);
     this.resolving.set({ id, status });
   }

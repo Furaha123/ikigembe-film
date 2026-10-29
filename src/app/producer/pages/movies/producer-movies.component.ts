@@ -12,6 +12,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
 
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
 import { FilmStatusBadgeComponent } from '../../../shared/components/film-status-badge/film-status-badge.component';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 type SortCol = 'title' | 'views' | 'price' | 'release_date' | 'created_at';
 type StatusTab = 'all' | 'live' | 'pending' | 'rejected';
 
@@ -24,7 +25,7 @@ const ALL_GENRES = [
 
 @Component({
   selector: 'app-producer-movies',
-  imports: [ModalBackdropDirective, TranslatePipe, CommonModule, FormsModule, ReactiveFormsModule, FilmStatusBadgeComponent],
+  imports: [ActionMenuComponent, ModalBackdropDirective, TranslatePipe, CommonModule, FormsModule, ReactiveFormsModule, FilmStatusBadgeComponent],
   templateUrl: './producer-movies.component.html',
   styleUrl: './producer-movies.component.scss',
 })
@@ -157,6 +158,31 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
 
   viewDetail(id: number): void {
     this.router.navigate(['/producer/movies', id]);
+  }
+
+  filmActions(movie: ProducerMovie): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ id: 'view', label: 'filmActions.view' }];
+    if (this.isEditable(movie)) items.push({ id: 'edit', label: movie.edit_mode === 'request' ? 'producerUi.movies.requestChanges' : 'movies.actions.edit' });
+    if (this.isChangesRequested(movie)) items.push({ id: 'resubmit', label: 'producerUi.movies.fixResubmit' });
+    if (movie.approval_status === 'rejected' && movie.rejection_reason) items.push({ id: 'reason', label: this.expandedReasons().has(movie.id) ? 'movies.hideReason' : 'movies.viewReason' });
+    if (movie.approval_status === 'approved_pending_contract') items.push({ id: 'contract', label: 'movies.actions.signContract' });
+    if (this.isLive(movie)) items.push({ id: 'share', label: this.copiedMovieId() === movie.id ? 'producerUi.movies.copied' : 'producerUi.movies.share' });
+    items.push({ id: 'earnings', label: 'filmActions.earnings' });
+    if (this.canRequestUnpublish(movie)) items.push({ id: 'unpublish', label: 'producerUi.movies.requestUnpublish', danger: true });
+    return items;
+  }
+
+  runFilmAction(movie: ProducerMovie, action: { id: string; event: Event }) {
+    switch (action.id) {
+      case 'view': this.viewDetail(movie.id); break;
+      case 'edit': this.openEdit(movie, action.event); break;
+      case 'resubmit': this.openResubmit(movie, action.event); break;
+      case 'reason': this.toggleReason(movie.id, action.event); break;
+      case 'contract': this.goToContract(); break;
+      case 'share': this.shareMovie(movie, action.event); break;
+      case 'earnings': void this.router.navigate(['/producer/wallet']); break;
+      case 'unpublish': this.unpublishReason.set(''); this.unpublishError.set(null); this.unpublishMovie.set(movie); break;
+    }
   }
 
   // ── Edit modal ────────────────────────────────────────

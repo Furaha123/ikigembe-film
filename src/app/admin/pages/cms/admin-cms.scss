@@ -1,3 +1,4 @@
+@use '../../../shared/styles/brand' as brand;
 // Additions for the CMS screens on top of admin-movies.component.scss.
 
 .cms-editor {
@@ -66,4 +67,4 @@
 }
 
 .r { text-align: right; }
-.ctr { font-weight: 600; color: #c9a84c; }
+.ctr { font-weight: 600; color: brand.$gold; }

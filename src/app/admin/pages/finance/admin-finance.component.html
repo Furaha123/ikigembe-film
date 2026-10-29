@@ -20,6 +20,11 @@
     </form>
   </div>
 
+  <nav class="filters" [attr.aria-label]="'payoutUi.queueType' | translate">
+    <a class="btn ghost" routerLink="/admin/payouts">{{ 'payoutUi.scheduled' | translate }}</a>
+    <a class="btn ghost" routerLink="/admin/payouts" [queryParams]="{ queue: 'withdrawals' }">{{ 'payoutUi.onDemand' | translate }}</a>
+  </nav>
+
   <div aria-live="polite">
     @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -42,9 +47,10 @@
       <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
     } @else if (selected()) {
       @let p = selected()!;
-      <section class="refund-form" aria-labelledby="fin-title">
-        <div class="row-between">
-          <h2 id="fin-title">{{ p.label }} — {{ 'admin.finance.status.' + p.status | translate }}</h2>
+      <section class="refund-form period-card" aria-labelledby="fin-title">
+        <div class="row-between period-heading">
+          <div class="period-summary">
+          <h2 id="fin-title">{{ p.label }} <span class="period-status" [class.closed]="p.status === 'closed'">{{ 'admin.finance.status.' + p.status | translate }}</span></h2>
           @if (p.simulated) {
             <p class="warn" role="note"><strong>{{ 'payment.simulated' | translate }}</strong> {{ 'admin.finance.simulatedPeriod' | translate }}</p>
           }
@@ -52,6 +58,7 @@
             <p class="muted">{{ 'admin.fees.totalsLine' | translate: { actual: (pf.actual | number), estimated: (pf.estimated | number), unknown: pf.unknown_payments } }}
               · {{ 'admin.fees.borneByPlatform' | translate }}</p>
           }
+          </div>
           <div class="drawer-actions">
             @if (p.status === 'closed') {
               <button type="button" class="btn ghost" (click)="downloadCsv()">{{ 'admin.finance.exportCsv' | translate }}</button>
@@ -74,9 +81,13 @@
         }
 
         @if (p.issues?.length) {
-          <div class="error" role="alert">
+          <div class="period-warning" role="alert">
+            <svg class="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M10.3 4.9 2.6 18.2A2 2 0 0 0 4.3 21h15.4a2 2 0 0 0 1.7-2.8L13.7 4.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5m0 3v.5"/></svg>
+            <div>
             <strong>{{ 'admin.finance.blocked' | translate }}</strong>
             <ul>@for (i of p.issues; track i) { <li>{{ i }}</li> }</ul>
+            <a routerLink="/admin/platform-settings">{{ 'admin.platformSettings.title' | translate }} <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
         } @else {
           <dl class="facts">

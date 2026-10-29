@@ -1,6 +1,7 @@
+@use '../../../../shared/styles/brand' as brand;
 $surface: #18181b;
 $border:  #27272a;
-$gold:    #c9a84c;
+$gold:    brand.$gold;
 $text:    #e5e5e5;
 $muted:   #a1a1aa;
 $red:     #f87171;

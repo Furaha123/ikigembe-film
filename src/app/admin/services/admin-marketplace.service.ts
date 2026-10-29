@@ -43,6 +43,13 @@ export interface MemberRow {
   years_bought: number;
 }
 
+export interface MemberRevenue {
+  currency: 'RWF';
+  simulated: boolean;
+  actors: { total: number; membership: number; talent_upload: number };
+  producers: { total: number; plans: number; casting: number; directory: number };
+}
+
 export interface MemberPage {
   page: number;
   page_size: number;
@@ -50,6 +57,8 @@ export interface MemberPage {
   total_pages: number;
   /** People with each plan running right now (ignores the filters). */
   active: Record<MarketplacePlan, number>;
+  /** All-time marketplace collections after completed refunds; independent of member filters. */
+  revenue?: MemberRevenue;
   results: MemberRow[];
 }
 

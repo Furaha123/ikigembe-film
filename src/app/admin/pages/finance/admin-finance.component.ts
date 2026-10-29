@@ -19,7 +19,7 @@ const PARTIES: AllocationParty[] = ['tax', 'operations', 'producer', 'partner', 
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, AdminSectionTabsComponent, ProviderFeeRulesComponent],
   templateUrl: './admin-finance.component.html',
-  styleUrl: '../payments/admin-payments.component.scss',
+  styleUrls: ['../payments/admin-payments.component.scss', './admin-finance.component.scss'],
 })
 export class AdminFinanceComponent implements OnInit {
   private readonly api = inject(AdminFinanceService);

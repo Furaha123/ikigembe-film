@@ -1,7 +1,8 @@
+@use '../../../shared/styles/brand' as brand;
 @use 'sass:color';
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .4 } }
 
-$gold:   #C8A84B;
+$gold:   brand.$gold;
 $border: #252525;
 $card:   #161616;
 $muted:  #666;
@@ -10,6 +11,7 @@ $red:    #f87171;
 $amber:  #fbbf24;
 
 .movies-page { max-width: 1200px; }
+.share-notice { position: fixed; right: 1rem; bottom: 1rem; z-index: 100; margin: 0; padding: .75rem 1rem; background: #18181b; border: 1px solid #c3a250; border-radius: .75rem; color: #c3a250; font-size: .875rem; box-shadow: 0 8px 24px #0006; }
 
 /* ── Header actions ── */
 .header-actions {
@@ -23,15 +25,15 @@ $amber:  #fbbf24;
   font-size: 0.85rem; font-weight: 700; cursor: pointer;
   transition: background 0.15s;
   white-space: nowrap;
-  &:hover { background: color.adjust(#C8A84B, $lightness: -8%); }
+  &:hover { background: color.adjust(brand.$gold, $lightness: -8%); }
 }
 
 .btn-upload-empty {
-  background: rgba(200,168,75,0.1); border: 1px solid rgba(200,168,75,0.3);
+  background: rgba(195, 162, 80,0.1); border: 1px solid rgba(195, 162, 80,0.3);
   color: $gold; border-radius: 8px; padding: 0.6rem 1.25rem;
   font-size: 0.875rem; font-weight: 600; cursor: pointer;
   margin-top: 0.5rem; transition: background 0.15s;
-  &:hover { background: rgba(200,168,75,0.18); }
+  &:hover { background: rgba(195, 162, 80,0.18); }
 }
 
 /* ── Header ── */
@@ -139,7 +141,7 @@ $amber:  #fbbf24;
 }
 
 /* ── Table ── */
-.content-table-wrap { overflow-x: auto; }
+.content-table-wrap { overflow-x: auto; background: #18181b; border: 1px solid #27272a; border-radius: .75rem; padding: 1rem; }
 
 .content-table {
   width: 100%;
@@ -174,7 +176,7 @@ thead th {
 .th-type     { width: 8%;  cursor: default; }
 .th-date     { width: 14%; }
 .th-release  { width: 14%; }
-.th-actions  { width: 16%; cursor: default; }
+.th-actions  { width: 64px; cursor: default; text-align: right; }
 
 .sort-arrow {
   width: 14px;
@@ -269,7 +271,7 @@ tbody tr.movie-row {
   &.status-live      { background: rgba(74,222,128,0.12);  color: $green; }
   &.status-rejected  { background: rgba(248,113,113,0.12); color: $red; }
   &.status-review    { background: rgba(251,191,36,0.12);  color: $amber; }
-  &.status-contract  { background: rgba(200,168,75,0.12);  color: $gold; }
+  &.status-contract  { background: rgba(195, 162, 80,0.12);  color: $gold; }
   &.status-changes   { background: rgba(245,158,11,0.12);  color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
 }
 
@@ -280,7 +282,7 @@ tbody tr.movie-row {
   font-size: 0.72rem; font-weight: 600;
   background: rgba(255,255,255,0.06); color: $muted;
 
-  &.type-paid { background: rgba(200,168,75,0.1); color: $gold; }
+  &.type-paid { background: rgba(195, 162, 80,0.1); color: $gold; }
 }
 
 /* Genre tag in movie cell */
@@ -308,8 +310,8 @@ tbody tr.movie-row {
 
   &:hover { opacity: 0.8; }
 
-  &--edit      { background: rgba(200,168,75,0.1); border-color: rgba(200,168,75,0.3); color: $gold; }
-  &--contract  { background: rgba(200,168,75,0.15); border-color: $gold; color: $gold; font-weight: 700; }
+  &--edit      { background: rgba(195, 162, 80,0.1); border-color: rgba(195, 162, 80,0.3); color: $gold; }
+  &--contract  { background: rgba(195, 162, 80,0.15); border-color: $gold; color: $gold; font-weight: 700; }
   &--view      { background: rgba(255,255,255,0.06); border-color: #333; color: #ccc; }
   &--analytics { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.25); color: $green; }
   &--share {
@@ -352,7 +354,7 @@ tbody tr.movie-row {
 .td-release { font-size: 0.82rem; color: $muted; }
 
 /* Actions column */
-.td-actions { vertical-align: middle; }
+.td-actions { vertical-align: middle; text-align: right; white-space: nowrap; }
 
 /* ── Results footer ── */
 .results-footer {
@@ -481,7 +483,7 @@ tbody tr.movie-row {
 .edit-modal { max-width: 520px; }
 
 .edit-note {
-  background: rgba(200,168,75,0.08); border: 1px solid rgba(200,168,75,0.2);
+  background: rgba(195, 162, 80,0.08); border: 1px solid rgba(195, 162, 80,0.2);
   border-radius: 7px; padding: 0.65rem 0.9rem;
   color: #a89040; font-size: 0.8rem; margin-bottom: 1rem;
 }
@@ -526,7 +528,7 @@ tbody tr.movie-row {
     }
   }
 
-  input:checked + .toggle-track { background: rgba(200,168,75,0.25); }
+  input:checked + .toggle-track { background: rgba(195, 162, 80,0.25); }
   input:checked + .toggle-track::before { transform: translateX(18px); background: $gold; }
 }
 
@@ -541,7 +543,7 @@ tbody tr.movie-row {
   font-size: 0.78rem; cursor: pointer; transition: all 0.15s;
 
   &:hover { border-color: #555; color: #ccc; }
-  &.selected { background: rgba(200,168,75,0.15); border-color: $gold; color: $gold; }
+  &.selected { background: rgba(195, 162, 80,0.15); border-color: $gold; color: $gold; }
 }
 
 /* ── Changes-requested banner ── */
@@ -698,7 +700,7 @@ tbody tr.movie-row {
   border-radius: 20px; padding: 0.28rem 0.7rem;
   font-size: 0.75rem; cursor: pointer; transition: all 0.15s;
   &:hover { border-color: #555; color: #ccc; }
-  &.selected { background: rgba(200,168,75,0.15); border-color: $gold; color: $gold; }
+  &.selected { background: rgba(195, 162, 80,0.15); border-color: $gold; color: $gold; }
 }
 
 .rs-cast-wrap {
@@ -710,7 +712,7 @@ tbody tr.movie-row {
 
 .rs-cast-tag {
   display: inline-flex; align-items: center; gap: 0.25rem;
-  background: rgba(200,168,75,0.12); border: 1px solid rgba(200,168,75,0.3);
+  background: rgba(195, 162, 80,0.12); border: 1px solid rgba(195, 162, 80,0.3);
   color: $gold; border-radius: 20px; padding: 0.18rem 0.55rem;
   font-size: 0.75rem; font-weight: 500;
 }
@@ -734,7 +736,7 @@ tbody tr.movie-row {
   cursor: pointer; transition: border-color 0.15s, background 0.15s;
   color: #555;
   p { margin: 0; font-size: 0.875rem; }
-  &.dragging { border-color: $gold; background: rgba(200,168,75,0.05); }
+  &.dragging { border-color: $gold; background: rgba(195, 162, 80,0.05); }
   &:hover { border-color: #444; }
 }
 

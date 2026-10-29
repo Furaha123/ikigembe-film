@@ -185,7 +185,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     const labels = data.map(d => this.shortMonth(d.period_start));
 
     const colorMap: Record<ChartTab, string> = {
-      revenue:    '#C8A84B',
+      revenue:    '#c3a250',
       commission: '#818cf8',
       producer:   '#34d399',
     };

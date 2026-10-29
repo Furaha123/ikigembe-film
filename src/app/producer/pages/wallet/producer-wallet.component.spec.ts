@@ -33,7 +33,7 @@ describe('ProducerWalletComponent', () => {
   let api: jasmine.SpyObj<ProducerService>;
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('ProducerService', ['getWallet', 'getPayouts', 'savePayoutAccount']);
+    api = jasmine.createSpyObj('ProducerService', ['getWallet', 'getPayouts', 'savePayoutAccount', 'withdraw']);
     api.getWallet.and.returnValue(of(WALLET));
     await TestBed.configureTestingModule({
       imports: [ProducerWalletComponent],
@@ -47,6 +47,33 @@ describe('ProducerWalletComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  it('rejects amounts above the available balance without calling the API', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    create();
+    fixture.componentInstance.amount.setValue(7001);
+    fixture.componentInstance.withdraw();
+    expect(api.withdraw).not.toHaveBeenCalled();
+  });
+
+  it('reuses the request identifier after an uncertain network response', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    create();
+    const c = fixture.componentInstance;
+    c.amount.setValue(5000);
+    c.withdraw();
+    c.withdraw();
+    expect(api.withdraw.calls.count()).toBe(2);
+    expect(api.withdraw.calls.argsFor(0)).toEqual(api.withdraw.calls.argsFor(1));
+  });
+
+  it('does not allow automatic bank withdrawals', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: { ...ACCOUNT, method: 'bank' } })));
+    create();
+    fixture.componentInstance.withdraw();
+    expect(api.withdraw).not.toHaveBeenCalled();
+  });
+
   it('asks for payout details when none are saved and lists the payouts', () => {
     api.getPayouts.and.returnValue(of(payouts()));
     const el = create();
@@ -59,9 +86,24 @@ describe('ProducerWalletComponent', () => {
   it('shows saved details masked, not as a form', () => {
     api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
     const el = create();
-    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('#pw-momo-number')).toBeNull();
     expect(el.textContent).toContain('MTN · …3456');
     expect(el.textContent).not.toContain('+250788123456');
+  });
+
+  it('opens a destination confirmation modal without submitting a transfer', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    const el = create();
+    fixture.componentInstance.openWithdrawal();
+    fixture.detectChanges();
+    const dialog = el.querySelector('dialog')!;
+    expect(dialog.open).toBeTrue();
+    expect(dialog.textContent).toContain('Jean P');
+    expect(dialog.textContent).toContain('MTN · …3456');
+    expect(fixture.componentInstance.amount.value).toBe(7000);
+    expect(api.withdraw).not.toHaveBeenCalled();
+    fixture.componentInstance.closeWithdrawal();
+    expect(dialog.open).toBeFalse();
   });
 
   it('requires a SWIFT code for a bank abroad before calling the API', () => {

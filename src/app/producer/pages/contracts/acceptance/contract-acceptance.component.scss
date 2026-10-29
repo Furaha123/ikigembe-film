@@ -43,7 +43,7 @@
   font-size: 15px;
   transition: border-color 0.2s;
 
-  &:focus { outline: none; border-color: rgba(200, 168, 75, 0.6); }
+  &:focus { outline: none; border-color: rgba(195, 162, 80, 0.6); }
   &[aria-invalid="true"] { border-color: rgba(248, 113, 113, 0.6); }
 }
 
@@ -110,8 +110,8 @@ legend.field-label   { padding: 0; margin-bottom: 6px; }
   transition: border-color 0.2s, background 0.2s;
 
   input { accent-color: $gold; margin: 0; }
-  &.selected { border-color: rgba(200, 168, 75, 0.6); background: $gold-bg; }
-  &:focus-within { outline: 2px solid rgba(200, 168, 75, 0.6); outline-offset: 2px; }
+  &.selected { border-color: rgba(195, 162, 80, 0.6); background: $gold-bg; }
+  &:focus-within { outline: 2px solid rgba(195, 162, 80, 0.6); outline-offset: 2px; }
 }
 
 .drop-zone {
@@ -129,13 +129,13 @@ legend.field-label   { padding: 0; margin-bottom: 6px; }
   transition: border-color 0.2s, background 0.2s;
 
   svg { color: $gold; }
-  &:hover, &.dragging { border-color: rgba(200, 168, 75, 0.6); background: $gold-bg; }
+  &:hover, &.dragging { border-color: rgba(195, 162, 80, 0.6); background: $gold-bg; }
   &.invalid { border-color: rgba(248, 113, 113, 0.6); }
 }
 
 // The input is visually hidden: show its keyboard focus on the zone / Replace link.
 .field-group:has(#id-document:focus-visible) {
-  .drop-zone, .file-card { outline: 2px solid rgba(200, 168, 75, 0.7); outline-offset: 2px; }
+  .drop-zone, .file-card { outline: 2px solid rgba(195, 162, 80, 0.7); outline-offset: 2px; }
 }
 
 .drop-title { font-size: 14px; font-weight: 600; color: $text; }

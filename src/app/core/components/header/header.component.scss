@@ -1,9 +1,10 @@
+@use '../../../shared/styles/brand' as brand;
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
 
-$gold:   #C5A253;
-$gold-dim: rgba(197,162,83,0.45);
+$gold:   brand.$gold;
+$gold-dim: rgba(195, 162, 80,0.45);
 $border: rgba(255,255,255,0.06);
 $muted:  #94a3b8;
 

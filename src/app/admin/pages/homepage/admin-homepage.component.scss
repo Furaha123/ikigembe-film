@@ -1,3 +1,4 @@
+@use '../../../shared/styles/brand' as brand;
 // Home page editor, on top of admin-movies.component.scss and admin-cms.scss.
 
 .hp-status {
@@ -15,8 +16,8 @@
   margin-left: 0.4rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: rgba(201, 168, 76, 0.15);
-  color: #c9a84c;
+  background: rgba(195, 162, 80, 0.15);
+  color: brand.$gold;
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -69,7 +70,7 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover, &:focus-visible { border-color: #c9a84c; outline: none; }
+  &:hover, &:focus-visible { border-color: brand.$gold; outline: none; }
 }
 
 .hp-sections {

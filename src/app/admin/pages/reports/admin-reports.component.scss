@@ -1,4 +1,5 @@
-$gold:   #C8A84B;
+@use '../../../shared/styles/brand' as brand;
+$gold:   brand.$gold;
 $teal:   #2dd4bf;
 $border: #222;
 $card:   #161616;
@@ -62,7 +63,7 @@ $ctrl-width: 256px;
   font-weight: 700;
   padding: 0.18rem 0.5rem;
   border-radius: 20px;
-  background: rgba(200,168,75,0.15);
+  background: rgba(195, 162, 80,0.15);
   color: $gold;
   white-space: nowrap;
 

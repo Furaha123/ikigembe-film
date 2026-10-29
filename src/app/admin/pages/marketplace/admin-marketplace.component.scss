@@ -1,5 +1,5 @@
 // ── Design tokens (mirrors admin-movies.component.scss vars) ─────────────
-$gold:    #C5A253;
+$gold:    var(--ik-gold);
 $border:  rgba(255,255,255,0.07);
 $surface: #141414;
 $text:    #e5e5e5;
@@ -29,9 +29,9 @@ $muted:   #888;
   transition: border-color 0.2s;
 
   &--amber {
-    border-color: rgba(251, 191, 36, 0.4);
-    background: rgba(251, 191, 36, 0.06);
-    .kpi-value { color: #fbbf24; }
+    border-color: rgb(var(--ik-gold-rgb) / 0.4);
+    background: rgb(var(--ik-gold-rgb) / 0.06);
+    .kpi-value { color: var(--ik-gold); }
   }
   &--green {
     .kpi-value { color: #4ade80; }
@@ -97,7 +97,7 @@ $muted:   #888;
   &--active {
     color: #fff !important;
 
-    &.pill--amber  { background: rgba(251,191,36,0.2);  border-color: rgba(251,191,36,0.55); }
+    &.pill--amber  { background: rgb(var(--ik-gold-rgb) / 0.2);  border-color: rgb(var(--ik-gold-rgb) / 0.55); }
     &.pill--green  { background: rgba(74,222,128,0.2);  border-color: rgba(74,222,128,0.55); }
     &.pill--red    { background: rgba(248,113,113,0.2); border-color: rgba(248,113,113,0.55); }
     &.pill--slate  { background: rgba(148,163,184,0.15);border-color: rgba(148,163,184,0.4); }
@@ -153,8 +153,8 @@ $muted:   #888;
   &::placeholder { color: $muted; }
   &:focus {
     outline: none;
-    border-color: rgba(197,162,83,0.5);
-    box-shadow: 0 0 0 3px rgba(197,162,83,0.12);
+    border-color: rgb(var(--ik-gold-rgb) / 0.5);
+    box-shadow: 0 0 0 3px rgb(var(--ik-gold-rgb) / 0.12);
   }
   &::-webkit-search-cancel-button { cursor: pointer; }
 }
@@ -196,7 +196,7 @@ $muted:   #888;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(197,162,83,0.18);
+  background: rgb(var(--ik-gold-rgb) / 0.18);
   color: $gold;
   font-size: 0.72rem;
   font-weight: 700;
@@ -225,7 +225,7 @@ $muted:   #888;
 .badge-approved   { background: rgba(74,222,128,0.15);   color: #4ade80; }
 .badge-rejected   { background: rgba(248,113,113,0.15);  color: #f87171; }
 .badge-removed    { background: rgba(148,163,184,0.12);  color: #94a3b8; }
-.badge-review     { background: rgba(251,191,36,0.15);   color: #fbbf24; }
+.badge-review     { background: rgb(var(--ik-gold-rgb) / 0.15);   color: var(--ik-gold); }
 .badge-processing { background: rgba(96,165,250,0.15);   color: #60a5fa; }
 .badge-upload     { background: rgba(167,139,250,0.15);  color: #a78bfa; }
 

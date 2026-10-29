@@ -1,3 +1,4 @@
+@use '../../shared/styles/brand' as brand;
 :host { display: block; background: #0a0a0a; min-height: 100vh; color: #ddd; }
 
 .films-page { max-width: 1280px; margin: 0 auto; padding: 6rem 4% 3rem; }
@@ -46,13 +47,13 @@
 .films-btn {
   padding: .55rem 1rem;
   border-radius: 8px;
-  border: 1.5px solid #c9a84c;
-  background: #c9a84c;
+  border: 1.5px solid brand.$gold;
+  background: brand.$gold;
   color: #000;
   font-weight: 700;
   cursor: pointer;
 
-  &--ghost { background: transparent; color: #c9a84c; }
+  &--ghost { background: transparent; color: brand.$gold; }
   &:disabled { opacity: .5; cursor: not-allowed; }
   &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }
@@ -86,7 +87,7 @@
   }
 
   .film-card__ph { display: flex; align-items: center; justify-content: center; padding: .5rem; text-align: center; }
-  &:hover img, &:focus-visible img { outline: 2px solid #c9a84c; }
+  &:hover img, &:focus-visible img { outline: 2px solid brand.$gold; }
 
   &--skeleton { aspect-ratio: 2 / 3; border-radius: 8px; background: #181818; animation: pulse 1.4s ease-in-out infinite; }
 }
@@ -94,7 +95,7 @@
 .film-card__info { display: flex; flex-direction: column; gap: .15rem; }
 .film-card__title { font-weight: 600; color: #fff; font-size: .9rem; }
 .film-card__meta { font-size: .75rem; color: #999; }
-.film-card__soon { color: #c9a84c; font-weight: 700; text-transform: uppercase; font-size: .65rem; }
+.film-card__soon { color: brand.$gold; font-weight: 700; text-transform: uppercase; font-size: .65rem; }
 
 .films-state { padding: 3rem 1rem; text-align: center; color: #aaa; display: flex; flex-direction: column; align-items: center; gap: .75rem; }
 

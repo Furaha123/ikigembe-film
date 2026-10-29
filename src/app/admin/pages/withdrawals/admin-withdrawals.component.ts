@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, input, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminService } from '../../services/admin.service';
@@ -17,12 +17,15 @@ type StatusFilter = 'all' | 'Pending' | 'Approved' | 'Processing' | 'Completed' 
   styleUrl: './admin-withdrawals.component.scss'
 })
 export class AdminWithdrawalsComponent implements OnInit {
+  readonly embedded = input(false);
   private readonly adminService = inject(AdminService);
 
   withdrawals = signal<WithdrawalItem[]>([]);
   isLoading = signal(true);
   actionId = signal<number | null>(null);
   activeFilter = signal<StatusFilter>('all');
+  page = signal(1);
+  totalPages = signal(1);
   detailItem = signal<WithdrawalItem | null>(null);
   confirmAction = signal<{ id: number; type: 'approve' | 'complete' | 'reject' } | null>(null);
 
@@ -48,10 +51,10 @@ export class AdminWithdrawalsComponent implements OnInit {
     this.load();
   }
 
-  load() {
+  load(page = this.page()) {
     this.isLoading.set(true);
-    this.adminService.getWithdrawals().subscribe({
-      next: (res) => { this.withdrawals.set(res.results); this.isLoading.set(false); },
+    this.adminService.getWithdrawals(page).subscribe({
+      next: (res) => { this.withdrawals.set(res.results); this.page.set(page); this.totalPages.set(Math.max(1, res.total_pages ?? 1)); this.isLoading.set(false); },
       error: (err: unknown) => {
         this.isLoading.set(false);
         this.notice.set({ kind: 'error', text: apiErrorMessage(err), key: 'admin.withdrawalsPage.loadFailed' });
@@ -76,6 +79,7 @@ export class AdminWithdrawalsComponent implements OnInit {
   }
 
   runAction() {
+    if (this.actionId() !== null) return;
     const action = this.confirmAction();
     if (!action) return;
 

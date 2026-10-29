@@ -50,48 +50,57 @@
     }
   </div>
 
-  @for (a of applications(); track a.id) {
-    <article class="mk-card app-card" [attr.aria-labelledby]="'app-name-' + a.id">
-      <!-- Who applied and what they wrote -->
-      <div class="app-card__main">
-        <div class="app-card__head">
-          <span class="app-card__avatar" aria-hidden="true">{{ initials(a.stage_name) }}</span>
-          <div class="app-card__who">
-            <h2 [id]="'app-name-' + a.id">{{ a.stage_name ?? ('marketplace.producerCasting.unnamedActor' | translate) }}</h2>
-            <p>
-              {{ 'marketplace.applications.sent' | translate }}
-              <time [attr.datetime]="a.created_at">{{ a.created_at | date:'medium' }}</time>
-            </p>
-          </div>
-        </div>
-        @if (a.note) {
-          <blockquote class="app-card__note">{{ a.note }}</blockquote>
-        }
-      </div>
-
-      <!-- Audition videos -->
-      <div class="app-card__side">
-        <p class="app-card__label">{{ 'marketplace.producerCasting.auditionVideos' | translate }}</p>
-        @if (a.videos.length) {
-          <ul class="app-card__videos">
-            @for (v of a.videos; track v.id) {
-              <li>
-                <button type="button" class="app-card__video" (click)="preview.set(v)" [disabled]="!v.video_url"
-                        [attr.aria-label]="'marketplace.producerCasting.watchVideo' | translate: { title: v.title }">
-                  <span class="app-card__play" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8 5v14l11-7z"/></svg>
-                  </span>
-                  <span class="app-card__video-title">{{ v.title }}</span>
-                </button>
-              </li>
+  @if (!loading() && !error() && applications().length) {
+    <div class="cm-table-frame">
+      <div class="cm-table-scroll" tabindex="0" role="region" [attr.aria-label]="'marketplace.producerCasting.applicationsTitle' | translate">
+        <table class="cm-table cm-applicants">
+          <caption class="sr-only">{{ 'marketplace.producerCasting.applicationsTitle' | translate }}</caption>
+          <thead><tr>
+            <th scope="col">{{ 'marketplace.management.actor' | translate }}</th>
+            <th scope="col">{{ 'marketplace.management.email' | translate }}</th>
+            <th scope="col">{{ 'marketplace.management.phone' | translate }}</th>
+            <th scope="col">{{ 'marketplace.management.submitted' | translate }}</th>
+            <th scope="col">{{ 'marketplace.management.status' | translate }}</th>
+            <th scope="col" class="cm-actions-heading">{{ 'marketplace.management.actions' | translate }}</th>
+          </tr></thead>
+          <tbody>
+            @for (a of applications(); track a.id) {
+              <tr [class.cm-row--expanded]="expandedId() === a.id">
+                <th scope="row"><div class="cm-actor">
+                  <span class="cm-avatar" aria-hidden="true">{{ initials(a.stage_name) }}</span>
+                  <span class="cm-name">{{ a.stage_name || ('marketplace.producerCasting.unnamedActor' | translate) }}</span>
+                </div></th>
+                <td>@if (a.contact_email) { <a class="cm-contact" [href]="'mailto:' + a.contact_email">{{ a.contact_email }}</a> } @else { <span class="cm-muted">—</span> }</td>
+                <td>@if (a.contact_phone) { <a class="cm-contact cm-phone" [href]="'tel:' + a.contact_phone">{{ a.contact_phone }}</a> } @else { <span class="cm-muted">—</span> }</td>
+                <td class="cm-date"><time [attr.datetime]="a.created_at">{{ a.created_at | date:'mediumDate' }}<span>{{ a.created_at | date:'shortTime' }}</span></time></td>
+                <td><span class="cm-status" [class.cm-status--shortlisted]="a.status === 'shortlisted'" [class.cm-status--rejected]="a.status === 'declined'">{{ 'marketplace.management.applicationStatus.' + a.status | translate }}</span></td>
+                <td><div class="cm-actions">
+                  <button type="button" class="mk-btn mk-btn--ghost" (click)="expandedId.set(expandedId() === a.id ? null : a.id)" [attr.aria-expanded]="expandedId() === a.id" [attr.aria-controls]="'app-details-' + a.id">
+                    {{ (expandedId() === a.id ? 'marketplace.common.close' : 'marketplace.management.viewApplication') | translate }}
+                  </button>
+                </div></td>
+              </tr>
+              @if (expandedId() === a.id) {
+                <tr class="cm-detail-row" [id]="'app-details-' + a.id"><td colspan="6">
+                  <div class="cm-application-details">
+                    <div><h2>{{ 'marketplace.management.applicationNote' | translate }}</h2><p class="cm-note">{{ a.note || ('marketplace.management.noNote' | translate) }}</p></div>
+                    <div><h2>{{ 'marketplace.producerCasting.auditionVideos' | translate }}</h2>
+                      @if (a.videos.length) {
+                        <ul class="cm-videos">@for (v of a.videos; track v.id) {
+                          <li><button type="button" class="mk-btn mk-btn--ghost" (click)="preview.set(v)" [disabled]="!v.video_url" [attr.aria-label]="'marketplace.producerCasting.watchVideo' | translate: { title: v.title }">▶ {{ v.title }}</button></li>
+                        }</ul>
+                      } @else { <p class="cm-muted">{{ 'marketplace.producerCasting.noVideos' | translate }}</p> }
+                    </div>
+                  </div>
+                </td></tr>
+              }
             }
-          </ul>
-        } @else {
-          <p class="mk-muted">{{ 'marketplace.producerCasting.noVideos' | translate }}</p>
-        }
+          </tbody>
+        </table>
       </div>
-    </article>
+    </div>
   }
+
 </div>
 
 @if (preview(); as v) {

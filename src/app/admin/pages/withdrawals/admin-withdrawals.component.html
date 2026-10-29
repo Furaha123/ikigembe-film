@@ -1,5 +1,6 @@
 <div class="admin-page">
 
+  @if (!embedded()) {
   <app-admin-section-tabs [tabs]="[
     { labelKey: 'admin.nav.payments',    path: '/admin/payments',    exact: true },
     { labelKey: 'admin.nav.finance',     path: '/admin/finance',     exact: true },
@@ -13,6 +14,12 @@
       <p>{{ 'admin.withdrawalsPage.subtitle' | translate }}</p>
     </div>
   </div>
+  }
+
+  <div class="withdrawal-intro">
+    <div><h2>{{ 'payoutUi.onDemand' | translate }}</h2><p>{{ 'payoutUi.queueHelp' | translate }}</p></div>
+    <button type="button" class="action-btn neutral" (click)="load()" [disabled]="isLoading()">{{ 'admin.payouts.checkNow' | translate }}</button>
+  </div>
 
   <div class="action-notice" aria-live="polite">
     @if (notice(); as n) {
@@ -23,6 +30,7 @@
   </div>
 
   <!-- Status filter tabs -->
+  <p class="page-filter-note">{{ 'payoutUi.pageFilters' | translate }}</p>
   <div class="filter-tabs">
     @for (f of filters; track f) {
       <button class="filter-tab" [class.active]="activeFilter() === f" (click)="activeFilter.set(f)">
@@ -51,7 +59,7 @@
             <th>#</th>
             <th>{{ 'admin.withdrawalsPage.colProducer' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colAmount' | translate }}</th>
-            <th>{{ 'admin.withdrawalsPage.colMethod' | translate }}</th>
+            <th>{{ 'admin.payouts.destination' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colStatus' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colRequested' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colActions' | translate }}</th>
@@ -69,9 +77,9 @@
                 </div>
               </td>
               <td class="amount">RWF {{ w.amount | number }}</td>
-              <td class="muted">{{ w.payment_method ?? '—' }}</td>
+              <td class="muted"><span class="request-source">{{ 'payoutUi.onDemand' | translate }}</span><span class="destination-line">{{ getPaymentSummary(w) }}</span></td>
               <td>
-                <span class="badge" [class]="'badge-' + w.status.toLowerCase()">{{ statusKey(w.status) | translate }}</span>
+                <span class="badge" [class]="'badge-' + w.status.toLowerCase()">{{ (w.status === 'Pending' ? 'payoutUi.requested' : w.status === 'Completed' ? 'payoutUi.disbursed' : statusKey(w.status)) | translate }}</span>
               </td>
               <td class="muted">{{ w.created_at | date:'mediumDate' }}</td>
               <td class="actions">
@@ -92,6 +100,13 @@
     </div>
   }
 
+  @if (totalPages() > 1) {
+    <nav class="history-pagination" [attr.aria-label]="'payoutUi.onDemand' | translate">
+      <button type="button" class="action-btn neutral" (click)="load(page() - 1)" [disabled]="isLoading() || page() <= 1">{{ 'payoutUi.previous' | translate }}</button>
+      <span>{{ 'payoutUi.page' | translate: { page: page(), total: totalPages() } }}</span>
+      <button type="button" class="action-btn neutral" (click)="load(page() + 1)" [disabled]="isLoading() || page() >= totalPages()">{{ 'payoutUi.next' | translate }}</button>
+    </nav>
+  }
 </div>
 
 <!-- Detail drawer -->

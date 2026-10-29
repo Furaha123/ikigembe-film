@@ -9,7 +9,7 @@
       <app-date-picker (dateChange)="onDateRangeChange($event)" />
       <div class="legend-inline">
         <span class="legend-dot" style="background:#34d399"></span> {{ 'admin.reports.withdrawalSummary.completed' | translate }}
-        <span class="legend-dot" style="background:#f59e0b; margin-left:0.5rem"></span> {{ 'admin.reports.withdrawalSummary.pending' | translate }}
+        <span class="legend-dot" style="background:var(--ik-gold); margin-left:0.5rem"></span> {{ 'admin.reports.withdrawalSummary.pending' | translate }}
         <span class="legend-dot" style="background:#ef4444; margin-left:0.5rem"></span> {{ 'admin.reports.withdrawalSummary.rejected' | translate }}
       </div>
       <button class="btn-export" (click)="export()" [disabled]="isLoading()">

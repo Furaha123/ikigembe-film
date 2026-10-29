@@ -1,10 +1,11 @@
+@use '../../../shared/styles/brand' as brand;
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-$gold:   #C8A84B;
+$gold:   brand.$gold;
 $border: #252525;
 $muted:  #666;
 $red:    #f87171;

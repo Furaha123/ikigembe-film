@@ -88,9 +88,28 @@ describe('ActorDirectoryComponent (gated directory)', () => {
   it('keeps actor profiles available without shortlist links or bookmark actions', () => {
     casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
     create();
-    expect(el().querySelector('.dir-card__footer a')?.getAttribute('href')).toBe('/producer/actors/5');
-    expect(el().querySelector('.dir-card__footer button')).toBeNull();
+    expect(el().querySelector('.dir-actor-name')?.getAttribute('href')).toBe('/producer/actors/5');
+    expect(el().querySelector('app-action-menu button[aria-haspopup="menu"]')).not.toBeNull();
     expect(el().querySelector('a[href="/producer/shortlist"]')).toBeNull();
+  });
+
+  it('renders five table columns and only the name/location search field', () => {
+    casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
+    create();
+    expect(el().querySelectorAll('thead th').length).toBe(5);
+    expect(el().querySelectorAll('form input').length).toBe(1);
+    expect(el().querySelector('form select')).toBeNull();
+    expect(el().querySelector('.dir-grid')).toBeNull();
+    expect(el().querySelector('a[href="mailto:aline@example.rw"]')).not.toBeNull();
+    expect(el().querySelector('a[href="tel:0788000000"]')).not.toBeNull();
+    expect(fixture.componentInstance.actorActions(ACTOR).map(a => a.id)).toEqual(['profile', 'invite']);
+  });
+
+  it('omits email invitation when no email is available and uses a thumbnail fallback', () => {
+    casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
+    create();
+    expect(fixture.componentInstance.actorActions({ ...ACTOR, contact_email: '' }).map(a => a.id)).toEqual(['profile']);
+    expect(el().querySelector('.dir-thumbnail--fallback')?.textContent?.trim()).toBe('A');
   });
 
   it('sends the filters when searching', () => {
@@ -120,13 +139,14 @@ describe('ActorDirectoryComponent (gated directory)', () => {
 describe('directory URL filters and range', () => {
   it('reads valid filters from the URL and ignores malformed ones', () => {
     const params = convertToParamMap({ q: ' ali ', gender: 'female', min_age: '20', max_age: 'abc', page: '3', skill: '', bogus: 'x' });
-    expect(filtersFromParams(params)).toEqual({ q: 'ali', gender: 'female', min_age: 20, page: 3 });
+    expect(filtersFromParams(params)).toEqual({ q: 'ali', page: 3 });
     expect(filtersFromParams(convertToParamMap({ gender: 'robot', page: '0' }))).toEqual({});
+    expect(filtersFromParams(convertToParamMap({ location: 'Kigali', skill: 'drama', language: 'rw' }))).toEqual({ q: 'Kigali' });
   });
 
   it('writes only the filters in use', () => {
     expect(filtersToParams({ q: 'ali', gender: '', min_age: null, page: 1 })).toEqual({ q: 'ali' });
-    expect(filtersToParams({ location: 'Kigali', page: 2 })).toEqual({ location: 'Kigali', page: 2 });
+    expect(filtersToParams({ location: 'Kigali', page: 2 })).toEqual({ page: 2 });
   });
 
   it('computes the visible range of a server page', () => {

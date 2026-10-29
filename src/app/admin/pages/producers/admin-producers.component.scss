@@ -1,7 +1,7 @@
 @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }
 @keyframes spin   { to { transform: rotate(360deg); } }
 
-$gold:    #C5A253;
+$gold:    var(--ik-gold);
 $border:  #2a2a2a;
 $surface: #141414;
 $text:    #e5e5e5;
@@ -268,7 +268,7 @@ button.doc-link { background: none; border: 0; padding: 0; cursor: pointer; font
   width: 100%; box-sizing: border-box; resize: vertical;
   font-family: inherit; transition: border-color 0.2s;
   &::placeholder { color: #555; }
-  &:focus { border-color: rgba(197,162,83,0.6); }
+  &:focus { border-color: rgb(var(--ik-gold-rgb) / 0.6); }
 }
 
 .kd-divider { border: none; border-top: 1px solid #2e2e2e; margin: .2rem 0; }
@@ -633,7 +633,7 @@ dialog.add-modal { text-align: left; padding: 0; max-width: 480px; }
     outline: none;
     transition: border-color .2s;
     &::placeholder { color: #555; }
-    &:focus        { border-color: rgba(197, 162, 83, .6); }
+    &:focus        { border-color: rgb(var(--ik-gold-rgb) / .6); }
   }
 
   &.error input { border-color: rgba(239, 68, 68, .5); }

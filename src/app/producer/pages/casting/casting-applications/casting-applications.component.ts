@@ -9,7 +9,7 @@ import { marketplaceErrorMessage } from '../../../../shared/utils/marketplace-er
 
 import { ModalBackdropDirective } from '../../../../shared/directives/modal-backdrop.directive';
 /**
- * Applicants to one of my casting calls: a plain list (who applied, when, their note and audition
+ * Applicants to one of my casting calls: a contact table (who applied, when, their note and audition
  * videos) — producers don't manage application statuses here. Two entries: /producer/casting/:id
  * (that call) and /producer/applications (pick a call; `?call=<id>`).
  */
@@ -18,7 +18,7 @@ import { ModalBackdropDirective } from '../../../../shared/directives/modal-back
   standalone: true,
   imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent],
   templateUrl: './casting-applications.component.html',
-  styleUrls: ['../../../../shared/styles/marketplace-page.scss', './casting-applications.component.scss'],
+  styleUrls: ['../../../../shared/styles/marketplace-page.scss', '../../../../shared/styles/casting-management-table.scss', './casting-applications.component.scss'],
 })
 export class CastingApplicationsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -34,6 +34,7 @@ export class CastingApplicationsComponent implements OnInit {
   pickable     = computed(() => this.calls().filter(c => c.status === 'published' || c.status === 'closed'));
 
   applications = signal<CastingApplication[]>([]);
+  expandedId = signal<number | null>(null);
   loading      = signal(true);
   error        = signal<string | null>(null);
   /** Video being previewed; its signed URL is dropped when the preview closes. */
@@ -85,6 +86,7 @@ export class CastingApplicationsComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     this.applications.set([]);
+    this.expandedId.set(null);
     this.casting.getApplications(id).subscribe({
       next: (list) => { this.applications.set(list); this.loading.set(false); },
       error: (err: unknown) => {

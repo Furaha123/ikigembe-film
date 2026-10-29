@@ -1,6 +1,9 @@
+@use '../../../shared/styles/payout-theme' as payout;
+@use '../../../shared/styles/brand' as brand;
+
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-$gold: #C5A253;
+$gold: brand.$gold;
 $border: #2a2a2a;
 $surface: #141414;
 $muted: #888;
@@ -18,11 +21,11 @@ $muted: #888;
   margin: 0 0 1.25rem;
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  background: rgba(197,162,83,0.08);
-  border: 1px solid rgba(197,162,83,0.25);
+  background: rgba(195, 162, 80,0.08);
+  border: 1px solid rgba(195, 162, 80,0.25);
   color: #e8d6a8;
   font-size: 0.875rem;
-  a { color: #C5A253; font-weight: 600; }
+  a { color: brand.$gold; font-weight: 600; }
 }
 
 .filter-tabs {
@@ -148,3 +151,9 @@ $muted: #888;
   .page-header h1 { font-size: 1.2rem; }
   .tab { font-size: 0.72rem; padding: 0.35rem 0.6rem; }
 }
+
+.table-wrap { background: #18181b; border-color: #27272a; border-radius: 1rem; }
+.badge.processing, .badge.pending, .badge.approved { @include payout.active-status; }
+.badge.failed { background: #ef44441a; color: #f87171; }
+.history-toolbar { display: flex; gap: .75rem; align-items: center; justify-content: space-between; margin: 1rem 0; color: #a1a1aa; font-size: .8rem; }
+.history-toolbar button { @include payout.primary; padding: .6rem .9rem; border-radius: .5rem; cursor: pointer; }

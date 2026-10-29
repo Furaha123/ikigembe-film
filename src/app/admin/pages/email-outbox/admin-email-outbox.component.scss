@@ -1,5 +1,5 @@
 // Outbox-only additions to the shared admin ledger styles (../payments/admin-payments.component.scss).
-$gold:   #C5A253;
+$gold:   var(--ik-gold);
 $border: #2a2a2a;
 $text:   #e5e5e5;
 $muted:  #888;
@@ -24,7 +24,7 @@ $blue:   #9aa8ff;
 .outbox-captured { background: rgba(120, 140, 255, 0.15); color: $blue; }
 .outbox-sent { background: rgba(76, 175, 122, 0.15); color: $green; }
 .outbox-failed { background: rgba(229, 115, 104, 0.15); color: $red; }
-.outbox-pending { background: rgba(197, 162, 83, 0.15); color: $gold; }
+.outbox-pending { background: rgb(var(--ik-gold-rgb) / 0.15); color: $gold; }
 
 .outbox-drawer { width: min(720px, 100%); }
 

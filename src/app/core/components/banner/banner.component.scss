@@ -1,4 +1,5 @@
-$gold: #C5A253;
+@use '../../../shared/styles/brand' as brand;
+$gold: brand.$gold;
 
 // ── Entrance animations ───────────────────────────────
 @keyframes fadeUp {
@@ -335,4 +336,4 @@ $gold: #C5A253;
   .banner-content { padding: 0 1rem 4.5rem; }
 }
 
-.banner-soon { align-self: center; padding: 0.55rem 1rem; border: 1.5px solid #c9a84c; border-radius: 8px; color: #c9a84c; font-size: 0.9rem; font-weight: 700; }
+.banner-soon { align-self: center; padding: 0.55rem 1rem; border: 1.5px solid brand.$gold; border-radius: 8px; color: brand.$gold; font-size: 0.9rem; font-weight: 700; }

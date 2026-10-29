@@ -4,7 +4,8 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 import { Subscription } from 'rxjs';
 import {
   ProducerService, ProducerWallet, DashboardMovie, DashboardTransaction,
@@ -37,7 +38,7 @@ const MONTHLY_LABELS = ['Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 2
   selector: 'app-producer-dashboard',
   standalone: true,
   imports: [TranslatePipe, 
-    CommonModule, RouterLink,
+    CommonModule, RouterLink, ActionMenuComponent,
     MovieApprovalContractNotificationComponent,
     ContractStatusWidgetComponent,
   ],
@@ -50,6 +51,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   @ViewChild('movieDetailChart') movieDetailCanvas?: ElementRef<HTMLCanvasElement>;
 
   private readonly producerService  = inject(ProducerService);
+  private readonly router = inject(Router);
   private readonly contractService  = inject(ContractService);
   private readonly translate        = inject(TranslateService);
   readonly ranges: Range[]         = ['7D', '14D', '28D', '1M', '2M', '3M', '6M', '1Y'];
@@ -220,6 +222,20 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   }
 
   // ── Movie detail panel ────────────────────────────────
+  dashboardFilmActions(title: string): ActionMenuItem[] {
+    return [
+      { id: 'view', label: 'filmActions.view' },
+      { id: 'performance', label: this.expandedMovie() === title ? 'dashboard.performance.close' : 'dashboard.performance.viewDetails' },
+      { id: 'earnings', label: 'filmActions.earnings' },
+    ];
+  }
+
+  runDashboardFilmAction(movie: DashboardMovie, action: { id: string; event: Event }) {
+    if (action.id === 'performance') this.toggleMovieDetail(movie.title);
+    else if (action.id === 'earnings') void this.router.navigate(['/producer/wallet']);
+    else if (action.id === 'view') void this.router.navigate(['/producer/movies', movie.id]);
+  }
+
   toggleMovieDetail(title: string): void {
     if (this.expandedMovie() === title) {
       this.expandedMovie.set(null);
@@ -297,11 +313,11 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
         labels: chartLabels,
         datasets: [{
           data: chartData,
-          borderColor: '#C8A84B',
-          backgroundColor: 'rgba(200,168,75,0.12)',
+          borderColor: '#c3a250',
+          backgroundColor: 'rgba(195, 162, 80,0.12)',
           borderWidth: 2,
           pointRadius: 3,
-          pointBackgroundColor: '#C8A84B',
+          pointBackgroundColor: '#c3a250',
           tension: 0.35,
           fill: true,
         }],
@@ -333,8 +349,8 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
     this.trendChart?.destroy();
 
     const metric = this.selectedMetric();
-    const color  = metric === 'watchTime' ? '#2dd4bf' : '#C8A84B';
-    const fill   = metric === 'watchTime' ? 'rgba(45,212,191,0.12)' : 'rgba(200,168,75,0.12)';
+    const color  = metric === 'watchTime' ? '#2dd4bf' : '#c3a250';
+    const fill   = metric === 'watchTime' ? 'rgba(45,212,191,0.12)' : 'rgba(195, 162, 80,0.12)';
     const trend  = this.trendData();
 
     const rawValues = trend.map(r =>
@@ -427,10 +443,10 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
 
     const gradientFn = (context: { chart: Chart }): CanvasGradient | string => {
       const { ctx, chartArea } = context.chart;
-      if (!chartArea) return 'rgba(200,168,75,0.15)';
+      if (!chartArea) return 'rgba(195, 162, 80,0.15)';
       const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-      gradient.addColorStop(0, 'rgba(200,168,75,0.55)');
-      gradient.addColorStop(1, 'rgba(200,168,75,0)');
+      gradient.addColorStop(0, 'rgba(195, 162, 80,0.55)');
+      gradient.addColorStop(1, 'rgba(195, 162, 80,0)');
       return gradient;
     };
 
@@ -440,7 +456,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
         labels,
         datasets: [{
           data: values,
-          borderColor: '#C8A84B',
+          borderColor: '#c3a250',
           backgroundColor: gradientFn as never,
           borderWidth: 2,
           pointRadius: 0,

@@ -28,16 +28,51 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
   selector: 'app-provider-fee-rules',
   imports: [CommonModule, FormsModule, TranslatePipe],
   template: `
-    <section class="refund-form" aria-labelledby="fee-rules-title">
+    <section class="fee-card" aria-labelledby="fee-rules-title">
+      <header class="card-heading">
       <h2 id="fee-rules-title">{{ 'admin.fees.rulesTitle' | translate }}</h2>
-      <p class="muted">{{ 'admin.fees.rulesHint' | translate }}</p>
+      <p class="muted" id="fee-rules-hint">{{ 'admin.fees.rulesHint' | translate }}</p>
       @if (rounding()) { <p class="muted">{{ 'admin.fees.rounding' | translate: { rule: rounding() } }}</p> }
+      </header>
 
       <div aria-live="polite">
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         @if (saved()) { <p class="success" role="status">{{ 'admin.fees.ruleSaved' | translate }}</p> }
       </div>
 
+      <form (ngSubmit)="save()" class="fee-rule-form" aria-describedby="fee-rules-hint">
+        <div class="fee-field">
+          <label for="fr-gateway">{{ 'admin.fees.gateway' | translate }}</label>
+          <select id="fr-gateway" name="gateway" [(ngModel)]="gateway">
+            <option value="demo">{{ 'admin.fees.gatewayLabel.demo' | translate }}</option>
+            <option value="pawapay">{{ 'admin.fees.gatewayLabel.pawapay' | translate }}</option>
+            <option value="dpo">{{ 'admin.fees.gatewayLabel.dpo' | translate }}</option>
+          </select>
+        </div>
+        <div class="fee-field">
+          <label for="fr-percent">{{ 'admin.fees.percentLabel' | translate }}</label>
+          <input id="fr-percent" name="percent" type="number" min="0" max="20" step="0.001" [(ngModel)]="percent" required />
+        </div>
+        <div class="fee-field">
+          <label for="fr-fixed">{{ 'admin.fees.fixedLabel' | translate }}</label>
+          <input id="fr-fixed" name="fixed" type="number" min="0" step="1" [(ngModel)]="fixed" required />
+        </div>
+        <div class="fee-field">
+          <label for="fr-source">{{ 'admin.fees.sourceLabel' | translate }}</label>
+          <input id="fr-source" name="source" type="text" maxlength="300" [(ngModel)]="sourceNote" required
+                 [placeholder]="'admin.fees.sourcePlaceholder' | translate" />
+        </div>
+        <div class="form-footer">
+          @if (gateway === 'demo') {
+            <label class="check"><input type="checkbox" name="returned" [(ngModel)]="returnedOnRefund" /> {{ 'admin.fees.returnsOnRefund' | translate }}</label>
+          }
+          <button type="submit" class="brand-button" [disabled]="busy()" [attr.aria-busy]="busy()">
+            <span aria-hidden="true">+</span> {{ 'admin.fees.addRule' | translate }}
+          </button>
+        </div>
+      </form>
+
+      <div class="rule-history">
       @if (rules().length === 0) {
         <p class="muted">{{ 'admin.fees.noRules' | translate }}</p>
       } @else {
@@ -65,29 +100,10 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
         </div>
       }
 
-      <form (ngSubmit)="save()" class="fee-rule-form">
-        <label for="fr-gateway">{{ 'admin.fees.gateway' | translate }}</label>
-        <select id="fr-gateway" name="gateway" [(ngModel)]="gateway">
-          <option value="demo">{{ 'admin.fees.gatewayLabel.demo' | translate }}</option>
-          <option value="pawapay">{{ 'admin.fees.gatewayLabel.pawapay' | translate }}</option>
-          <option value="dpo">{{ 'admin.fees.gatewayLabel.dpo' | translate }}</option>
-        </select>
-        <label for="fr-percent">{{ 'admin.fees.percentLabel' | translate }}</label>
-        <input id="fr-percent" name="percent" type="number" min="0" max="20" step="0.001" [(ngModel)]="percent" required />
-        <label for="fr-fixed">{{ 'admin.fees.fixedLabel' | translate }}</label>
-        <input id="fr-fixed" name="fixed" type="number" min="0" step="1" [(ngModel)]="fixed" required />
-        @if (gateway === 'demo') {
-          <label class="check"><input type="checkbox" name="returned" [(ngModel)]="returnedOnRefund" /> {{ 'admin.fees.returnsOnRefund' | translate }}</label>
-        }
-        <label for="fr-source">{{ 'admin.fees.sourceLabel' | translate }}</label>
-        <input id="fr-source" name="source" type="text" maxlength="300" [(ngModel)]="sourceNote" required
-               [placeholder]="'admin.fees.sourcePlaceholder' | translate" />
-        <button type="submit" class="btn" [disabled]="busy()">{{ 'admin.fees.addRule' | translate }}</button>
-      </form>
+      </div>
     </section>
   `,
-  styles: [`.fee-rule-form { display: grid; gap: 0.4rem; max-width: 420px; margin-top: 1rem; }
-            .check { display: flex; gap: 0.5rem; align-items: center; }`],
+  styleUrl: './provider-fee-rules.component.scss',
 })
 export class ProviderFeeRulesComponent implements OnInit {
   private readonly http = inject(HttpClient);

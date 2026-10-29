@@ -45,61 +45,18 @@
       </div>
 
 
-      <!-- Filter bar -->
-      <div class="dir-filter">
-        <form [formGroup]="filters" (ngSubmit)="search(1)" role="search"
-              [attr.aria-label]="'marketplace.directory.search' | translate">
-          <div class="dir-filter__grid">
-            <div class="mk-field">
-              <label for="df-q">{{ 'marketplace.directory.q' | translate }}</label>
-              <input id="df-q" formControlName="q" [placeholder]="'marketplace.directory.qPlaceholder' | translate" />
-            </div>
-            <div class="mk-field">
-              <label for="df-gender">{{ 'marketplace.profile.gender' | translate }}</label>
-              <select id="df-gender" formControlName="gender">
-                <option value="">{{ 'marketplace.directory.any' | translate }}</option>
-                @for (g of genders; track g) {
-                  <option [value]="g">{{ 'marketplace.gender.' + g | translate }}</option>
-                }
-              </select>
-            </div>
-            <div class="mk-field">
-              <label for="df-min">{{ 'marketplace.directory.minAge' | translate }}</label>
-              <input id="df-min" type="number" min="0" max="100" formControlName="min_age" placeholder="e.g. 18" />
-            </div>
-            <div class="mk-field">
-              <label for="df-max">{{ 'marketplace.directory.maxAge' | translate }}</label>
-              <input id="df-max" type="number" min="0" max="100" formControlName="max_age" placeholder="e.g. 35" />
-            </div>
-            <div class="mk-field">
-              <label for="df-location">{{ 'marketplace.profile.province' | translate }}</label>
-              <select id="df-location" formControlName="location">
-                <option value="">{{ 'marketplace.directory.anyProvince' | translate }}</option>
-                @for (p of provinces; track p.name) {
-                  <option [value]="p.name">{{ p.name }}</option>
-                }
-              </select>
-            </div>
-            <div class="mk-field">
-              <label for="df-skill">{{ 'marketplace.directory.skill' | translate }}</label>
-              <input id="df-skill" formControlName="skill" placeholder="e.g. Drama" />
-            </div>
-            <div class="mk-field">
-              <label for="df-language">{{ 'marketplace.directory.language' | translate }}</label>
-              <input id="df-language" formControlName="language" placeholder="e.g. Kinyarwanda" />
-            </div>
+      <div class="dir-filter bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+        <form [formGroup]="filters" (ngSubmit)="search(1)" role="search" [attr.aria-label]="'marketplace.directory.search' | translate">
+          <div class="dir-search-field">
+            <label for="df-q" class="sr-only">{{ 'directoryTable.searchLabel' | translate }}</label>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+            <input id="df-q" type="search" formControlName="q" maxlength="100" autocomplete="off"
+              [placeholder]="'directoryTable.searchPlaceholder' | translate" />
           </div>
-          <div class="dir-filter__actions">
-            <button type="submit" class="mk-btn" [disabled]="searching()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-              </svg>
-              {{ 'marketplace.directory.search' | translate }}
-            </button>
-            <button type="button" class="mk-btn mk-btn--ghost" (click)="resetFilters()">
-              {{ 'marketplace.directory.reset' | translate }}
-            </button>
-          </div>
+          <button type="submit" class="mk-btn bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [disabled]="searching()">{{ 'marketplace.directory.search' | translate }}</button>
+          @if (filters.controls.q.value) {
+            <button type="button" class="mk-btn mk-btn--ghost" (click)="resetFilters()">{{ 'marketplace.directory.reset' | translate }}</button>
+          }
         </form>
       </div>
 
@@ -114,86 +71,60 @@
         }
       </p>
 
-      <!-- Actor grid -->
-      <div class="dir-grid">
-        @for (actor of actors(); track actor.id) {
-          <article class="dir-card">
-
-            <!-- Top: avatar + name + meta -->
-            <div class="dir-card__top">
-              <div class="dir-avatar" aria-hidden="true">
-                {{ actor.stage_name.charAt(0).toUpperCase() }}
-              </div>
-              <div class="dir-card__info">
-                <h2 class="dir-card__name">
-                  <a [routerLink]="['/producer/actors', actor.id]">{{ actor.stage_name }}</a>
-                </h2>
-                <div class="dir-card__meta">
-                  @if (actor.age !== null) {
-                    <span class="dir-meta-chip">{{ actor.age }} yrs</span>
-                  }
-                  @if (actor.gender) {
-                    <span class="dir-meta-chip">{{ 'marketplace.gender.' + actor.gender | translate }}</span>
-                  }
-                  @if (actor.district && actor.province) {
-                    <span class="dir-meta-chip">{{ actor.district }}, {{ actor.province }}</span>
-                  } @else if (actor.location) {
-                    <span class="dir-meta-chip">{{ actor.location }}</span>
-                  }
-                </div>
-              </div>
-            </div>
-
-            <!-- Skills -->
-            @if (actor.skills.length) {
-              <div class="dir-card__skills">
-                @for (s of actor.skills.slice(0, 4); track $index) { <span>{{ s }}</span> }
-                @if (actor.skills.length > 4) { <span>+{{ actor.skills.length - 4 }}</span> }
-              </div>
-            }
-
-            <!-- Contact -->
-            @if (actor.contact_email || actor.contact_phone) {
-              <div class="dir-card__contact">
-                @if (actor.contact_email) {
-                  <a [href]="'mailto:' + actor.contact_email" class="dir-contact-link">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>
-                    </svg>
-                    {{ actor.contact_email }}
-                  </a>
-                }
-                @if (actor.contact_phone) {
-                  <a [href]="'tel:' + actor.contact_phone" class="dir-contact-link">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.28-.28.67-.36 1.02-.25 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.24.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
-                    </svg>
-                    {{ actor.contact_phone }}
-                  </a>
-                }
-              </div>
-            }
-
-            <!-- Footer: view profile -->
-            <div class="dir-card__footer">
-              <a [routerLink]="['/producer/actors', actor.id]" class="dir-btn-view"
-                 [attr.aria-label]="('marketplace.directory.tabSearch' | translate) + ': ' + actor.stage_name">
-                {{ 'marketplace.apply.viewProfile' | translate }}
-              </a>
-            </div>
-
-          </article>
-        }
+      <div class="dir-table-shell bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+        <div class="dir-table-scroll" tabindex="0" role="region" [attr.aria-label]="'marketplace.directory.title' | translate" [attr.aria-busy]="searching()">
+          <table class="dir-table">
+            <caption class="sr-only">{{ 'marketplace.directory.title' | translate }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'directoryTable.name' | translate }}</th>
+                <th scope="col" class="dir-thumbnail-col">{{ 'directoryTable.thumbnail' | translate }}</th>
+                <th scope="col">{{ 'directoryTable.location' | translate }}</th>
+                <th scope="col">{{ 'directoryTable.contact' | translate }}</th>
+                <th scope="col" class="dir-actions-col"><span class="sr-only">{{ 'directoryTable.actions' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (actor of actors(); track actor.id) {
+                <tr class="border-b border-[#27272a] hover:bg-[#202024]">
+                  <th scope="row"><a class="dir-actor-name" [routerLink]="['/producer/actors', actor.id]">{{ actor.stage_name || '—' }}</a></th>
+                  <td>
+                    @if (actor.thumbnail_url && !failedThumbnails().has(actor.id)) {
+                      <img class="dir-thumbnail" [src]="actor.thumbnail_url" [alt]="actor.stage_name" loading="lazy" width="44" height="44" (error)="thumbnailFailed(actor.id)" />
+                    } @else {
+                      <span class="dir-thumbnail dir-thumbnail--fallback" aria-hidden="true">{{ actor.stage_name.charAt(0).toUpperCase() || '—' }}</span>
+                      <span class="sr-only">{{ 'directoryTable.noThumbnail' | translate }}</span>
+                    }
+                  </td>
+                  <td class="dir-location">{{ actor.district && actor.province ? actor.district + ', ' + actor.province : actor.location || actor.province || '—' }}</td>
+                  <td>
+                    <div class="dir-contact">
+                      @if (actor.contact_email) { <a [href]="'mailto:' + actor.contact_email">{{ actor.contact_email }}</a> }
+                      @if (actor.contact_phone) { <a [href]="'tel:' + actor.contact_phone">{{ actor.contact_phone }}</a> }
+                      @if (!actor.contact_email && !actor.contact_phone) { <span class="mk-muted">{{ 'directoryTable.noContact' | translate }}</span> }
+                    </div>
+                  </td>
+                  <td class="dir-actions-col">
+                    <app-action-menu [menuId]="'actor-actions-' + actor.id" [label]="'filmActions.menuLabel' | translate: { title: actor.stage_name }"
+                      [items]="actorActions(actor)" (selected)="runActorAction(actor, $event)" />
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="dir-empty">{{ (searching() ? 'marketplace.common.loading' : error() ? 'marketplace.errors.loadFailed' : 'marketplace.directory.noResults') | translate }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Pagination -->
       @if (totalPages() > 1) {
         <nav class="mk-pager" [attr.aria-label]="'marketplace.common.pagination' | translate">
-          <button type="button" class="mk-btn mk-btn--ghost" [disabled]="page() <= 1" (click)="search(page() - 1)">
+          <button type="button" class="mk-btn mk-btn--ghost" [disabled]="searching() || page() <= 1" (click)="search(page() - 1)">
             {{ 'marketplace.common.prev' | translate }}
           </button>
           <span class="mk-muted">{{ page() }} / {{ totalPages() }}</span>
-          <button type="button" class="mk-btn mk-btn--ghost" [disabled]="page() >= totalPages()" (click)="search(page() + 1)">
+          <button type="button" class="mk-btn mk-btn--ghost" [disabled]="searching() || page() >= totalPages()" (click)="search(page() + 1)">
             {{ 'marketplace.common.next' | translate }}
           </button>
         </nav>

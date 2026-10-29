@@ -1,7 +1,9 @@
+@use '../../../shared/styles/payout-theme' as payout;
+@use '../../../shared/styles/brand' as brand;
 @keyframes spin { to { transform: rotate(360deg); } }
 
-$gold:    #C8A84B;
-$gold-bg: rgba(200, 168, 75, 0.12);
+$gold:    brand.$gold;
+$gold-bg: rgba(195, 162, 80, 0.12);
 $green:   #4ade80;
 $teal:    #2dd4bf;
 $border:  #252525;
@@ -18,16 +20,16 @@ $muted:   #666;
 /* ── Upload CTA banner ── */
 .upload-cta-banner {
   display: flex; align-items: center; gap: 1.25rem;
-  background: linear-gradient(135deg, rgba(200,168,75,0.14) 0%, rgba(200,168,75,0.06) 100%);
-  border: 1px solid rgba(200,168,75,0.3);
+  background: linear-gradient(135deg, rgba(195, 162, 80,0.14) 0%, rgba(195, 162, 80,0.06) 100%);
+  border: 1px solid rgba(195, 162, 80,0.3);
   border-radius: 12px; padding: 1.1rem 1.5rem;
   text-decoration: none;
   transition: border-color 0.2s, background 0.2s;
   cursor: pointer;
 
   &:hover {
-    border-color: rgba(200,168,75,0.55);
-    background: linear-gradient(135deg, rgba(200,168,75,0.2) 0%, rgba(200,168,75,0.1) 100%);
+    border-color: rgba(195, 162, 80,0.55);
+    background: linear-gradient(135deg, rgba(195, 162, 80,0.2) 0%, rgba(195, 162, 80,0.1) 100%);
   }
 }
 
@@ -99,9 +101,9 @@ $muted:   #666;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  background: rgba(200, 168, 75, 0.15);
-  color: #C8A84B;
-  border: 1px solid rgba(200, 168, 75, 0.35);
+  background: rgba(195, 162, 80, 0.15);
+  color: brand.$gold;
+  border: 1px solid rgba(195, 162, 80, 0.35);
   border-radius: 8px;
   padding: 8px 16px;
   font-size: 13px;
@@ -111,7 +113,7 @@ $muted:   #666;
   cursor: pointer;
   transition: background 0.15s;
 
-  &:hover { background: rgba(200, 168, 75, 0.25); }
+  &:hover { background: rgba(195, 162, 80, 0.25); }
 
   &--red {
     background: rgba(248, 113, 113, 0.12);
@@ -221,8 +223,8 @@ $muted:   #666;
   &:active { transform: scale(0.99); }
 
   &.kpi-active {
-    border-color: rgba(200, 168, 75, 0.55);
-    background: rgba(200, 168, 75, 0.07);
+    border-color: rgba(195, 162, 80, 0.55);
+    background: rgba(195, 162, 80, 0.07);
 
     .kpi-metric-bar { background: $gold; }
   }
@@ -256,7 +258,7 @@ $muted:   #666;
   flex-shrink: 0;
   svg { width: 22px; height: 22px; }
 
-  &.icon-gold { background: rgba(200,168,75,0.2); color: $gold; }
+  &.icon-gold { background: rgba(195, 162, 80,0.2); color: $gold; }
   &.icon-teal { background: rgba(45,212,191,0.15); color: $teal; }
 }
 
@@ -530,11 +532,13 @@ $muted:   #666;
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
+  padding: 1rem;
+  margin: .75rem 1rem;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: .75rem;
   transition: background 0.12s;
-  &:last-child { border-bottom: none; }
-  &:hover { background: rgba(255,255,255,0.02); }
+  &:hover { background: #1c1c20; }
 }
 
 .movie-thumb {
@@ -562,7 +566,8 @@ $muted:   #666;
 
 .movie-right {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
+  align-self: flex-start;
   align-items: flex-end;
   gap: 0.4rem;
   flex-shrink: 0;
@@ -590,11 +595,11 @@ $muted:   #666;
   white-space: nowrap;
   transition: background 0.15s, border-color 0.15s;
   svg { width: 13px; height: 13px; transition: transform 0.2s; }
-  &:hover { background: $gold-bg; border-color: rgba(200,168,75,0.4); }
+  &:hover { background: $gold-bg; border-color: rgba(195, 162, 80,0.4); }
 }
 
 .movie-item.expanded {
-  background: rgba(200,168,75,0.04);
+  background: rgba(195, 162, 80,0.04);
   border-bottom-color: transparent;
 }
 
@@ -604,7 +609,7 @@ $muted:   #666;
   flex-direction: column;
   gap: 1rem;
   padding: 1rem 1.5rem 1.25rem;
-  background: rgba(200,168,75,0.04);
+  background: rgba(195, 162, 80,0.04);
   border-bottom: 1px solid $border;
 }
 
@@ -745,3 +750,12 @@ $muted:   #666;
 @media (max-width: 380px) {
   .page-header h1 { font-size: 1.2rem; }
 }
+
+.dashboard-balance { @include payout.card; display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; margin-bottom: 1.5rem; }
+.balance-eyebrow { color: #c3a250; text-transform: uppercase; letter-spacing: .12em; font-size: .7rem; }
+.dashboard-balance h2 { color: #a1a1aa; font-size: .9rem; font-weight: 500; margin: .75rem 0; }
+.dashboard-balance p { color: #a1a1aa; font-size: .85rem; line-height: 1.6; }
+.dashboard-balance .dashboard-balance-amount { color: #fafafa; font-size: clamp(2rem, 5vw, 3rem); font-weight: 650; font-variant-numeric: tabular-nums; margin: .5rem 0; }
+.dashboard-balance-amount span { font-size: 1rem; color: #a1a1aa; font-weight: 400; }
+.withdraw-funds { @include payout.primary; display: inline-flex; gap: 1.5rem; align-items: center; justify-content: center; padding: .9rem 1.25rem; border-radius: .6rem; text-decoration: none; white-space: nowrap; }
+@media(max-width: 600px) { .dashboard-balance { flex-direction: column; align-items: stretch; } }

@@ -19,7 +19,9 @@ import { TranslatePipe } from '@ngx-translate/core';
         </li>
       }
     </ol>
-    <p class="wz-count">{{ 'marketplace.wizard.stepOf' | translate: { n: current() + 1, total: steps().length } }}</p>
+    @if (!compact()) {
+      <p class="wz-count">{{ 'marketplace.wizard.stepOf' | translate: { n: current() + 1, total: steps().length } }}</p>
+    }
   `,
   styles: [`
     :host { display: block; margin-bottom: 1.25rem; }
@@ -27,14 +29,14 @@ import { TranslatePipe } from '@ngx-translate/core';
     li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .45rem; color: #b3b3b3; font-size: .8rem; }
     li::after { content: ''; flex: 1; height: 2px; background: #4a4a4a; border-radius: 2px; }
     li:last-child::after { display: none; }
-    li.done::after { background: #c5a253; }
+    li.done::after { background: var(--ik-gold); }
     .wz-dot {
       flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
       border: 1px solid #4a4a4a; font-weight: 700; font-size: .8rem; color: #e5e5e5;
     }
-    li.current .wz-dot { border-color: #c5a253; color: #c5a253; }
-    li.done .wz-dot { background: #c5a253; border-color: #c5a253; color: #111; }
-    li.current { color: #fff; }
+    li.current .wz-dot { background: var(--ik-gold); border-color: var(--ik-gold); color: #09090b; }
+    li.done .wz-dot { background: var(--ik-gold); border-color: var(--ik-gold); color: #09090b; }
+    li.current { color: var(--ik-gold); }
     .wz-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wz-count { margin: .5rem 0 0; color: #b3b3b3; font-size: .8rem; }
     @media (max-width: 640px) {
@@ -48,4 +50,6 @@ export class WizardStepsComponent {
   readonly steps = input.required<readonly string[]>();
   /** Zero-based index of the current step. */
   readonly current = input.required<number>();
+  /** Keep just the numbered labels when the surrounding page repeats the step heading. */
+  readonly compact = input(false);
 }

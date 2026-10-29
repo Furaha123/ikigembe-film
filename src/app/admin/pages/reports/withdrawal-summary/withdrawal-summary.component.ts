@@ -90,7 +90,7 @@ export class WithdrawalSummaryComponent implements OnInit, AfterViewChecked, OnD
         labels,
         datasets: [
           { label: this.translate.instant('admin.reports.withdrawalSummary.completed'), data: data.map(d => d.completed), backgroundColor: 'rgba(52,211,153,0.8)',  borderRadius: 5, borderSkipped: false as const },
-          { label: this.translate.instant('admin.reports.withdrawalSummary.pending'),   data: data.map(d => d.pending),   backgroundColor: 'rgba(245,158,11,0.8)', borderRadius: 5, borderSkipped: false as const },
+          { label: this.translate.instant('admin.reports.withdrawalSummary.pending'),   data: data.map(d => d.pending),   backgroundColor: 'rgba(195,162,80,0.8)', borderRadius: 5, borderSkipped: false as const },
           { label: this.translate.instant('admin.reports.withdrawalSummary.rejected'),  data: data.map(d => d.rejected),  backgroundColor: 'rgba(239,68,68,0.8)',  borderRadius: 5, borderSkipped: false as const },
         ],
       },

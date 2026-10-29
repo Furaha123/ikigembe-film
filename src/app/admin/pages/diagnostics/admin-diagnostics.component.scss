@@ -3,7 +3,7 @@ $surface: #141414;
 $muted: #888;
 $text: #e5e5e5;
 $red: #e57368;
-$gold: #C5A253;
+$gold: var(--ik-gold);
 
 .cards {
   display: grid;

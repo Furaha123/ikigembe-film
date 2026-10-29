@@ -1,4 +1,4 @@
-$gold:    #C5A253;
+$gold:    var(--ik-gold);
 $surface: #16161e;
 $border:  rgba(255,255,255,0.08);
 $text:    #e2e8f0;
@@ -177,7 +177,7 @@ $error:   #f87171;
   &:focus {
     outline: none;
     border-color: $gold;
-    box-shadow: 0 0 0 3px rgba(197, 162, 83, 0.18);
+    box-shadow: 0 0 0 3px rgb(var(--ik-gold-rgb) / 0.18);
   }
 
   &:disabled { opacity: 0.45; cursor: not-allowed; }

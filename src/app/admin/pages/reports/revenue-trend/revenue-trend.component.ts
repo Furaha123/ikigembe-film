@@ -132,7 +132,7 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
     if (!canvas || this.isLoading()) return;
     const data = this.timeline();
     const labels = data.map(d => this.shortMonth(d.period));
-    const colorMap = { revenue: '#C5A253', commission: '#818cf8', producer: '#34d399' };
+    const colorMap = { revenue: '#c3a250', commission: '#818cf8', producer: '#34d399' };
     const labelMap = { revenue: this.translate.instant('admin.reports.revenueTrend.totalRevenue'), commission: this.translate.instant('admin.reports.revenueTrend.platformCommission'), producer: this.translate.instant('admin.reports.revenueTrend.producerShare') };
     const dataMap  = {
       revenue:    data.map(d => d.row?.total_revenue ?? null),

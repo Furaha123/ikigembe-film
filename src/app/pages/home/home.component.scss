@@ -1,3 +1,4 @@
+@use '../../shared/styles/brand' as brand;
 :host { display: block; background: #0a0a0a; min-height: 100vh; }
 
 main { padding-bottom: 3rem; }
@@ -20,8 +21,8 @@ main { padding-bottom: 3rem; }
 .loader-ring {
   width: 40px;
   height: 40px;
-  border: 3px solid rgba(201, 168, 76, 0.25);
-  border-top-color: #c9a84c;
+  border: 3px solid rgba(195, 162, 80, 0.25);
+  border-top-color: brand.$gold;
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
@@ -33,15 +34,15 @@ main { padding-bottom: 3rem; }
   align-items: center;
   padding: 0.7rem 1.3rem;
   border-radius: 8px;
-  border: 1.5px solid #c9a84c;
-  background: #c9a84c;
+  border: 1.5px solid brand.$gold;
+  background: brand.$gold;
   color: #000;
   font-weight: 700;
   font-size: 0.9rem;
   text-decoration: none;
   cursor: pointer;
 
-  &--ghost { background: transparent; color: #c9a84c; }
+  &--ghost { background: transparent; color: brand.$gold; }
   &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }
 
@@ -81,7 +82,7 @@ main { padding-bottom: 3rem; }
 
   &__eyebrow {
     margin: 0 0 0.75rem;
-    color: #c9a84c;
+    color: brand.$gold;
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -128,11 +129,11 @@ main { padding-bottom: 3rem; }
     text-decoration: none;
     max-width: 100%;
 
-    &:hover { border-color: #c9a84c; }
+    &:hover { border-color: brand.$gold; }
     &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   }
 
-  &__featured-label { color: #c9a84c; font-weight: 700; white-space: nowrap; }
+  &__featured-label { color: brand.$gold; font-weight: 700; white-space: nowrap; }
   &__featured-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
@@ -164,7 +165,7 @@ main { padding-bottom: 3rem; }
   text-decoration: none;
   transition: border-color 0.18s, color 0.18s;
 
-  &:hover { border-color: #c9a84c; color: #c9a84c; }
+  &:hover { border-color: brand.$gold; color: brand.$gold; }
   &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }
 
@@ -187,7 +188,7 @@ main { padding-bottom: 3rem; }
     border-radius: 12px;
     background: #141414;
 
-    h3 { margin: 0 0 0.4rem; color: #c9a84c; font-size: 1rem; }
+    h3 { margin: 0 0 0.4rem; color: brand.$gold; font-size: 1rem; }
     p { margin: 0; color: #b5b5b5; font-size: 0.92rem; line-height: 1.5; }
   }
 }
@@ -201,7 +202,7 @@ main { padding-bottom: 3rem; }
   margin: 3rem 4% 0;
   padding: 3rem 1.5rem;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(201,168,76,0.16), rgba(201,168,76,0.03));
+  background: linear-gradient(135deg, rgba(195, 162, 80,0.16), rgba(195, 162, 80,0.03));
   text-align: center;
 
   h2 { margin: 0; color: #fff; font-size: clamp(1.4rem, 3vw, 2rem); }
@@ -212,7 +213,7 @@ main { padding-bottom: 3rem; }
     color: #9a9a9a;
     font-size: 0.88rem;
 
-    a { color: #c9a84c; }
+    a { color: brand.$gold; }
     a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   }
 }
@@ -229,7 +230,7 @@ main { padding-bottom: 3rem; }
 .home-casting {
   margin: 2rem 4% 0;
   padding: 1.75rem 1.5rem;
-  border: 1px solid rgba(201, 168, 76, 0.3);
+  border: 1px solid rgba(195, 162, 80, 0.3);
   border-radius: 16px;
 
   p { margin: 0 0 1rem; max-width: 560px; color: #c4c4c4; }

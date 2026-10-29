@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -8,58 +8,60 @@ import { CastingCall } from '../../../shared/models/marketplace.interface';
 
 const future = new Date(Date.now() + 7 * 864e5).toISOString();
 const call = (over: Partial<CastingCall>): CastingCall => ({
-  id: 1, title: 'Umwanzuro series', status: 'published', payment_status: 'Completed', deadline_at: future,
+  id: 1, title: 'Umwanzuro series', description: 'Drama shooting in Kigali.', status: 'published', payment_status: 'Completed', deadline_at: future,
   published_at: '2026-10-01T10:00:00Z', roles: ['Lead'], poster_url: null, review_note: '', removal_reason: '',
   ...over,
 } as CastingCall);
 
-describe('ProducerCastingComponent cards', () => {
+describe('ProducerCastingComponent table', () => {
   let casting: jasmine.SpyObj<CastingService>;
+  let fixture: ComponentFixture<ProducerCastingComponent>;
   const render = (calls: CastingCall[], included = false) => {
-    casting = jasmine.createSpyObj<CastingService>('CastingService', ['getMyCalls', 'submitCall', 'getQuote', 'publishWithPlan']);
+    casting = jasmine.createSpyObj<CastingService>('CastingService', ['getMyCalls', 'submitCall', 'getQuote', 'publishWithPlan', 'closeCall', 'deleteCall']);
     casting.getMyCalls.and.returnValue(of(calls));
     casting.getQuote.and.returnValue(of({ amount: 5000, currency: 'RWF', access_days: null, included }));
     TestBed.configureTestingModule({
       imports: [ProducerCastingComponent],
       providers: [provideRouter([]), provideTranslateService(), { provide: CastingService, useValue: casting }],
     });
-    const fixture = TestBed.createComponent(ProducerCastingComponent);
+    fixture = TestBed.createComponent(ProducerCastingComponent);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   };
 
   it('keeps the poster box without a poster and shows a published call with its actions', () => {
     const el = render([call({ shooting_location: 'Kigali' })]);
-    const card = el.querySelector('.cc-card')!;
-    expect(card.querySelector('.cc-card__poster svg')).not.toBeNull();
-    expect(card.querySelector('.cc-card__badge')?.classList).toContain('mk-badge--ok');
-    expect(card.querySelector('.cc-card__meta')?.textContent).toContain('Kigali');
-    expect(card.querySelector('.cc-card__callout')).toBeNull();
-    expect(card.classList).not.toContain('cc-card--callout');
-    expect(card.querySelectorAll('.cc-card__actions .mk-btn').length).toBe(3);   // applications + edit + close
-    expect(card.querySelector('.cc-card__actions a[href$="/edit"]')).not.toBeNull();
+    const card = el.querySelector('tbody tr')!;
+    expect(card.querySelector('.cm-poster--empty')).not.toBeNull();
+    expect(card.querySelector('.mk-badge')?.classList).toContain('mk-badge--ok');
+    expect(card.querySelector('.cm-excerpt')?.textContent).toContain('Kigali');
+    expect(card.querySelector('.cm-notice')).toBeNull();
+    expect(el.querySelectorAll('thead th').length).toBe(5);
+    expect(card.querySelectorAll('.cm-row-actions button[aria-haspopup="menu"]').length).toBe(1);
+    expect(card.querySelectorAll('[role="menuitem"]').length).toBe(3);
+    expect(card.querySelector('.cm-actions')).toBeNull();
   });
 
   it('puts a removal reason in a red callout and leaves no actions', () => {
     const el = render([call({ status: 'removed', removal_reason: 'incomplete', poster_url: 'https://cdn.example/p.jpg' })]);
-    const card = el.querySelector('.cc-card')!;
-    expect(card.querySelector('.cc-card__poster img')).not.toBeNull();
-    expect(card.classList).toContain('cc-card--callout');
-    const callout = card.querySelector('.cc-card__callout')!;
-    expect(callout.classList).toContain('cc-card__callout--danger');
+    const card = el.querySelector('tbody tr')!;
+    expect(card.querySelector('img.cm-poster')).not.toBeNull();
+    const callout = card.querySelector('.cm-notice')!;
+    expect(callout.classList).toContain('cm-notice--danger');
     expect(callout.textContent).toContain('incomplete');
-    expect(card.querySelector('.cc-card__actions')!.children.length).toBe(0);
+    expect(card.querySelectorAll('[role="menuitem"]:not(:disabled)').length).toBe(0);
   });
 
   it('publishes a paid draft without a second payment', () => {
     const paid = call({ status: 'draft', published_at: null });
     const el = render([paid]);
-    const callout = el.querySelector('.cc-card__callout')!;
-    expect(callout.classList).not.toContain('cc-card__callout--danger');
+    const callout = el.querySelector('.cm-notice')!;
+    expect(callout.classList).not.toContain('cm-notice--danger');
     expect(callout.textContent).toContain('marketplace.publication.paidText');
 
     casting.submitCall.and.returnValue(of({ ...paid, status: 'published' }));
-    const publish = [...el.querySelectorAll<HTMLButtonElement>('.cc-card__actions button')]
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click();
+    const publish = [...el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
       .find(b => b.textContent?.includes('marketplace.postCasting.publishPaid'))!;
     publish.click();
     expect(casting.submitCall).toHaveBeenCalledOnceWith(1);
@@ -68,9 +70,37 @@ describe('ProducerCastingComponent cards', () => {
     const draft = call({ status: 'draft', payment_status: null, published_at: null });
     const el = render([draft], true);
     casting.publishWithPlan.and.returnValue(of({ ...draft, status: 'published' }));
-    const publish = [...el.querySelectorAll<HTMLButtonElement>('.cc-card__actions button')]
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click();
+    const publish = [...el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
       .find(b => b.textContent?.includes('marketplace.postCasting.publishIncluded'))!;
     publish.click();
     expect(casting.publishWithPlan).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('requires confirmation before ending a published casting', () => {
+    const published = call({});
+    const el = render([published]);
+    casting.closeCall.and.returnValue(of({ ...published, status: 'closed' }));
+    fixture.componentInstance.runRowAction(published, { id: 'close', event: new Event('click') });
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLDialogElement>('dialog')!.open).toBeTrue();
+    expect(casting.closeCall).not.toHaveBeenCalled();
+    fixture.componentInstance.confirmRowAction();
+    expect(casting.closeCall).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('offers deletion only for unpaid drafts and removes one after confirmation', () => {
+    const draft = call({ status: 'draft', payment_status: null, published_at: null });
+    const el = render([draft]);
+    casting.deleteCall.and.returnValue(of(undefined));
+    expect(fixture.componentInstance.rowActions(call({})).some(a => a.id === 'delete')).toBeFalse();
+    expect(fixture.componentInstance.rowActions(call({ status: 'draft', published_at: null })).some(a => a.id === 'delete')).toBeFalse();
+    fixture.componentInstance.runRowAction(draft, { id: 'delete', event: new Event('click') });
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLDialogElement>('dialog')!.open).toBeTrue();
+    expect(casting.deleteCall).not.toHaveBeenCalled();
+    fixture.componentInstance.confirmRowAction();
+    expect(casting.deleteCall).toHaveBeenCalledOnceWith(1);
+    expect(fixture.componentInstance.calls()).toEqual([]);
   });
 });

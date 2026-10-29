@@ -1,11 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { CastingService } from '../../services/casting.service';
 import { PaymentModalComponent } from '../../../shared/components/payment-modal/payment-modal.component';
-import { CastingRolesComponent } from '../../../shared/components/casting-roles/casting-roles.component';
 import { CastingCall, ServicePurchase } from '../../../shared/models/marketplace.interface';
 import {
   CastingPublicationState, castingDisplayStatus, castingPublicationClass, castingPublicationState,
@@ -30,12 +30,14 @@ export function castingFilterOf(state: CastingPublicationState): Exclude<Casting
 @Component({
   selector: 'app-producer-casting',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe, PaymentModalComponent, CastingRolesComponent],
+  imports: [ActionMenuComponent, CommonModule, RouterLink, TranslatePipe, PaymentModalComponent],
   templateUrl: './producer-casting.component.html',
-  styleUrls: ['../../../shared/styles/marketplace-page.scss', './producer-casting.component.scss'],
+  styleUrls: ['../../../shared/styles/marketplace-page.scss', '../../../shared/styles/casting-management-table.scss', './producer-casting.component.scss'],
 })
 export class ProducerCastingComponent implements OnInit {
   private readonly casting = inject(CastingService);
+  private readonly router = inject(Router);
+  @ViewChild('actionDialog') private actionDialog?: ElementRef<HTMLDialogElement>;
 
   readonly filters: CastingFilter[] = ['all', 'published', 'draft', 'closed'];
   readonly publicationState = castingPublicationState;
@@ -47,7 +49,7 @@ export class ProducerCastingComponent implements OnInit {
   error       = signal<string | null>(null);
   filter      = signal<CastingFilter>('all');
   purchase    = signal<ServicePurchase | null>(null);
-  confirmCloseId = signal<number | null>(null);
+  confirmation = signal<{ call: CastingCall; type: 'close' | 'delete' } | null>(null);
   closingId   = signal<number | null>(null);
   actionError = signal<string | null>(null);
   actionNotice = signal<string | null>(null);
@@ -57,7 +59,7 @@ export class ProducerCastingComponent implements OnInit {
     return f === 'all' ? this.calls() : this.calls().filter(c => castingFilterOf(castingPublicationState(c)) === f);
   });
 
-  /** Callout under a card: red for a rejection or removal, neutral for other explained states, none otherwise. */
+  /** Expandable row notice: red for a rejection or removal, neutral for other explained states. */
   calloutTone(state: CastingPublicationState): 'danger' | 'neutral' | null {
     if (state === 'rejected' || state === 'removed' || state === 'paymentFailed') return 'danger';
     if (state !== 'published' && state !== 'draft') return 'neutral';
@@ -70,6 +72,71 @@ export class ProducerCastingComponent implements OnInit {
 
   /** The Full plan covers casting calls (from the fee quote): Publish needs no payment. */
   castingIncluded = signal(false);
+
+  canDelete(c: CastingCall): boolean {
+    return c.status === 'draft' && !c.payment_status && !c.published_at;
+  }
+
+  rowActions(c: CastingCall): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [];
+    const state = this.publicationState(c);
+    if (c.status === 'published' || c.status === 'closed') items.push({ id: 'applications', label: 'marketplace.producerCasting.viewApplications' });
+    if (c.status === 'draft' || c.status === 'rejected' || this.displayStatus(c) === 'published') {
+      items.push({ id: 'edit', label: c.status === 'rejected' ? 'marketplace.producerCasting.editResend' : 'castingActions.edit' });
+    }
+    if (c.status === 'draft') {
+      if (state === 'draft' || state === 'paymentFailed' || state === 'paid') {
+        items.push({ id: 'publish', label: state === 'paid' ? 'marketplace.postCasting.publishPaid' : this.castingIncluded() ? 'marketplace.postCasting.publishIncluded' : 'marketplace.producerCasting.publish' });
+      } else if (state === 'paymentPending') items.push({ id: 'refresh', label: 'marketplace.common.refresh' });
+    }
+    if (this.displayStatus(c) === 'published') items.push({ id: 'close', label: 'marketplace.producerCasting.close', danger: true });
+    if (this.canDelete(c)) items.push({ id: 'delete', label: 'castingActions.delete', danger: true });
+    if (!items.length) items.push({ id: 'none', label: 'castingActions.unavailable', disabled: true });
+    return items.map(item => ({ ...item, disabled: item.disabled || this.closingId() !== null }));
+  }
+
+  runRowAction(c: CastingCall, action: { id: string; event: Event }) {
+    if (this.closingId() !== null || !this.rowActions(c).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'applications': void this.router.navigate(['/producer/casting', c.id]); break;
+      case 'edit': void this.router.navigate(['/producer/casting', c.id, 'edit']); break;
+      case 'publish': this.publish(c); break;
+      case 'refresh': this.load(); break;
+      case 'close': case 'delete':
+        this.confirmation.set({ call: c, type: action.id });
+        this.actionDialog?.nativeElement.showModal();
+        break;
+    }
+  }
+
+  cancelConfirmation(event?: Event) {
+    if (this.closingId() !== null) { event?.preventDefault(); return; }
+    this.actionDialog?.nativeElement.close();
+    this.confirmation.set(null);
+  }
+
+  confirmRowAction() {
+    const action = this.confirmation();
+    if (!action || this.closingId() !== null) return;
+    if (action.type === 'close') { this.closeCall(action.call); return; }
+    if (!this.canDelete(action.call)) return;
+    this.actionError.set(null);
+    this.actionNotice.set(null);
+    this.closingId.set(action.call.id);
+    this.casting.deleteCall(action.call.id).subscribe({
+      next: () => {
+        this.closingId.set(null);
+        this.cancelConfirmation();
+        this.calls.update(calls => calls.filter(c => c.id !== action.call.id));
+        this.actionNotice.set('castingActions.deleted');
+      },
+      error: (err: unknown) => {
+        this.closingId.set(null);
+        this.cancelConfirmation();
+        this.actionError.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed');
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -151,13 +218,13 @@ export class ProducerCastingComponent implements OnInit {
     this.casting.closeCall(c.id).subscribe({
       next: () => {
         this.closingId.set(null);
-        this.confirmCloseId.set(null);
+        this.cancelConfirmation();
         this.actionNotice.set('marketplace.producerCasting.closedNotice');
         this.load();
       },
       error: (err: unknown) => {
         this.closingId.set(null);
-        this.confirmCloseId.set(null);
+        this.cancelConfirmation();
         this.actionError.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed');
       },
     });

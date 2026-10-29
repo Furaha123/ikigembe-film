@@ -1,6 +1,6 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
-$gold: #C5A253;
+$gold: var(--ik-gold);
 $bg: var(--ik-bg);
 $surface: var(--ik-surface);
 $border: var(--ik-border);
@@ -10,6 +10,8 @@ $sidebar-w: 220px;
 $sidebar-collapsed-w: 64px;
 
 .admin-shell {
+  --ik-focus: var(--ik-gold);
+  --ik-on-gold: #09090b;
   display: flex;
   min-height: 100vh;
   background: $bg;
@@ -41,20 +43,43 @@ $sidebar-collapsed-w: 64px;
   .nav-badge       { display: none; }
   .nav-badge-dot   { display: block; }
   .sidebar-bottom  { padding: 0.35rem 0 0; }
+  .sidebar-brand  { padding-inline: 0; }
+  .brand-logo     { display: none; }
+  .brand-mark     { display: grid; }
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem 1.25rem;
+  height: 60px;
+  box-sizing: content-box;
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 0 1rem;
   border-bottom: 1px solid $border;
 
   .brand-logo {
-    width: 100%;
-    height: 120px;
-    max-height: none;
-    object-fit: contain;
+    display: block;
+    width: 188px;
+    max-width: 100%;
+    height: 60px;
+    // Crop the asset's transparent vertical padding so the full wordmark stays readable.
+    object-fit: cover;
+  }
+
+  .brand-mark {
+    display: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 1px solid rgb(var(--ik-gold-rgb) / 0.3);
+    border-radius: 10px;
+    background: rgb(var(--ik-gold-rgb) / 0.1);
+    color: $gold;
+
+    svg { display: block; width: 28px; height: 32px; overflow: hidden; }
   }
 }
 
@@ -136,7 +161,7 @@ $sidebar-collapsed-w: 64px;
   &.active {
     color: $gold;
     border-left-color: $gold;
-    background: rgba(197, 162, 83, 0.08);
+    background: rgb(var(--ik-gold-rgb) / 0.08);
   }
 }
 
@@ -398,6 +423,7 @@ $sidebar-collapsed-w: 64px;
 }
 
 @media (max-width: 380px) {
+  .sidebar-brand { height: 52px; overflow: hidden; }
   .admin-topbar { padding: 0 0.5rem; height: 52px; }
   .admin-content { padding: 0.75rem; }
 }

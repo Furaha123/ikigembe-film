@@ -1,8 +1,8 @@
 @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }
 
-$gold:    #C5A253;
-$border:  #2a2a2a;
-$surface: #141414;
+$gold:    #c3a250;
+$border:  #27272a;
+$surface: #18181b;
 $muted:   #888;
 
 .admin-page { max-width: 1100px; width: 100%; min-width: 0; }
@@ -10,10 +10,12 @@ table { min-width: 840px; }
 .producer-cell { display: flex; align-items: center; gap: .65rem; }
 small { display: block; color: $muted; margin-top: .3rem; font-size: .75rem; }
 .date-cell { white-space: nowrap; }
-.row-actions { display: flex; justify-content: flex-end; gap: .4rem; flex-wrap: wrap; }
-.actions-heading { text-align: right; }
-.action-button { padding: .45rem .65rem; border: 1px solid #555; border-radius: 6px; background: #202020; color: #eee; cursor: pointer; white-space: nowrap; font: inherit; font-size: .8rem; }
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex-wrap: nowrap; }
+table .actions-heading { text-align: right; }
+.action-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 36px; padding: .5rem .75rem; border: 1px solid #555; border-radius: 6px; background: #202020; color: #eee; cursor: pointer; white-space: nowrap; font: inherit; font-size: .8rem; line-height: 1.25rem; }
 .action-button:hover { background: #303030; }
+.action-button.primary { background: $gold; border-color: $gold; color: #09090b; font-weight: 500; }
+.action-button.primary:hover { background: #ab893c; border-color: #ab893c; }
 .action-button.danger { color: #fca5a5; border-color: #934242; background: #381e1e; }
 .action-button:disabled { opacity: .5; cursor: wait; }
 button:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outline: 2px solid $gold; outline-offset: 3px; }
@@ -77,8 +79,8 @@ button:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outlin
   border-radius: 999px;
   padding: .1rem .45rem;
 
-  &.active   { background: rgba(74,222,128,.12);  color: #4ade80; }
-  &.expiring { background: rgba(245,158,11,.12);  color: #f59e0b; }
+  &.active   { background: $gold; color: #09090b; }
+  &.expiring { background: rgb(var(--ik-gold-rgb) / .12);  color: var(--ik-gold); }
   &.expired  { background: rgba(248,113,113,.12); color: #f87171; }
   &.none-count { background: rgba(100,116,139,.12); color: #888; }
 }
@@ -94,11 +96,13 @@ button:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outlin
   animation: pulse 1.5s ease-in-out infinite;
 }
 
-.table-wrap {
-  overflow-x: auto;
-  border-radius: 10px;
+.table-shell {
+  background: $surface;
+  overflow: hidden;
+  border-radius: 12px;
   border: 1px solid $border;
 }
+.table-wrap { overflow-x: auto; }
 
 table {
   width: 100%;
@@ -125,7 +129,9 @@ table {
     vertical-align: middle;
   }
 
-  tbody tr:last-child td { border-bottom: none; }
+  .contract-id { padding: .8rem 1rem; vertical-align: middle; color: #e4e4e7; font-size: .875rem; text-transform: none; letter-spacing: normal; }
+
+  tbody tr:last-child > :is(td, th) { border-bottom: none; }
   tbody tr:hover td { background: rgba(255,255,255,.02); }
 }
 
@@ -139,7 +145,7 @@ table {
 .producer-avatar {
   width: 32px; height: 32px;
   border-radius: 50%;
-  background: rgba(197,162,83,.15);
+  background: rgb(var(--ik-gold-rgb) / .15);
   color: $gold;
   font-size: .75rem;
   font-weight: 700;
@@ -153,7 +159,7 @@ table {
 
 .muted-cell { color: $muted; }
 
-.text-warning { color: #f59e0b; font-weight: 600; }
+.text-warning { color: var(--ik-gold); font-weight: 600; }
 
 .signature-cell {
   display: flex;
@@ -184,15 +190,15 @@ table {
 
 .identity-view {
   padding: 4px 10px;
-  background: rgba($gold, 0.12);
-  border: 1px solid rgba($gold, 0.45);
+  background: rgb(var(--ik-gold-rgb) / 0.12);
+  border: 1px solid rgb(var(--ik-gold-rgb) / 0.45);
   border-radius: 6px;
   color: $gold;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 
-  &:hover { background: rgba($gold, 0.2); }
+  &:hover { background: rgb(var(--ik-gold-rgb) / 0.2); }
 }
 
 .signed-name { font-weight: 600; }
@@ -207,8 +213,8 @@ table {
   font-size: .75rem;
   font-weight: 600;
 
-  &.badge-active   { background: rgba(74,222,128,.1);   color: #4ade80; }
-  &.badge-expiring { background: rgba(245,158,11,.1);   color: #f59e0b; }
+  &.badge-active   { background: $gold; color: #09090b; font-weight: 500; }
+  &.badge-expiring { background: rgb(var(--ik-gold-rgb) / .1);   color: var(--ik-gold); }
   &.badge-expired  { background: rgba(248,113,113,.1);  color: #f87171; }
   &.badge-none     { background: rgba(100,116,139,.1);  color: #888; }
 }

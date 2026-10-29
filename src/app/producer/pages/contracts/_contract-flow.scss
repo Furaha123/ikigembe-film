@@ -1,6 +1,7 @@
+@use '../../../shared/styles/brand' as brand;
 // Shared styles for all contract flow steps
-$gold:    #C8A84B;
-$gold-bg: rgba(200, 168, 75, 0.10);
+$gold:    brand.$gold;
+$gold-bg: rgba(195, 162, 80, 0.10);
 $green:   #4ade80;
 $amber:   #f59e0b;
 $red:     #f87171;
@@ -50,7 +51,7 @@ $muted:   #888;
     }
 
     &.done {
-      background: rgba(200, 168, 75, 0.4);
+      background: rgba(195, 162, 80, 0.4);
     }
   }
 }
@@ -60,7 +61,7 @@ $muted:   #888;
   height: 72px;
   border-radius: 50%;
   background: $gold-bg;
-  border: 1px solid rgba(200, 168, 75, 0.25);
+  border: 1px solid rgba(195, 162, 80, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;

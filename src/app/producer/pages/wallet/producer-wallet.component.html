@@ -7,23 +7,26 @@
   <!-- Balance cards -->
   @if (isLoading()) {
     <div class="stats-grid">
-      @for (i of [1,2,3,4]; track i) { <div class="stat-skeleton"></div> }
+      @for (i of [1,2,3]; track i) { <div class="stat-skeleton"></div> }
     </div>
   } @else if (wallet()) {
+    <section class="balance-hero" aria-labelledby="available-balance">
+      <div>
+        <span class="eyebrow">{{ 'payoutUi.producerWallet' | translate }}</span>
+        <h2 id="available-balance">{{ 'payoutUi.available' | translate }}</h2>
+        <p class="balance-amount"><span>RWF</span> {{ wallet()!.wallet_balance | number:'1.0-0' }}</p>
+        <p class="balance-help">{{ 'payoutUi.balanceHelp' | translate }}</p>
+      </div>
+      <div class="balance-actions">
+        <button type="button" class="submit-btn" (click)="openWithdrawal()" [disabled]="!canWithdraw() || withdrawing()">{{ 'payoutUi.withdrawFunds' | translate }} <span aria-hidden="true">↗</span></button>
+        <a routerLink="/producer/withdrawals">{{ 'wallet.withdraw.history' | translate }}</a>
+      </div>
+    </section>
     @if (wallet()!.simulated_gross_revenue) {
       <p class="simulated-note" role="note"><strong>{{ 'payment.simulated' | translate }}</strong>
         {{ 'producer.wallet.simulatedNote' | translate: { amount: formatCurrency(wallet()!.simulated_gross_revenue!) } }}</p>
     }
     <div class="stats-grid">
-      <div class="stat-card balance">
-        <div class="stat-icon">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 18v1c0 1.1-.9 2-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14c1.1 0 2 .9 2 2v1h-9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9zm-9-2h10V8H12v8zm4-2.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
-        </div>
-        <div class="stat-body">
-          <span class="stat-value">{{ formatCurrency(wallet()!.wallet_balance) }}</span>
-          <span class="stat-label">{{ 'wallet.notPaidYet' | translate }}</span>
-        </div>
-      </div>
       <div class="stat-card earnings">
         <div class="stat-icon">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/></svg>
@@ -47,8 +50,8 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
         </div>
         <div class="stat-body">
-          <span class="stat-value">{{ payouts() ? (payouts()!.schedule.next_date | date:'mediumDate') : '—' }}</span>
-          <span class="stat-label">{{ 'wallet.nextPayout' | translate }}</span>
+          <span class="stat-value">{{ formatCurrency(wallet()!.pending_withdrawals) }}</span>
+          <span class="stat-label">{{ 'wallet.withdraw.inFlight' | translate }}</span>
         </div>
       </div>
     </div>
@@ -65,17 +68,15 @@
   }
 
   @if (payouts(); as p) {
-    <!-- How monthly payouts work -->
+    <!-- Producer initiated withdrawals -->
     <section class="form-card schedule-card" aria-labelledby="pw-schedule">
-      <h2 class="form-title" id="pw-schedule">{{ 'wallet.payouts.scheduleTitle' | translate }}</h2>
-      <p class="form-sub">{{ 'wallet.payouts.scheduleText' | translate: { day: p.schedule.day, minimum: (p.schedule.minimum | number) } }}</p>
-      @if (p.carried_over > 0) {
-        <p class="carried">{{ 'wallet.payouts.carried' | translate: { amount: (p.carried_over | number) } }}</p>
-      }
+      <h2 class="form-title" id="pw-schedule">{{ 'wallet.withdraw.title' | translate }}</h2>
+      <p class="form-sub">{{ 'wallet.withdraw.description' | translate }}</p>
+      @if (withdrawalMessage()) { <p role="status">{{ withdrawalMessage() | translate }}</p> }
     </section>
 
     <!-- Payout details -->
-    <section class="form-card" aria-labelledby="pw-account">
+    <section class="form-card payout-destination bg-[#18181b] border border-[#27272a] rounded-2xl p-6 max-w-xl mx-auto" aria-labelledby="pw-account">
       <h2 class="form-title" id="pw-account">{{ 'wallet.payouts.accountTitle' | translate }}</h2>
       <p class="form-sub">{{ 'wallet.payouts.accountSubtitle' | translate }}</p>
 
@@ -107,27 +108,23 @@
         </dl>
         <button type="button" class="submit-btn secondary" (click)="edit()">{{ 'wallet.payouts.form.change' | translate }}</button>
       } @else {
-        @if (!account()) {
-          <p class="carried">{{ 'wallet.payouts.noAccount' | translate }}</p>
-        }
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-          <div class="field">
+        <form class="destination-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="field method-field">
             <span class="field-label" id="pw-method-label">{{ 'wallet.payouts.form.method' | translate }}</span>
-            <div class="method-tabs" role="group" aria-labelledby="pw-method-label">
-              <button type="button" class="method-tab" [class.active]="!isBank()" [attr.aria-pressed]="!isBank()" (click)="setMethod('mobile_money')">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+            <div class="method-tabs flex gap-1 rounded-full p-1" role="group" aria-labelledby="pw-method-label">
+              <button type="button" class="method-tab flex-1 rounded-full font-medium" [ngClass]="!isBank() ? 'bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950' : 'text-zinc-400'" [class.active]="!isBank()" [attr.aria-pressed]="!isBank()" (click)="setMethod('mobile_money')">
                 {{ 'wallet.form.mobileMoney' | translate }}
               </button>
-              <button type="button" class="method-tab" [class.active]="isBank()" [attr.aria-pressed]="isBank()" (click)="setMethod('bank')">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zM11.5 1L2 6v2h19V6l-9.5-5z"/></svg>
+              <button type="button" class="method-tab flex-1 rounded-full font-medium" [ngClass]="isBank() ? 'bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950' : 'text-zinc-400'" [class.active]="isBank()" [attr.aria-pressed]="isBank()" (click)="setMethod('bank')">
                 {{ 'wallet.form.bankTransfer' | translate }}
               </button>
             </div>
           </div>
 
+          <div class="destination-grid grid grid-cols-1 min-[481px]:grid-cols-2 gap-x-4 gap-y-3.5">
           <div class="field">
             <label for="pw-country">{{ 'wallet.payouts.form.country' | translate }}</label>
-            <select id="pw-country" formControlName="country">
+            <select id="pw-country" formControlName="country" autocomplete="country">
               @for (c of countries; track c.code) { <option [value]="c.code">{{ c.name }}</option> }
             </select>
           </div>
@@ -148,18 +145,16 @@
               <label for="pw-account-number">{{ 'wallet.payouts.form.accountNumber' | translate }}</label>
               <input id="pw-account-number" type="text" formControlName="account_number" autocomplete="off" spellcheck="false" />
             </div>
-            <div class="field">
-              <label for="pw-swift">{{ 'wallet.payouts.form.swift' | translate }}
-                @if (!needsSwift()) { <span class="optional">({{ 'wallet.payouts.form.optional' | translate }})</span> }
-              </label>
+            @if (needsSwift()) {
+            <div class="field full-width">
+              <label for="pw-swift">{{ 'wallet.payouts.form.swift' | translate }}</label>
               <input id="pw-swift" type="text" formControlName="swift_code" maxlength="11" autocomplete="off" spellcheck="false" />
-              <span class="field-hint">{{ 'wallet.payouts.form.swiftHint' | translate }}</span>
             </div>
+            }
           } @else {
             <div class="field">
               <label for="pw-momo-number">{{ 'wallet.payouts.form.mobileNumber' | translate }}</label>
-              <input id="pw-momo-number" type="tel" formControlName="mobile_number" autocomplete="tel" placeholder="+250 78X XXX XXX" />
-              <span class="field-hint">{{ 'wallet.payouts.form.mobileHint' | translate }}</span>
+              <input id="pw-momo-number" type="tel" inputmode="tel" formControlName="mobile_number" autocomplete="tel" placeholder="+250 788 123 456" />
             </div>
             <div class="field">
               <label for="pw-momo-network">{{ 'wallet.payouts.form.network' | translate }}</label>
@@ -170,12 +165,13 @@
               </datalist>
             </div>
           }
+          </div>
 
           <div class="form-actions">
             @if (account()) {
               <button type="button" class="submit-btn secondary" (click)="cancelEdit()">{{ 'admin.payments.cancel' | translate }}</button>
             }
-            <button type="submit" class="submit-btn" [disabled]="isSaving()" [attr.aria-busy]="isSaving()">
+            <button type="submit" class="submit-btn bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [disabled]="isSaving()" [attr.aria-busy]="isSaving()">
               @if (isSaving()) { <span class="spinner"></span> }
               {{ 'wallet.payouts.form.save' | translate }}
             </button>
@@ -222,3 +218,34 @@
     </section>
   }
 </div>
+
+<dialog #withdrawalDialog class="withdrawal-dialog" aria-labelledby="withdrawal-title" aria-describedby="withdrawal-description"
+  (cancel)="closeWithdrawal($event)">
+  <div class="dialog-heading">
+    <div><span class="eyebrow">{{ 'payoutUi.onDemand' | translate }}</span><h2 id="withdrawal-title">{{ 'payoutUi.withdrawFunds' | translate }}</h2></div>
+    <button type="button" class="dialog-close" (click)="closeWithdrawal()" [disabled]="withdrawing()" [attr.aria-label]="'admin.withdrawalsPage.close' | translate">×</button>
+  </div>
+  <p id="withdrawal-description" class="balance-help">{{ 'payoutUi.confirmHelp' | translate }}</p>
+  <form (ngSubmit)="withdraw()">
+    <div class="destination-confirmation">
+      <span class="eyebrow">{{ 'payoutUi.sendTo' | translate }}</span>
+      @if (account(); as a) {
+        <strong>{{ a.account_holder_name }}</strong>
+        <span>{{ accountSummary(a) }}</span>
+      }
+      <small>{{ 'payoutUi.destinationHelp' | translate }}</small>
+    </div>
+    <label class="withdrawal-field" for="pw-withdraw-amount">
+      <span>{{ 'wallet.withdraw.amount' | translate }}</span>
+      <input id="pw-withdraw-amount" type="number" inputmode="numeric" min="1" step="1" required autofocus
+        [max]="wallet()?.wallet_balance ?? 0" [formControl]="amount" [readOnly]="withdrawing()" aria-describedby="withdrawal-limit" />
+    </label>
+    <p id="withdrawal-limit" class="balance-help">{{ 'payoutUi.available' | translate }}: RWF {{ wallet()?.wallet_balance ?? 0 | number:'1.0-0' }}</p>
+    @if (withdrawalError()) { <p class="alert error" role="alert">{{ withdrawalError() | translate }}</p> }
+    <div class="dialog-actions">
+      <button type="button" class="submit-btn secondary" (click)="closeWithdrawal()" [disabled]="withdrawing()">{{ 'admin.payments.cancel' | translate }}</button>
+      <button type="submit" class="submit-btn" [disabled]="!canWithdraw() || withdrawing() || amount.invalid || amount.value > (wallet()?.wallet_balance ?? 0)"
+        [attr.aria-busy]="withdrawing()">{{ (withdrawing() ? 'wallet.withdraw.sending' : 'payoutUi.confirmWithdrawal') | translate }}</button>
+    </div>
+  </form>
+</dialog>

@@ -1,7 +1,8 @@
+@use '../../../shared/styles/brand' as brand;
 @keyframes spin { to { transform: rotate(360deg); } }
 
-$gold:    #C8A84B;
-$gold-bg: rgba(200, 168, 75, 0.12);
+$gold:    brand.$gold;
+$gold-bg: rgba(195, 162, 80, 0.12);
 $border:  #252525;
 $card:    #161616;
 $surface: #141414;

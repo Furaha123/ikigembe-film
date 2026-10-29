@@ -54,8 +54,8 @@ footer {
     }
 
     &:hover {
-      background: #ffc107;
-      border-color: #ffc107;
+      background: var(--ik-gold);
+      border-color: var(--ik-gold);
 
       svg {
         color: #000;
@@ -97,7 +97,7 @@ footer {
       text-decoration: none;
 
       &:hover {
-        color: #ffc107;
+        color: var(--ik-gold);
       }
     }
   }

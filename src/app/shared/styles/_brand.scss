@@ -1,0 +1,17 @@
+// Compile-time brand colors for Sass color functions. Keep aligned with src/styles.css.
+$gold: #c3a250;
+$gold-hover: #ab893c;
+
+// Color treatment only: components retain their own sizing and layout.
+@mixin primary-action {
+  background: var(--ik-gold);
+  border-color: var(--ik-gold);
+  color: var(--ik-on-gold);
+  font-weight: 500;
+  &:hover:not(:disabled), &:active:not(:disabled) {
+    background: var(--ik-gold-hover);
+    border-color: var(--ik-gold-hover);
+    color: var(--ik-on-gold);
+  }
+  &:focus-visible { outline: 2px solid var(--ik-focus); outline-offset: 3px; }
+}

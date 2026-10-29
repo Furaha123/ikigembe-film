@@ -43,7 +43,7 @@ describe('AdminMonthlyReportsComponent', () => {
 
   it('shows the empty state when no report exists', () => {
     api.reports.and.returnValue(of({ results: [] }));
-    expect(create().querySelector('.empty-state')).toBeTruthy();
+    expect(create().querySelector('.report-empty')).toBeTruthy();
   });
 
   it('loads the newest report and renders its figures', () => {

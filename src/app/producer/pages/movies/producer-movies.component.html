@@ -1,4 +1,5 @@
 <div class="movies-page">
+  @if (copiedMovieId() !== null) { <p class="share-notice" role="status">{{ 'producerUi.movies.copied' | translate }}</p> }
   @if (requestNotice()) { <p class="edit-note" role="status" aria-live="polite">{{ requestNotice() }}</p> }
 
   <!-- ── Header ── -->
@@ -74,7 +75,7 @@
 
   <!-- ── Table ── -->
   } @else {
-    <div class="content-table-wrap">
+    <div class="content-table-wrap bg-[#18181b] border border-[#27272a] rounded-xl p-4">
       <table class="content-table">
         <thead>
           <tr>
@@ -139,6 +140,9 @@
 
               <!-- Status column -->
               <td class="td-status">
+                @if (movie.pending_change_requests?.length) {
+                  <span class="status-chip">{{ 'producerUi.movies.requestPending' | translate }}</span>
+                }
                 @if (movie.lifecycle_status) {
                   <app-film-status-badge [status]="movie.lifecycle_status" [releaseAt]="movie.release_at" />
                 } @else {
@@ -147,10 +151,6 @@
                   </span>
                 }
                 @if (movie.approval_status === 'rejected' && movie.rejection_reason) {
-                  <button class="view-reason-btn"
-                          (click)="toggleReason(movie.id, $event)">
-                    {{ expandedReasons().has(movie.id) ? ('movies.hideReason' | translate) : ('movies.viewReason' | translate) }}
-                  </button>
                   @if (expandedReasons().has(movie.id)) {
                     <p class="rejection-inline-note">{{ movie.rejection_reason }}</p>
                   }
@@ -160,7 +160,6 @@
                     <p class="changes-banner-note">
                       {{ movie.changes_requested_note || ('producerUi.movies.changesDefaultNote' | translate) }}
                     </p>
-                    <button class="changes-banner-btn" (click)="openResubmit(movie, $event)">{{ 'producerUi.movies.fixResubmit' | translate }}</button>
                   </div>
                 }
               </td>
@@ -182,44 +181,9 @@
 
               <!-- Actions column -->
               <td class="td-actions" (click)="$event.stopPropagation()">
-                <div class="action-btns">
-                  @if (isEditable(movie)) {
-                    <button class="btn-action btn-action--edit" (click)="openEdit(movie, $event)">
-                      {{ (movie.edit_mode === 'request' ? 'producerUi.movies.requestChanges' : 'movies.actions.edit') | translate }}
-                    </button>
-                  }
-                  @if (canRequestUnpublish(movie)) {
-                    <button class="btn-action btn-action--view" (click)="unpublishReason.set(''); unpublishError.set(null); unpublishMovie.set(movie)">
-                      {{ 'producerUi.movies.requestUnpublish' | translate }}
-                    </button>
-                  }
-                  @if (movie.pending_change_requests?.length) {
-                    <span class="status-chip">{{ 'producerUi.movies.requestPending' | translate }}</span>
-                  }
-                  @if (movie.approval_status === 'approved_pending_contract') {
-                    <button class="btn-action btn-action--contract" (click)="goToContract()">{{ 'movies.actions.signContract' | translate }}</button>
-                  }
-                  <button class="btn-action btn-action--view" (click)="viewDetail(movie.id)">{{ 'movies.actions.view' | translate }}</button>
-                  @if (isLive(movie)) {
-                    <button class="btn-action btn-action--share"
-                            [class.btn-action--copied]="copiedMovieId() === movie.id"
-                            (click)="shareMovie(movie, $event)"
-                            [title]="'producerUi.movies.shareTitle' | translate">
-                      @if (copiedMovieId() === movie.id) {
-                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5">
-                          <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                        {{ 'producerUi.movies.copied' | translate }}
-                      } @else {
-                        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-                          <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/>
-                        </svg>
-                        {{ 'producerUi.movies.share' | translate }}
-                      }
-                    </button>
-                    <button class="btn-action btn-action--analytics" (click)="viewDetail(movie.id)">{{ 'movies.actions.analytics' | translate }}</button>
-                  }
-                </div>
+                <app-action-menu [menuId]="'producer-film-actions-' + movie.id"
+                  [label]="'filmActions.menuLabel' | translate: { title: movie.title }"
+                  [items]="filmActions(movie)" (selected)="runFilmAction(movie, $event)" />
               </td>
 
             </tr>

@@ -1,3 +1,4 @@
+@use '../../shared/styles/brand' as brand;
 :host {
   display: block;
   background: #1a1a2e;
@@ -172,20 +173,20 @@
 
   .btn-trailer {
     background: transparent;
-    border: 1.5px solid #c9a84c;
-    color: #c9a84c;
+    border: 1.5px solid brand.$gold;
+    color: brand.$gold;
 
     &:hover {
-      background: rgba(201,168,76,0.12);
+      background: rgba(195, 162, 80,0.12);
     }
   }
 
   .btn-watch {
-    background: #c9a84c;
+    background: brand.$gold;
     color: #000;
 
     &:hover {
-      background: #a8893a;
+      background: brand.$gold-hover;
       transform: translateY(-1px);
     }
 
@@ -199,8 +200,8 @@
     // Coming soon: a status, not an action.
     &--soon {
       background: transparent;
-      border: 1.5px dashed rgba(201,168,76,0.6);
-      color: #c9a84c;
+      border: 1.5px dashed rgba(195, 162, 80,0.6);
+      color: brand.$gold;
       cursor: default;
 
       &:hover { background: transparent; transform: none; }
@@ -235,7 +236,7 @@
       }
 
       .producer-value {
-        color: #c9a84c;
+        color: brand.$gold;
         font-weight: 600;
       }
 
@@ -245,7 +246,7 @@
         transition: border-color 0.18s;
 
         &:hover {
-          border-bottom-color: rgba(201, 168, 76, 0.6);
+          border-bottom-color: rgba(195, 162, 80, 0.6);
         }
       }
     }
@@ -273,8 +274,8 @@
     .cast-chip {
       padding: 0.35rem 0.85rem;
       border-radius: 999px;
-      background: rgba(201, 168, 76, 0.1);
-      border: 1px solid rgba(201, 168, 76, 0.3);
+      background: rgba(195, 162, 80, 0.1);
+      border: 1px solid rgba(195, 162, 80, 0.3);
       color: #ccc;
       font-size: 0.82rem;
       white-space: nowrap;
@@ -375,7 +376,7 @@
   margin: 0;
 
   &__gold {
-    color: #c9a84c;
+    color: brand.$gold;
   }
 }
 
@@ -385,7 +386,7 @@
   gap: 0.25rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #c9a84c;
+  color: brand.$gold;
   text-decoration: none;
   opacity: 0.75;
   transition: opacity 0.18s;
@@ -400,11 +401,11 @@
   overflow-x: auto;
   padding-bottom: 0.75rem;
   scrollbar-width: thin;
-  scrollbar-color: rgba(201, 168, 76, 0.25) transparent;
+  scrollbar-color: rgba(195, 162, 80, 0.25) transparent;
 
   &::-webkit-scrollbar       { height: 4px; }
   &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(201, 168, 76, 0.25); border-radius: 2px; }
+  &::-webkit-scrollbar-thumb { background: rgba(195, 162, 80, 0.25); border-radius: 2px; }
 }
 
 .mf-card {
@@ -455,7 +456,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(201, 168, 76, 0.85);
+  background: rgba(195, 162, 80, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -562,9 +563,9 @@
 
 // ── States added in the UX audit ─────────────────────────
 .details-col .meta-badges .upcoming {
-  background: rgba(197, 162, 83, 0.15);
+  background: rgba(195, 162, 80, 0.15);
   color: var(--ik-gold);
-  border: 1px solid rgba(197, 162, 83, 0.5);
+  border: 1px solid rgba(195, 162, 80, 0.5);
 }
 
 .details-col .stream-pending {

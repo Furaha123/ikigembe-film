@@ -251,6 +251,9 @@ export interface CastingApplication {
   casting_call_title: string;
   actor_id: number;
   stage_name: string | null;
+  /** Actor profile contact details, when shared with the casting owner. */
+  contact_email?: string | null;
+  contact_phone?: string | null;
   note: string;
   videos: DirectoryVideo[];
   status: ApplicationStatus;
@@ -268,6 +271,8 @@ export interface ApplyPayload {
 
 export interface DirectoryActor {
   id: number;
+  /** Signed thumbnail from an approved talent video, when available. */
+  thumbnail_url?: string | null;
   stage_name: string;
   bio: string;
   gender: ActorGender | '';

@@ -317,7 +317,7 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
 
     const data  = this.rangeData();
     const m     = this.metric();
-    const color = m === 'revenue' ? '#C8A84B' : m === 'watchTime' ? '#2dd4bf' : '#4f9ef7';
+    const color = m === 'revenue' ? '#c3a250' : m === 'watchTime' ? '#2dd4bf' : '#4f9ef7';
     const values = data.map(d =>
       m === 'views' ? d.views : m === 'watchTime' ? d.watchTime : d.revenue,
     );
@@ -402,8 +402,8 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
     }
     if (metrics.revenue) {
       datasets.push(isBar
-        ? { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), backgroundColor: 'rgba(200,168,75,0.65)', borderRadius: 4 }
-        : { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), borderColor: '#C8A84B', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: false }
+        ? { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), backgroundColor: 'rgba(195, 162, 80,0.65)', borderRadius: 4 }
+        : { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), borderColor: '#c3a250', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: false }
       );
     }
 

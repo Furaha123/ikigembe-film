@@ -1,8 +1,9 @@
+@use '../../../shared/styles/brand' as brand;
 // ── Casting calls list — card overrides ─────────────────────────────────
 // Resets the shared mk-casting-card horizontal layout and replaces it with
 // a clean vertical card that matches the actor-directory card aesthetic.
 
-$gold:   #c5a253;
+$gold:   brand.$gold;
 $border: #3a3a3a;
 $muted:  #a0a0a0;
 $surface: #1a1a1a;
