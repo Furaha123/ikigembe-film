@@ -35,15 +35,18 @@ export const producerRoutes: Routes = [
       },
       {
         path: 'wallet',
-        loadComponent: () => import('./pages/wallet/producer-wallet.component').then(m => m.ProducerWalletComponent),
+        redirectTo: 'settings?tab=billing',
+        pathMatch: 'full',
       },
       {
         path: 'statements',
-        loadComponent: () => import('./pages/statements/producer-statements.component').then(m => m.ProducerStatementsComponent),
+        redirectTo: 'settings?tab=billing',
+        pathMatch: 'full',
       },
       {
         path: 'withdrawals',
-        loadComponent: () => import('./pages/withdrawals/producer-withdrawals.component').then(m => m.ProducerWithdrawalsComponent),
+        redirectTo: 'settings?tab=billing',
+        pathMatch: 'full',
       },
       {
         path: 'contracts',

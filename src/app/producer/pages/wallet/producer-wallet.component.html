@@ -1,16 +1,19 @@
-<div class="wallet-page">
+<div class="wallet-page" [class.wallet-page--billing]="mode === 'billing'" [class.wallet-page--dashboard]="mode === 'dashboard'">
+  @if (mode === 'full') {
   <div class="page-header">
     <h1>{{ 'wallet.title' | translate }}</h1>
     <p>{{ 'wallet.subtitle' | translate }}</p>
   </div>
 
+  }
+  @if (mode !== 'billing') {
   <!-- Balance cards -->
   @if (isLoading()) {
     <div class="stats-grid">
       @for (i of [1,2,3]; track i) { <div class="stat-skeleton"></div> }
     </div>
   } @else if (wallet()) {
-    <section class="balance-hero" aria-labelledby="available-balance">
+    <section class="balance-hero bg-[#18181b] border border-[#27272a] rounded-2xl p-6" aria-labelledby="available-balance">
       <div>
         <span class="eyebrow">{{ 'payoutUi.producerWallet' | translate }}</span>
         <h2 id="available-balance">{{ 'payoutUi.available' | translate }}</h2>
@@ -18,14 +21,15 @@
         <p class="balance-help">{{ 'payoutUi.balanceHelp' | translate }}</p>
       </div>
       <div class="balance-actions">
-        <button type="button" class="submit-btn" (click)="openWithdrawal()" [disabled]="!canWithdraw() || withdrawing()">{{ 'payoutUi.withdrawFunds' | translate }} <span aria-hidden="true">↗</span></button>
-        <a routerLink="/producer/withdrawals">{{ 'wallet.withdraw.history' | translate }}</a>
+        <button type="button" class="submit-btn bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" (click)="openWithdrawal()" [disabled]="!canWithdraw() || withdrawing()">{{ 'payoutUi.withdrawFunds' | translate }} <span aria-hidden="true">&#8599;</span></button>
+        <a routerLink="/producer/settings" [queryParams]="{tab: 'billing'}">{{ 'wallet.withdraw.history' | translate }}</a>
       </div>
     </section>
     @if (wallet()!.simulated_gross_revenue) {
       <p class="simulated-note" role="note"><strong>{{ 'payment.simulated' | translate }}</strong>
         {{ 'producer.wallet.simulatedNote' | translate: { amount: formatCurrency(wallet()!.simulated_gross_revenue!) } }}</p>
     }
+    @if (mode === 'full') {
     <div class="stats-grid">
       <div class="stat-card earnings">
         <div class="stat-icon">
@@ -63,18 +67,20 @@
     }
   }
 
+    }
+  }
+  @if (mode === 'dashboard') {
+    @if (withdrawalMessage()) { <p role="status">{{ withdrawalMessage() | translate }}</p> }
+    @if (!isLoading() && (!account() || account()?.method !== 'mobile_money' || account()?.country !== 'RW')) {
+      <a class="dashboard-setup-help" routerLink="/producer/settings" [queryParams]="{tab: 'billing'}">{{ 'finance.dashboardSetup' | translate }} <span aria-hidden="true">&#8594;</span></a>
+    }
+  }
   @if (loadError()) {
     <div class="alert error" role="alert">{{ loadError() | translate }}</div>
   }
 
+  @if (mode !== 'dashboard') {
   @if (payouts(); as p) {
-    <!-- Producer initiated withdrawals -->
-    <section class="form-card schedule-card" aria-labelledby="pw-schedule">
-      <h2 class="form-title" id="pw-schedule">{{ 'wallet.withdraw.title' | translate }}</h2>
-      <p class="form-sub">{{ 'wallet.withdraw.description' | translate }}</p>
-      @if (withdrawalMessage()) { <p role="status">{{ withdrawalMessage() | translate }}</p> }
-    </section>
-
     <!-- Payout details -->
     <section class="form-card payout-destination bg-[#18181b] border border-[#27272a] rounded-2xl p-6 max-w-xl mx-auto" aria-labelledby="pw-account">
       <h2 class="form-title" id="pw-account">{{ 'wallet.payouts.accountTitle' | translate }}</h2>
@@ -186,7 +192,7 @@
       @if (p.results.length === 0) {
         <p class="form-sub">{{ 'wallet.payouts.empty' | translate }}</p>
       } @else {
-        <div class="table-wrap">
+        <div class="table-wrap bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
           <table class="payout-table">
             <thead><tr>
               <th scope="col">{{ 'wallet.payouts.table.months' | translate }}</th>
@@ -208,7 +214,7 @@
                     <span class="badge" [ngClass]="row.status">{{ 'wallet.payouts.status.' + row.status | translate }}</span>
                     @if (row.status === 'paid' && row.paid_at) { <span class="muted block">{{ row.paid_at | date:'mediumDate' }}</span> }
                   </td>
-                  <td class="muted">{{ row.reference ?? '—' }}</td>
+                  <td class="muted">{{ row.reference ?? 'â€”' }}</td>
                 </tr>
               }
             </tbody>
@@ -217,13 +223,14 @@
       }
     </section>
   }
+  }
 </div>
 
 <dialog #withdrawalDialog class="withdrawal-dialog" aria-labelledby="withdrawal-title" aria-describedby="withdrawal-description"
   (cancel)="closeWithdrawal($event)">
   <div class="dialog-heading">
     <div><span class="eyebrow">{{ 'payoutUi.onDemand' | translate }}</span><h2 id="withdrawal-title">{{ 'payoutUi.withdrawFunds' | translate }}</h2></div>
-    <button type="button" class="dialog-close" (click)="closeWithdrawal()" [disabled]="withdrawing()" [attr.aria-label]="'admin.withdrawalsPage.close' | translate">×</button>
+    <button type="button" class="dialog-close" (click)="closeWithdrawal()" [disabled]="withdrawing()" [attr.aria-label]="'admin.withdrawalsPage.close' | translate">Ã—</button>
   </div>
   <p id="withdrawal-description" class="balance-help">{{ 'payoutUi.confirmHelp' | translate }}</p>
   <form (ngSubmit)="withdraw()">

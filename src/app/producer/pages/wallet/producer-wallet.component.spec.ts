@@ -137,4 +137,28 @@ describe('ProducerWalletComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('country code');
   });
+  it('opens the instant withdrawal dialog directly from the dashboard widget', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    fixture = TestBed.createComponent(ProducerWalletComponent);
+    fixture.componentRef.setInput('mode', 'dashboard');
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    spyOn(dialog, 'showModal');
+    expect(fixture.nativeElement.querySelector('.payout-destination')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.balance-amount').textContent).toContain('7,000');
+    fixture.nativeElement.querySelector('.balance-actions button').click();
+    expect(dialog.showModal).toHaveBeenCalled();
+    expect(fixture.componentInstance.amount.value).toBe(7000);
+  });
+
+  it('keeps payout setup and history in billing without displaying the active balance card', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    fixture = TestBed.createComponent(ProducerWalletComponent);
+    fixture.componentRef.setInput('mode', 'billing');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.balance-hero')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.payout-destination')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.payout-table').textContent).toContain('BK-77');
+  });
+
 });

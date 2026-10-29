@@ -8,7 +8,7 @@ $border: #2a2a2a;
 $surface: #141414;
 $muted: #888;
 
-.withdrawals-page { max-width: 900px; }
+.withdrawals-page { width: 100%; min-width: 0; }
 
 .page-header {
   margin-bottom: 1.5rem;
@@ -157,3 +157,8 @@ $muted: #888;
 .badge.failed { background: #ef44441a; color: #f87171; }
 .history-toolbar { display: flex; gap: .75rem; align-items: center; justify-content: space-between; margin: 1rem 0; color: #a1a1aa; font-size: .8rem; }
 .history-toolbar button { @include payout.primary; padding: .6rem .9rem; border-radius: .5rem; cursor: pointer; }
+
+:host { display: block; margin-top: 2rem; }
+.table-wrap { border: 1px solid #27272a; border-radius: .75rem; }
+.table-wrap table th { color: #c3a250; }
+.filter-tabs .tab.active { background: #c3a250; color: #09090b; border-color: #c3a250; }

@@ -2,8 +2,15 @@
   <app-header [userImg]="''" />
 }
 
-<div class="profile-page" [attr.role]="embedded ? null : 'main'">
+<div class="profile-page" [class.profile-page--embedded]="embedded" [attr.role]="embedded ? null : 'main'">
 
+  @if (userRole() === 'Producer') {
+    <nav class="settings-tabs" aria-label="Settings">
+      <a routerLink="/producer/settings" [class.active]="!billingTab()" [attr.aria-current]="!billingTab() ? 'page' : null">{{ 'profile.account.title' | translate }}</a>
+      <a routerLink="/producer/settings" [queryParams]="{tab: 'billing'}" [class.active]="billingTab()" [attr.aria-current]="billingTab() ? 'page' : null">{{ 'finance.billing' | translate }}</a>
+    </nav>
+  }
+  @if (userRole() !== 'Producer' || !billingTab()) {
   <!-- ── Account Info ── -->
   <section class="card">
     <div class="card-header-row">
@@ -237,18 +244,26 @@
     </section>
   }
 
-  <!-- Payment History (films and marketplace fees; producers pay for casting calls and actor search) -->
-  @if (userRole() !== 'Admin') {
+  }
+  @if (userRole() === 'Producer' && billingTab()) {
+    <h1>{{ 'finance.billing' | translate }}</h1>
+    <app-producer-wallet mode="billing" />
+    <app-producer-withdrawals />
+    <app-producer-transactions />
+    <app-producer-statements />
+  }
+  <!-- Producer billing shows business expenses; other roles keep their purchase history. -->
+  @if (userRole() !== 'Admin' && (userRole() !== 'Producer' || billingTab())) {
     <section class="card">
       <h2 class="card-title">{{ 'profile.payments.title' | translate }}</h2>
-      <p class="card-desc">{{ 'payments.history.subtitle' | translate }}</p>
+      <p class="card-desc">{{ (userRole() === 'Producer' ? 'finance.businessHistoryHelp' : 'payments.history.subtitle') | translate }}</p>
 
       @if (isLoadingPayments()) {
         <div class="ph-loading">{{ 'profile.payments.loading' | translate }}</div>
-      } @else if (payments().length === 0) {
+      } @else if (visiblePayments().length === 0) {
         <div class="ph-empty">{{ 'profile.payments.empty' | translate }}</div>
       } @else {
-        <div class="ph-table-wrap">
+        <div class="ph-table-wrap bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
           <table class="ph-table">
             <thead>
               <tr>
@@ -260,8 +275,8 @@
               </tr>
             </thead>
             <tbody>
-              @for (p of payments(); track p.deposit_id) {
-                <tr>
+              @for (p of visiblePayments(); track p.deposit_id) {
+                <tr class="border-b border-[#27272a]">
                   <td>
                     {{ p.item ?? p.movie_title ?? ('payments.purpose.' + (p.purpose || 'movie') | translate) }}
                     @if (!p.item && p.movie_title) { <span class="ph-muted"> · {{ 'payments.purpose.' + (p.purpose || 'movie') | translate }}</span> }

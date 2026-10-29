@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, ViewChild, inject, OnInit, signal, computed } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, inject, OnInit, signal, computed, Input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -24,6 +24,7 @@ const COUNTRIES = [
   styleUrl: './producer-wallet.component.scss'
 })
 export class ProducerWalletComponent implements OnInit, AfterViewInit {
+  @Input() mode: 'full' | 'dashboard' | 'billing' = 'full';
   @ViewChild('withdrawalDialog') private withdrawalDialog?: ElementRef<HTMLDialogElement>;
   private readonly route = inject(ActivatedRoute);
   private openFromDashboard = false;

@@ -1,19 +1,23 @@
-import { Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Component, inject, OnInit, PLATFORM_ID, signal, computed } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, UserProfile, NotificationPreferences } from '../../core/services/auth.service';
 import { PaymentService, PaymentHistoryItem, PaymentReceipt } from '../../core/services/payment.service';
 import { apiErrorMessage } from '../../shared/utils/api-error';
 import { purchaseViewLabel } from '../../shared/utils/purchase-view-status';
+import { ProducerWalletComponent } from '../../producer/pages/wallet/producer-wallet.component';
+import { ProducerWithdrawalsComponent } from '../../producer/pages/withdrawals/producer-withdrawals.component';
+import { ProducerStatementsComponent } from '../../producer/pages/statements/producer-statements.component';
+import { ProducerTransactionsComponent } from '../../producer/pages/billing/producer-transactions.component';
 import { HeaderComponent } from '../../core/components/header/header.component';
 
 
 import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.directive';
 @Component({
   selector: 'app-profile',
-  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, HeaderComponent, TranslatePipe],
+  imports: [RouterLink, ProducerWalletComponent, ProducerWithdrawalsComponent, ProducerStatementsComponent, ProducerTransactionsComponent, ModalBackdropDirective, CommonModule, ReactiveFormsModule, HeaderComponent, TranslatePipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })
@@ -29,12 +33,23 @@ export class ProfileComponent implements OnInit {
   /** True under /producer/settings and /admin/settings, where the dashboard layout provides navigation. */
   readonly embedded = !!inject(ActivatedRoute).snapshot.data['embedded'];
 
+  readonly route = inject(ActivatedRoute);
+  readonly billingTab = signal(this.route.snapshot.queryParamMap.get('tab') === 'billing');
+
   profile = signal<UserProfile | null>(null);
   notifications = signal<NotificationPreferences | null>(null);
   isLoadingProfile = signal(true);
   isLoadingNotifs  = signal(true);
 
   payments        = signal<PaymentHistoryItem[]>([]);
+  // Classify by API purpose, never by a display label or payment status.
+  // actor_search preserves business expenses from before producer plans.
+  readonly visiblePayments = computed(() => this.userRole() === 'Producer'
+    ? this.payments().filter(payment =>
+        payment.purpose === 'producer_plan' ||
+        payment.purpose === 'casting_announcement' ||
+        payment.purpose === 'actor_search')
+    : this.payments());
   isLoadingPayments = signal(true);
 
   isEditingProfile = signal(false);
@@ -73,6 +88,7 @@ export class ProfileComponent implements OnInit {
   });
 
   ngOnInit() {
+    this.route.queryParamMap.subscribe(params => this.billingTab.set(params.get('tab') === 'billing'));
     this.authService.getMe().subscribe({
       next: (data) => { this.profile.set(data); this.isLoadingProfile.set(false); },
       error: () => this.isLoadingProfile.set(false),

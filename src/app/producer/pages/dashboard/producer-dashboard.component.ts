@@ -7,6 +7,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 import { Subscription } from 'rxjs';
+import { ProducerWalletComponent } from '../wallet/producer-wallet.component';
 import {
   ProducerService, ProducerWallet, DashboardMovie, DashboardTransaction,
   AnalyticsResponse, ProducerMovie, ProducerPayouts,
@@ -38,7 +39,7 @@ const MONTHLY_LABELS = ['Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 2
   selector: 'app-producer-dashboard',
   standalone: true,
   imports: [TranslatePipe, 
-    CommonModule, RouterLink, ActionMenuComponent,
+    CommonModule, RouterLink, ActionMenuComponent, ProducerWalletComponent,
     MovieApprovalContractNotificationComponent,
     ContractStatusWidgetComponent,
   ],
@@ -120,24 +121,9 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
 
   // ── Lifecycle ─────────────────────────────────────────
   ngOnInit(): void {
-    this.producerService.getWallet().subscribe({
-      next: (w) => this.wallet.set(w),
-      error: (e) => console.error('[Dashboard] wallet error:', e),
-    });
-
-    this.producerService.getPayouts().subscribe({
-      next: (p) => this.payouts.set(p),
-      error: (e) => console.error('[Dashboard] payouts error:', e),
-    });
-
     this.producerService.getDashboardMovies().subscribe({
       next: (movies) => this.dashboardMovies.set(movies),
       error: (e) => console.error('[Dashboard] movies error:', e),
-    });
-
-    this.producerService.getTransactions(1).subscribe({
-      next: (resp) => this.allTransactions.set(resp.results),
-      error: (e) => console.error('[Dashboard] transactions error:', e),
     });
 
     this.producerService.getMovies().subscribe({

@@ -1,7 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { ProducerService, ProducerWithdrawal } from '../../services/producer.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 
@@ -10,7 +9,7 @@ type FilterTab = 'All' | 'Pending' | 'Approved' | 'Processing' | 'Completed' | '
 /** Producer withdrawal history, including provider processing and failure states. */
 @Component({
   selector: 'app-producer-withdrawals',
-  imports: [TranslatePipe, CommonModule, RouterLink],
+  imports: [TranslatePipe, CommonModule],
   templateUrl: './producer-withdrawals.component.html',
   styleUrl: './producer-withdrawals.component.scss'
 })

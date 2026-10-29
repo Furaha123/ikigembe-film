@@ -54,8 +54,6 @@ export class ProducerLayoutComponent implements OnInit {
     { labelKey: 'nav.dashboard',   path: '/producer/dashboard',   icon: 'dashboard', exact: false },
     ...(this.isReady() ? [{ labelKey: 'nav.upload', path: '/producer/upload', icon: 'upload', exact: false }] : []),
     { labelKey: 'nav.movies',      path: '/producer/movies',      icon: 'movies', exact: false },
-    { labelKey: 'nav.payouts',      path: '/producer/wallet',      icon: 'wallet', exact: false },
-    { labelKey: 'nav.statements',  path: '/producer/statements',  icon: 'withdrawals', exact: false },
     { labelKey: 'nav.contracts',   path: '/producer/contracts',   icon: 'contracts', exact: false },
     ...this.marketplace.tabs().map(t => ({ labelKey: t.labelKey, path: t.route!, icon: t.icon as string, exact: !!t.exact })),
     { labelKey: 'nav.settings',    path: '/producer/settings',    icon: 'settings', exact: false },

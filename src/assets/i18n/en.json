@@ -3994,5 +3994,11 @@
     "scheduled": "Scheduled",
     "published": "Published",
     "kigaliTime": "{{date}} (Kigali time)"
+  },
+  "finance": {
+    "billing": "Billing & Payouts",
+    "setupHelp": "Instant withdrawals require a saved Rwanda Mobile Money account. Manage payout details in Billing & Payouts.",
+    "businessHistoryHelp": "Producer plan subscriptions, casting listing fees, and actor search expenses, including unsuccessful payment attempts.",
+    "dashboardSetup": "Set up Mobile Money for instant withdrawals"
   }
 }

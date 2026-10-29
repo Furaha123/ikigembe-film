@@ -1,17 +1,34 @@
 <div class="producer-dash">
 
-  <section class="dashboard-balance" aria-labelledby="dashboard-balance-title">
-    <div>
-      <span class="balance-eyebrow">{{ 'payoutUi.producerWallet' | translate }}</span>
-      <h2 id="dashboard-balance-title">{{ 'payoutUi.available' | translate }}</h2>
-      @if (wallet(); as w) {
-        <p class="dashboard-balance-amount"><span>RWF</span> {{ w.wallet_balance | number:'1.0-0' }}</p>
-        @if (w.simulated_gross_revenue) { <span class="balance-eyebrow">{{ 'payment.simulated' | translate }}</span> }
-      } @else { <p class="dashboard-balance-amount">—</p> }
-      <p>{{ 'payoutUi.balanceHelp' | translate }}</p>
+  <!-- ── Header ── -->
+  <div class="dash-header">
+    <div class="header-text">
+      <h1>{{ 'dashboard.title' | translate }}</h1>
+      <p>{{ 'dashboard.subtitle' | translate }}</p>
+      @if (contractStatus()) {
+        <app-contract-status-widget [status]="contractStatus()!" class="contract-status" />
+      }
     </div>
-    <a class="withdraw-funds" routerLink="/producer/wallet" [queryParams]="{ withdraw: '1' }">{{ 'payoutUi.withdrawFunds' | translate }} <span aria-hidden="true">↗</span></a>
-  </section>
+    <div class="date-controls">
+      <span class="date-label">{{ 'dashboard.dateRange' | translate }}</span>
+      <div class="quick-ranges">
+        @for (r of ranges; track r) {
+          <button class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
+        }
+      </div>
+      <details class="custom-date-picker">
+        <summary>{{ 'dashboard.dateRange' | translate }}</summary>
+        <div class="custom-range">
+        <input type="date" #startDate [attr.aria-label]="'dashboard.range.from' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
+        <span class="to-sep">{{ 'dashboard.dateRangeSep' | translate }}</span>
+        <input type="date" #endDate [attr.aria-label]="'dashboard.range.to' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="dashboard-actions">
+  <app-producer-wallet mode="dashboard" />
 
   <!-- ── Upload CTA banner ── -->
   <a routerLink="/producer/upload" class="upload-cta-banner">
@@ -28,6 +45,7 @@
       <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
     </div>
   </a>
+  </div>
 
   <!-- ── Contract: movie approved, needs contract ── -->
   @if (showContractRequired()) {
@@ -64,30 +82,6 @@
       <a routerLink="/producer/contracts/start" class="cw-btn cw-btn--red">{{ 'dashboard.contractWarning.renewNowBtn' | translate }}</a>
     </div>
   }
-
-  <!-- ── Header ── -->
-  <div class="dash-header">
-    <div class="header-text">
-      <h1>{{ 'dashboard.title' | translate }}</h1>
-      <p>{{ 'dashboard.subtitle' | translate }}</p>
-      @if (contractStatus()) {
-        <app-contract-status-widget [status]="contractStatus()!" style="margin-top:10px;display:inline-flex;" />
-      }
-    </div>
-    <div class="date-controls">
-      <span class="date-label">{{ 'dashboard.dateRange' | translate }}</span>
-      <div class="quick-ranges">
-        @for (r of ranges; track r) {
-          <button class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
-        }
-      </div>
-      <div class="custom-range">
-        <input type="date" #startDate [attr.aria-label]="'dashboard.range.from' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
-        <span class="to-sep">{{ 'dashboard.dateRangeSep' | translate }}</span>
-        <input type="date" #endDate [attr.aria-label]="'dashboard.range.to' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
-      </div>
-    </div>
-  </div>
 
   <!-- ── KPI Cards ── -->
   <div class="kpi-row">
@@ -148,6 +142,7 @@
 
   </div>
 
+  <div class="analytics-grid">
   <!-- ── Trend line chart ── -->
   <div class="chart-card">
     <div class="chart-header">
@@ -163,7 +158,7 @@
     </div>
   </div>
 
-  <!-- ── Two-column: Earnings + Withdraw ── -->
+  <!-- Earnings overview beside the trend chart on wider screens -->
   <div class="dash-two-col">
 
     <!-- Earnings overview -->
@@ -181,48 +176,7 @@
       </div>
     </div>
 
-    <!-- Monthly payout panel -->
-    <div class="withdraw-panel">
-      <h2 class="wp-title">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
-        {{ 'dashboard.payout.title' | translate }}
-      </h2>
-
-      <div class="balance-card">
-        <div class="balance-label">{{ 'wallet.notPaidYet' | translate }}</div>
-        <div class="balance-value">{{ fmt(wallet()?.wallet_balance ?? 0) }}</div>
-        @if (payouts(); as p) {
-          <div class="balance-sub">{{ 'dashboard.payout.next' | translate: { date: (p.schedule.next_date | date:'mediumDate') } }}</div>
-        }
-      </div>
-
-      @if (payouts(); as p) {
-        <p class="wp-hint">{{ 'wallet.payouts.scheduleText' | translate: { day: p.schedule.day, minimum: (p.schedule.minimum | number) } }}</p>
-        @if (!p.account) {
-          <a class="wp-submit" routerLink="/producer/wallet">{{ 'dashboard.payout.addAccount' | translate }}</a>
-        } @else {
-          <a class="see-more-btn" routerLink="/producer/wallet">{{ 'dashboard.payout.manage' | translate }} →</a>
-        }
-
-        @if (p.results.length) {
-          <div class="recent-wd">
-            <div class="rwd-title">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
-              {{ 'dashboard.payout.recent' | translate }}
-            </div>
-            @for (row of p.results.slice(0, 3); track row.id) {
-              <div class="rwd-item">
-                <span class="rwd-date">{{ row.period }}</span>
-                <div class="rwd-right">
-                  <span class="rwd-amount">{{ fmt(row.amount) }}</span>
-                  <span class="rwd-status">{{ 'wallet.payouts.status.' + row.status | translate }}</span>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      }
-    </div>
+  </div>
 
   </div>
 
@@ -234,7 +188,7 @@
     </div>
 
     @for (m of dashboardMovies(); track m.id) {
-      <div class="movie-item bg-[#18181b] border border-[#27272a] rounded-xl p-4" [class.expanded]="expandedMovie() === m.title">
+      <div class="movie-item bg-[#18181b] border border-[#27272a] rounded-xl" [class.expanded]="expandedMovie() === m.title">
         <div class="movie-thumb">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </div>
@@ -282,46 +236,6 @@
         </div>
       }
     }
-  </div>
-
-  <!-- ── Recent Transactions ── -->
-  <div class="txn-section">
-    <div class="txn-header">
-      <h2>{{ 'dashboard.transactions.title' | translate }}</h2>
-      <button class="see-more-btn" (click)="toggleTxns()">
-        {{ showAllTxns() ? ('dashboard.transactions.showLess' | translate) : ('dashboard.transactions.viewAll' | translate) }}
-      </button>
-    </div>
-    <div class="txn-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ 'dashboard.transactions.movie' | translate }}</th>
-            <th>{{ 'dashboard.transactions.buyer' | translate }}</th>
-            <th>{{ 'dashboard.transactions.amount' | translate }}</th>
-            <th>{{ 'dashboard.transactions.share' | translate }}</th>
-            <th>{{ 'dashboard.transactions.status' | translate }}</th>
-            <th>{{ 'dashboard.transactions.date' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of visibleTxns(); track t.id) {
-            <tr>
-              <td class="t-bold">{{ t.movie_title }}</td>
-              <td>{{ t.buyer_name }}</td>
-              <td>{{ fmt(t.gross_amount) }}</td>
-              <td class="t-gold">{{ fmt(t.producer_earnings) }}</td>
-              <td>
-                <span class="t-badge" [class.completed]="t.status === 'Completed'" [class.pending]="t.status === 'Pending'">
-                  {{ t.status }}
-                </span>
-              </td>
-              <td class="t-muted">{{ t.date }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
   </div>
 
 </div>

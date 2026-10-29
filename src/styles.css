@@ -48,6 +48,12 @@ body {
 }
 
 /* Producer pages share the viewport with app banners, whose height can vary. */
+html:has(app-producer-layout),
+body:has(app-producer-layout) {
+  height: 100%;
+  overflow: hidden;
+}
+
 app-root:has(app-producer-layout) {
   display: flex;
   flex-direction: column;

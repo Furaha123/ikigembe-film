@@ -4,11 +4,6 @@
     <p>{{ 'withdrawals.subtitle' | translate }}</p>
   </div>
 
-  <p class="retired-note">
-    {{ 'withdrawals.retired' | translate }}
-    <a routerLink="/producer/wallet">{{ 'withdrawals.retiredLink' | translate }}</a>
-  </p>
-
   <div class="history-toolbar">
     <span>{{ 'payoutUi.pageFilters' | translate }}</span>
     <button type="button" (click)="load()" [disabled]="isLoading()">{{ 'payoutUi.refresh' | translate }}</button>
@@ -47,7 +42,7 @@
       }
     </div>
   } @else {
-    <div class="table-wrap">
+    <div class="table-wrap bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
       <table>
         <thead>
           <tr>

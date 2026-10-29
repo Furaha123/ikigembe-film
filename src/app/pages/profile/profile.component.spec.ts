@@ -21,7 +21,7 @@ describe('ProfileComponent purchase history', () => {
   let fixture: ComponentFixture<ProfileComponent>;
   let payments: jasmine.SpyObj<PaymentService>;
 
-  async function render(items: PaymentHistoryItem[]) {
+  async function render(items: PaymentHistoryItem[], role = 'Viewer') {
     payments = jasmine.createSpyObj<PaymentService>('PaymentService', ['getHistory', 'getReceipt']);
     payments.getHistory.and.returnValue(of({ count: items.length, results: items }));
     payments.getReceipt.and.returnValue(of<never>({
@@ -37,7 +37,7 @@ describe('ProfileComponent purchase history', () => {
         { provide: PaymentService, useValue: payments },
         {
           provide: AuthService, useValue: {
-            userRole: signal('Viewer'),
+            userRole: signal(role),
             getMe: () => of(null),
             getNotifications: () => of({ notify_new_trailers: false, notify_new_movies: false, notify_promotions: false }),
           },
@@ -88,6 +88,26 @@ describe('ProfileComponent purchase history', () => {
     expect(buttons.length).toBe(1);
     (buttons[0] as HTMLButtonElement).click();
     expect(payments.getReceipt).toHaveBeenCalledWith('a');
+  });
+
+  it('keeps only producer business purposes, including failed subscription attempts', async () => {
+    await render([
+      { ...base, deposit_id: 'rental', item: 'Film: Hearts' },
+      { ...base, deposit_id: 'plan', purpose: 'producer_plan', status: 'Completed' },
+      { ...base, deposit_id: 'failed-plan', purpose: 'producer_plan', status: 'Failed' },
+      { ...base, deposit_id: 'listing', purpose: 'casting_announcement' },
+      { ...base, deposit_id: 'search', purpose: 'actor_search' },
+      { ...base, deposit_id: 'membership', purpose: 'actor_membership' },
+      { ...base, deposit_id: 'video', purpose: 'actor_video' },
+      { ...base, deposit_id: 'unknown', purpose: undefined as never },
+    ], 'Producer');
+    expect(fixture.componentInstance.visiblePayments().map(p => p.deposit_id))
+      .toEqual(['plan', 'failed-plan', 'listing', 'search']);
+  });
+
+  it('uses the filtered list for the producer empty state', async () => {
+    await render([{ ...base }], 'Producer');
+    expect(fixture.componentInstance.visiblePayments()).toEqual([]);
   });
 
   it('works with an API that does not send view_status yet', async () => {
