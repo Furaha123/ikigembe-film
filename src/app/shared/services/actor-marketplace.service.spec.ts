@@ -115,6 +115,16 @@ describe('ActorMarketplaceService', () => {
   });
 
   describe('casting', () => {
+    it('combines producer, search, gender and location filters on the server', () => {
+      service.getCastingCalls(2, ' Dance ', 'female', 'Kigali', '17').subscribe();
+      const req = http.expectOne(r => r.url === `${BASE}/casting-calls/`);
+      expect(req.request.params.get('page')).toBe('2');
+      expect(req.request.params.get('search')).toBe('Dance');
+      expect(req.request.params.get('producer')).toBe('17');
+      expect(req.request.params.get('gender')).toBe('female');
+      expect(req.request.params.get('location')).toBe('Kigali');
+      req.flush({ page: 2, results: [], total_results: 0, total_pages: 0, producers: [] });
+    });
     it('lists open calls with a page param', () => {
       service.getCastingCalls(2).subscribe();
       const req = http.expectOne(r => r.url === `${BASE}/casting-calls/`);

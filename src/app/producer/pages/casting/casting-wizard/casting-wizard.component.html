@@ -118,12 +118,7 @@
               <h3>{{ 'marketplace.postCasting.postedAs' | translate }}</h3>
               <a routerLink="/producer/settings" class="mk-muted">{{ 'marketplace.access.editInfo' | translate }}</a>
             </div>
-            <dl class="mk-summary">
-              <dt>{{ 'marketplace.access.fullName' | translate }}</dt><dd>{{ me() ? ((me()!.first_name + ' ' + me()!.last_name).trim() || '—') : '—' }}</dd>
-              @if (call()?.studio_name || me()?.studio_name; as studio) {
-                <dt>{{ 'marketplace.access.studio' | translate }}</dt><dd>{{ studio }}</dd>
-              }
-            </dl>
+            <app-producer-identity [name]="me() ? (me()!.first_name + ' ' + me()!.last_name).trim() : call()?.producer_name || ''" [studio]="call()?.studio_name || me()?.studio_name || ''" />
 
             <div class="mk-section-head">
               <h3>{{ 'marketplace.postCasting.stepDetails' | translate }}</h3>

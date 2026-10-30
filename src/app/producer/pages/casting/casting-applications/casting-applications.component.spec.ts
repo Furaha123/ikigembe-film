@@ -30,10 +30,12 @@ describe('CastingApplicationsComponent applicant table', () => {
     return fixture;
   };
 
-  it('shows actor contacts, submission time and status in six columns', () => {
-    const fixture = render([app({ status: 'shortlisted' })]);
+  it('shows actor contacts, location, submission time and status in seven columns', () => {
+    const fixture = render([app({ status: 'shortlisted', location: 'Remera', district: 'Gasabo', province: 'Kigali' })]);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('thead th').length).toBe(6);
+    expect(el.querySelectorAll('thead th').length).toBe(7);
+    expect(el.querySelector('.cm-location')?.textContent).toContain('Remera');
+    expect(el.querySelector('.cm-location small')?.textContent).toContain('Gasabo, Kigali');
     expect(el.querySelector('tbody th')?.textContent).toContain('Grace Akimana');
     expect(el.querySelector('a[href="mailto:grace@example.test"]')).not.toBeNull();
     expect(el.querySelector('a[href="tel:0781234567"]')).not.toBeNull();
@@ -49,6 +51,7 @@ describe('CastingApplicationsComponent applicant table', () => {
     toggle.click(); fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(el.querySelector('.cm-note')?.textContent).toContain('I can sing.');
+    expect(el.querySelector('.cm-detail-row td')?.getAttribute('colspan')).toBe('7');
     expect(el.querySelector<HTMLButtonElement>('.cm-videos button')?.disabled).toBeFalse();
     toggle.click(); fixture.detectChanges();
     expect(el.querySelector('.cm-detail-row')).toBeNull();
@@ -61,5 +64,6 @@ describe('CastingApplicationsComponent applicant table', () => {
     expect(el.querySelector('a[href^="mailto:"]')).toBeNull();
     expect(el.querySelector('a[href^="tel:"]')).toBeNull();
     expect(el.querySelector('.cm-status--rejected')).not.toBeNull();
+    expect(el.querySelector('.cm-location')?.textContent?.trim()).toBe('—');
   });
 });

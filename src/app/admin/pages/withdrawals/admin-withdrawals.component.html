@@ -30,10 +30,18 @@
   </div>
 
   <!-- Status filter tabs -->
-  <p class="page-filter-note">{{ 'payoutUi.pageFilters' | translate }}</p>
+  <form class="withdrawal-search" role="search" (submit)="$event.preventDefault(); search()">
+    <label for="withdrawal-search">{{ 'workflowUi.withdrawalSearch' | translate }}</label>
+    <div class="withdrawal-search__controls">
+      <input id="withdrawal-search" type="search" [value]="searchValue()" (input)="searchValue.set($any($event.target).value)" [placeholder]="'workflowUi.withdrawalPlaceholder' | translate" />
+      <button type="submit" class="action-btn gold">{{ 'marketplace.directory.search' | translate }}</button>
+      @if (searchValue() || appliedSearch()) { <button type="button" class="action-btn neutral" (click)="clearSearch()">{{ 'marketplace.directory.reset' | translate }}</button> }
+    </div>
+    <p class="page-filter-note" aria-live="polite">{{ 'workflowUi.withdrawalCount' | translate: { n: totalResults() } }}</p>
+  </form>
   <div class="filter-tabs">
     @for (f of filters; track f) {
-      <button class="filter-tab" [class.active]="activeFilter() === f" (click)="activeFilter.set(f)">
+      <button type="button" class="filter-tab" [class.active]="activeFilter() === f" [attr.aria-pressed]="activeFilter() === f" (click)="setFilter(f)">
         {{ ('admin.withdrawalsPage.status.' + f) | translate }}
         <span class="tab-count">{{ counts()[f] }}</span>
       </button>
@@ -49,7 +57,11 @@
   } @else if (filtered().length === 0) {
     <div class="empty-state">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 14l-4-4 4-4"/><path d="M5 10h11a4 4 0 0 1 0 8h-1"/></svg>
-      <p>{{ ('admin.withdrawalsPage.empty.' + activeFilter()) | translate }}</p>
+      @if (appliedSearch()) {
+        <p>{{ 'workflowUi.noWithdrawals' | translate: { q: appliedSearch() } }}</p>
+      } @else {
+        <p>{{ ('admin.withdrawalsPage.empty.' + activeFilter()) | translate }}</p>
+      }
     </div>
   } @else {
     <div class="table-wrap">

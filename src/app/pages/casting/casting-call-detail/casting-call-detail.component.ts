@@ -20,6 +20,7 @@ import {
 import { ageOn } from '../../../shared/utils/talent-video';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
+import { ProducerIdentityComponent } from '../../../shared/components/producer-identity/producer-identity.component';
 
 /** details → form → review → done. */
 export type ApplyStep = 'details' | 'form' | 'review' | 'done';
@@ -44,7 +45,7 @@ interface ApplyDraft {
   imports: [
     CommonModule, RouterLink, TranslatePipe,
     HeaderComponent, FooterComponent, MarketplaceNavComponent, WizardStepsComponent,
-    ReportButtonComponent,
+    ReportButtonComponent, ProducerIdentityComponent,
   ],
   templateUrl: './casting-call-detail.component.html',
   styleUrls: ['../../../shared/styles/marketplace-page.scss'],

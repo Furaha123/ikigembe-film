@@ -228,10 +228,21 @@ export interface CastingCallPayload {
 
 /** Search/filter params for the public casting-calls list. */
 export interface CastingCallFilters {
+  producer?: number;
   search?: string;
   gender?: ActorGender;
   location?: string;
   page?: number;
+}
+
+export interface CastingProducer {
+  id: number;
+  name: string;
+  studio: string;
+}
+
+export interface CastingCallPage extends Paginated<CastingCall> {
+  producers?: CastingProducer[];
 }
 
 export interface DirectoryVideo {
@@ -254,6 +265,9 @@ export interface CastingApplication {
   /** Actor profile contact details, when shared with the casting owner. */
   contact_email?: string | null;
   contact_phone?: string | null;
+  location?: string | null;
+  district?: string | null;
+  province?: string | null;
   note: string;
   videos: DirectoryVideo[];
   status: ApplicationStatus;

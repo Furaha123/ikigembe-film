@@ -20,6 +20,9 @@ async function writeCall(page: Page, title: string): Promise<void> {
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'),
   });
   await page.getByRole('button', { name: 'Review your casting' }).click();
+  // The wizard uploads when entering review; verify that saved public image renders.
+  await expect(page.locator('.mk-casting-poster')).toHaveAttribute('src', /\/api\/e2e-media\/public\//);
+  await expect(page.locator('.mk-casting-poster')).toHaveJSProperty('naturalWidth', 1);
 
 }
 

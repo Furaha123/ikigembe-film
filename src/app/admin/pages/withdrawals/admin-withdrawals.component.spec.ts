@@ -36,6 +36,7 @@ describe('AdminWithdrawalsComponent', () => {
     const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
     fixture.detectChanges();
     const c = fixture.componentInstance;
+    api.getWithdrawals.and.returnValue(of({ results: [{ ...c.withdrawals()[0], status: 'Approved' }], total_results: 1, total_pages: 1 }));
     c.openConfirm(1, 'approve');
     expect(api.approveWithdrawal).not.toHaveBeenCalled();
     c.runAction();
@@ -47,9 +48,35 @@ describe('AdminWithdrawalsComponent', () => {
     api.rejectWithdrawal.and.returnValue(of({ status: 'Rejected' } as never));
     const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
     fixture.detectChanges();
+    api.getWithdrawals.and.returnValue(of({ results: [{ ...fixture.componentInstance.withdrawals()[0], status: 'Rejected' }], total_results: 1, total_pages: 1 }));
     fixture.componentInstance.openConfirm(1, 'reject');
     expect(api.rejectWithdrawal).not.toHaveBeenCalled();
     fixture.componentInstance.runAction();
     expect(fixture.componentInstance.withdrawals()[0].status).toBe('Rejected');
+  });
+
+  it('searches across pages, resets pagination and keeps search when filtering status', () => {
+    const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.page.set(3);
+    c.searchValue.set('  Jean  ');
+    c.search();
+    expect(api.getWithdrawals).toHaveBeenCalledWith(1, 'Jean', '');
+    c.setFilter('Pending');
+    expect(api.getWithdrawals).toHaveBeenCalledWith(1, 'Jean', 'Pending');
+    c.load(2);
+    expect(api.getWithdrawals).toHaveBeenCalledWith(2, 'Jean', 'Pending');
+    c.clearSearch();
+    expect(api.getWithdrawals).toHaveBeenCalledWith(1, '', 'Pending');
+  });
+
+  it('uses server counts rather than counting only the current page', () => {
+    api.getWithdrawals.and.returnValue(of({ results: [], total_results: 25, total_pages: 2, status_counts: { all: 26, Pending: 25, Completed: 1 } }));
+    const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.counts()['Pending']).toBe(25);
+    expect(fixture.componentInstance.counts()['all']).toBe(26);
+    expect(fixture.componentInstance.totalResults()).toBe(25);
   });
 });

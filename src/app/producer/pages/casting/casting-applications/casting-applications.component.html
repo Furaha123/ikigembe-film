@@ -59,6 +59,7 @@
             <th scope="col">{{ 'marketplace.management.actor' | translate }}</th>
             <th scope="col">{{ 'marketplace.management.email' | translate }}</th>
             <th scope="col">{{ 'marketplace.management.phone' | translate }}</th>
+            <th scope="col">{{ 'workflowUi.location' | translate }}</th>
             <th scope="col">{{ 'marketplace.management.submitted' | translate }}</th>
             <th scope="col">{{ 'marketplace.management.status' | translate }}</th>
             <th scope="col" class="cm-actions-heading">{{ 'marketplace.management.actions' | translate }}</th>
@@ -72,6 +73,10 @@
                 </div></th>
                 <td>@if (a.contact_email) { <a class="cm-contact" [href]="'mailto:' + a.contact_email">{{ a.contact_email }}</a> } @else { <span class="cm-muted">—</span> }</td>
                 <td>@if (a.contact_phone) { <a class="cm-contact cm-phone" [href]="'tel:' + a.contact_phone">{{ a.contact_phone }}</a> } @else { <span class="cm-muted">—</span> }</td>
+                <td class="cm-location">{{ a.location || a.district || a.province || '—' }}
+                  @if (a.location && (a.district || a.province)) { <small>{{ a.district }}{{ a.district && a.province ? ', ' : '' }}{{ a.province }}</small> }
+                  @else if (a.district && a.province) { <small>{{ a.province }}</small> }
+                </td>
                 <td class="cm-date"><time [attr.datetime]="a.created_at">{{ a.created_at | date:'mediumDate' }}<span>{{ a.created_at | date:'shortTime' }}</span></time></td>
                 <td><span class="cm-status" [class.cm-status--shortlisted]="a.status === 'shortlisted'" [class.cm-status--rejected]="a.status === 'declined'">{{ 'marketplace.management.applicationStatus.' + a.status | translate }}</span></td>
                 <td><div class="cm-actions">
@@ -81,7 +86,7 @@
                 </div></td>
               </tr>
               @if (expandedId() === a.id) {
-                <tr class="cm-detail-row" [id]="'app-details-' + a.id"><td colspan="6">
+                <tr class="cm-detail-row" [id]="'app-details-' + a.id"><td colspan="7">
                   <div class="cm-application-details">
                     <div><h2>{{ 'marketplace.management.applicationNote' | translate }}</h2><p class="cm-note">{{ a.note || ('marketplace.management.noNote' | translate) }}</p></div>
                     <div><h2>{{ 'marketplace.producerCasting.auditionVideos' | translate }}</h2>

@@ -430,7 +430,9 @@ $muted:  #888;
 .settings-tabs a { padding: .65rem 1rem; border-radius: .5rem; color: #a1a1aa; text-decoration: none; font-weight: 500; }
 .settings-tabs a.active { background: #c3a250; color: #09090b; }
 .settings-tabs a.active:hover { background: #ab893c; }
-.ph-table-wrap { background: #18181b; border: 1px solid #27272a; border-radius: .75rem; overflow-x: auto; }
+// Keep the absolutely positioned accessible receipt label inside the scrolling table.
+// Without a containing block it extends the document when history sits below the viewport.
+.ph-table-wrap { position: relative; background: #18181b; border: 1px solid #27272a; border-radius: .75rem; overflow-x: auto; }
 .ph-table th { color: #c3a250; }
 
 .ph-table tbody tr { border-bottom: 1px solid #27272a; }

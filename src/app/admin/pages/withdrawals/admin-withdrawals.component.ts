@@ -1,4 +1,5 @@
-import { Component, inject, input, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, input, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminService } from '../../services/admin.service';
@@ -16,7 +17,7 @@ type StatusFilter = 'all' | 'Pending' | 'Approved' | 'Processing' | 'Completed' 
   templateUrl: './admin-withdrawals.component.html',
   styleUrl: './admin-withdrawals.component.scss'
 })
-export class AdminWithdrawalsComponent implements OnInit {
+export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
   readonly embedded = input(false);
   private readonly adminService = inject(AdminService);
 
@@ -24,6 +25,11 @@ export class AdminWithdrawalsComponent implements OnInit {
   isLoading = signal(true);
   actionId = signal<number | null>(null);
   activeFilter = signal<StatusFilter>('all');
+  searchValue = signal('');
+  appliedSearch = signal('');
+  totalResults = signal(0);
+  serverCounts = signal<Record<string, number> | null>(null);
+  private request?: Subscription;
   page = signal(1);
   totalPages = signal(1);
   detailItem = signal<WithdrawalItem | null>(null);
@@ -43,6 +49,7 @@ export class AdminWithdrawalsComponent implements OnInit {
   counts = computed(() => {
     const all = this.withdrawals();
     const counts: Record<StatusFilter, number> = { all: all.length, Pending: 0, Approved: 0, Processing: 0, Completed: 0, Failed: 0, Rejected: 0 };
+    if (this.serverCounts()) return { ...counts, ...this.serverCounts()! };
     for (const w of all) if (w.status in counts) counts[w.status as StatusFilter]++;
     return counts;
   });
@@ -51,10 +58,33 @@ export class AdminWithdrawalsComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy() { this.request?.unsubscribe(); }
+
+  search() {
+    this.appliedSearch.set(this.searchValue().trim());
+    this.load(1);
+  }
+
+  clearSearch() {
+    this.searchValue.set('');
+    this.appliedSearch.set('');
+    this.load(1);
+  }
+
+  setFilter(filter: StatusFilter) {
+    this.activeFilter.set(filter);
+    this.load(1);
+  }
+
   load(page = this.page()) {
+    this.request?.unsubscribe();
     this.isLoading.set(true);
-    this.adminService.getWithdrawals(page).subscribe({
-      next: (res) => { this.withdrawals.set(res.results); this.page.set(page); this.totalPages.set(Math.max(1, res.total_pages ?? 1)); this.isLoading.set(false); },
+    this.request = this.adminService.getWithdrawals(page, this.appliedSearch(), this.activeFilter() === 'all' ? '' : this.activeFilter()).subscribe({
+      next: (res) => {
+        this.withdrawals.set(res.results); this.page.set(page);
+        this.totalResults.set(res.total_results); this.serverCounts.set(res.status_counts ?? null);
+        this.totalPages.set(Math.max(1, res.total_pages ?? 1)); this.isLoading.set(false);
+      },
       error: (err: unknown) => {
         this.isLoading.set(false);
         this.notice.set({ kind: 'error', text: apiErrorMessage(err), key: 'admin.withdrawalsPage.loadFailed' });
@@ -110,6 +140,7 @@ export class AdminWithdrawalsComponent implements OnInit {
           this.detailItem.update(d => d ? { ...d, status: newStatus } : d);
         }
         this.notice.set({ kind: 'success', text: null, key: 'admin.withdrawalsPage.updated', params: { id: action.id, status: newStatus } });
+        this.load();
       },
       error: (err: unknown) => {
         this.actionId.set(null);

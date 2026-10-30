@@ -43,6 +43,15 @@
   <form class="cc-filter-bar" [formGroup]="filters" (ngSubmit)="applyFilters()"
         role="search" aria-label="Filter casting calls">
     <div class="mk-field">
+      <label for="cc-producer">{{ 'marketplace.casting.producer' | translate }}</label>
+      <select id="cc-producer" formControlName="producer">
+        <option value="">{{ 'workflowUi.allProducers' | translate }}</option>
+        @for (producer of producers(); track producer.id) {
+          <option [value]="producer.id">{{ producer.studio ? producer.studio + ' · ' : '' }}{{ producer.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="mk-field">
       <label for="cc-gender">{{ 'marketplace.postCasting.genderPref' | translate }}</label>
       <select id="cc-gender" formControlName="gender">
         <option value="">{{ 'marketplace.postCasting.anyGender' | translate }}</option>
@@ -61,7 +70,7 @@
       </select>
     </div>
     <div class="mk-row" style="gap: .5rem">
-      <button type="submit" class="mk-btn mk-btn--ghost">{{ 'marketplace.directory.search' | translate }}</button>
+      <button type="submit" class="mk-btn">{{ 'marketplace.directory.search' | translate }}</button>
       <button type="button" class="mk-btn mk-btn--ghost" (click)="resetFilters()">{{ 'marketplace.directory.reset' | translate }}</button>
     </div>
   </form>
@@ -116,7 +125,7 @@
           </div>
 
           <!-- Producer -->
-          <p class="cc-card__producer">{{ c.studio_name || c.producer_name }}</p>
+          <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" />
 
           <!-- Location -->
           @if (c.shooting_location) {

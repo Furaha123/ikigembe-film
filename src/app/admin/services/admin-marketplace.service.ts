@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  ActorVideo, ActorVideoStatus, AdminActionResponse, CastingCall, CastingCallStatus, MarketplacePlan, Paginated,
+  ActorVideo, ActorVideoStatus, AdminActionResponse, CastingCallPage, CastingCallStatus, MarketplacePlan, Paginated,
 } from '../../shared/models/marketplace.interface';
 import { MarketplaceAccessService } from '../../core/access/marketplace-access.service';
 
@@ -92,10 +92,12 @@ export class AdminMarketplaceService {
     return this.access.request('moderation', () => this.http.post<AdminActionResponse>(`${BASE}/actor-videos/${id}/remove/`, reason ? { reason } : {}));
   }
 
-  listCastingCalls(status: CastingCallStatus | '' = '', page = 1): Observable<Paginated<CastingCall>> {
+  listCastingCalls(status: CastingCallStatus | '' = '', page = 1, producer = '', search = ''): Observable<CastingCallPage> {
     let params = new HttpParams().set('page', page);
     if (status) params = params.set('status', status);
-    return this.access.request('moderation', () => this.http.get<Paginated<CastingCall>>(`${BASE}/casting-calls/`, { params }));
+    if (producer) params = params.set('producer', producer);
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.access.request('moderation', () => this.http.get<CastingCallPage>(`${BASE}/casting-calls/`, { params }));
   }
 
   /** Reason required. */

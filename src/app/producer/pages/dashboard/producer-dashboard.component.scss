@@ -589,7 +589,12 @@ $muted:   #a1a1aa;
 .dashboard-actions { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 1rem; align-items: stretch; }
 .upload-cta-banner { padding: 1rem; gap: .875rem; align-self: start; min-height: 136px; }
 .upload-cta-icon { width: 40px; height: 40px; border-radius: .75rem; }
-.upload-cta-title { font-size: .9rem; }
+.upload-cta-title { font-size: 1rem; color: #c3a250; }
+.upload-cta-arrow { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: #c3a250; color: #09090b; border-radius: 8px; padding: .625rem .875rem; min-height: 44px; box-sizing: border-box; font-size: .875rem; font-weight: 500; }
+.upload-cta-banner:hover .upload-cta-arrow { background: #ab893c; }
+.upload-cta-banner { flex-wrap: wrap; }
+.upload-cta-text { min-width: 120px; }
+@media (max-width: 600px) { .upload-cta-arrow { padding: .625rem; } .upload-cta-arrow svg { display: none; } }
 .upload-cta-sub { font-size: .75rem; }
 .dash-header { align-items: center; gap: 1rem; }
 .dash-header .header-text h1 { font-size: 1.4rem; }

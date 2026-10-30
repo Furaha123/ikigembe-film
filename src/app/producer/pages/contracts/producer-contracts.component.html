@@ -5,18 +5,18 @@
   </div>
 
   @if (loading()) {
-    <div class="contracts-loading">
+    <div class="contracts-loading" role="status">
       <span class="spinner"></span>
       <span>{{ 'contracts.dashboard.loading' | translate }}</span>
     </div>
   } @else if (error()) {
-    <div class="contracts-error">{{ error() }}</div>
+    <div class="contracts-error" role="alert">{{ error() }}</div>
   } @else {
 
     <!-- ── Status card ── -->
-    <div class="status-card" [class]="'status-card--' + state()">
+    <section class="status-card" [class]="'status-card--' + state()" aria-labelledby="contract-status-title">
       <div class="status-card-header">
-        <div class="status-badge" [class]="'badge--' + state()">
+        <h2 id="contract-status-title" class="status-badge" [class]="'status-badge--' + state()">
           @if (state() === 'active') {
             <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5l-4-4 1.41-1.41L10 13.67l6.59-6.59L18 8.5l-8 8z"/></svg>
             {{ 'contracts.dashboard.statusActive' | translate }}
@@ -33,7 +33,7 @@
             <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5z"/></svg>
             {{ 'contracts.dashboard.statusNone' | translate }}
           }
-        </div>
+        </h2>
 
         @if (state() === 'active' || state() === 'expiring') {
           <span class="days-chip">
@@ -101,7 +101,7 @@
           </a>
         }
       </div>
-    </div>
+    </section>
 
     <!-- ── Info cards ── -->
     <div class="info-grid">

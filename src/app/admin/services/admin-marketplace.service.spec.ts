@@ -53,6 +53,16 @@ describe('AdminMarketplaceService', () => {
     expect(http.expectOne(r => r.url === `${BASE}/casting-calls/`).request.params.get('status')).toBe('published');
   });
 
+  it('combines producer, status and search filters with server pagination', () => {
+    service.listCastingCalls('published', 2, '7', ' Dance ').subscribe();
+    const req = http.expectOne(r => r.url === `${BASE}/casting-calls/`);
+    expect(req.request.params.get('producer')).toBe('7');
+    expect(req.request.params.get('search')).toBe('Dance');
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('status')).toBe('published');
+    req.flush({ page: 2, results: [], total_results: 0, total_pages: 0, producers: [] });
+  });
+
   it('removes a casting call with a reason', () => {
     service.removeCastingCall(7, 'Spam').subscribe();
     expect(http.expectOne(`${BASE}/casting-calls/7/remove/`).request.body).toEqual({ reason: 'Spam' });

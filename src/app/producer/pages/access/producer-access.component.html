@@ -6,9 +6,9 @@
     </div>
   </div>
 
-  <div class="mk-wizard">
+  <div class="mk-wizard" [class.plan-overview]="step() === 'status'">
     @if (step() === 'status') {
-      <section class="mk-card" aria-labelledby="acc-status" aria-live="polite">
+      <section class="mk-card plan-status" aria-labelledby="acc-status" aria-live="polite" [attr.aria-busy]="accessLoading()">
         <h2 id="acc-status" #stepHeading tabindex="-1">{{ 'marketplace.access.statusTitle' | translate }}</h2>
         @if (accessLoading()) {
           <p class="mk-muted">{{ 'marketplace.common.loading' | translate }}</p>
@@ -16,23 +16,30 @@
           <p class="mk-error" role="alert">{{ accessError()! | translate }}</p>
           <button type="button" class="mk-btn mk-btn--ghost" (click)="loadAccess()">{{ 'marketplace.common.retry' | translate }}</button>
         } @else if (active()) {
-          <p><span class="mk-badge mk-badge--ok">{{ 'marketplace.access.plan.' + currentPlan() | translate }}</span></p>
+          <div class="plan-identity">
+            <h3>{{ 'marketplace.access.plan.' + currentPlan() | translate }}</h3>
+            <span class="mk-badge mk-badge--ok"><span aria-hidden="true">●</span> {{ 'marketplace.access.active' | translate }}</span>
+          </div>
           <p class="mk-muted">{{ 'marketplace.access.planDesc.' + currentPlan() | translate }}</p>
-          <dl class="mk-summary">
+          <dl class="mk-summary plan-metrics">
+            <div>
             <dt>{{ 'marketplace.access.expires' | translate }}</dt>
-            <dd>{{ producer()!.expires_at | date:'full' }} {{ producer()!.expires_at | date:'shortTime' }}</dd>
+            <dd>{{ producer()!.expires_at | date:'medium' }}</dd>
+            </div>
             @if (timeLeft(); as t) {
+              <div>
               <dt>{{ 'marketplace.access.remaining' | translate }}</dt>
               <dd>{{ 'marketplace.access.timeLeft' | translate: t }}</dd>
+              </div>
             }
           </dl>
           <p class="mk-muted">{{ 'marketplace.access.countdownNote' | translate }}</p>
-          <div class="mk-actions">
+          <div class="mk-actions plan-actions">
             <button type="button" class="mk-btn mk-btn--ghost" (click)="begin()">{{ 'marketplace.access.renew' | translate }}</button>
             @if (currentPlan() === 'producer_view') {
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="begin('producer_full')">{{ 'marketplace.access.upgrade' | translate }}</button>
+              <button type="button" class="mk-btn" (click)="begin('producer_full')">{{ 'marketplace.access.upgrade' | translate }}</button>
             }
-            <a routerLink="/producer/actors" class="mk-btn">{{ 'marketplace.nav.findActors' | translate }}</a>
+            <a routerLink="/producer/actors" class="mk-btn" [class.mk-btn--ghost]="currentPlan() === 'producer_view'">{{ 'marketplace.nav.findActors' | translate }}</a>
           </div>
         } @else {
           <p><span class="mk-badge mk-badge--warn">{{ 'marketplace.access.inactive' | translate }}</span></p>
@@ -41,12 +48,20 @@
             <p class="mk-muted">{{ 'marketplace.access.legacyPass' | translate: { date: (until | date:'medium') } }}</p>
           }
           <div class="mk-actions">
-            <span></span>
             <button type="button" class="mk-btn" (click)="begin()">{{ 'marketplace.access.getAccess' | translate }}</button>
           </div>
         }
       </section>
-      <p class="mk-muted">{{ 'marketplace.access.noPlanCasting' | translate }}</p>
+      <aside class="mk-card plan-benefits" aria-labelledby="plan-benefits-title">
+        <h2 id="plan-benefits-title">{{ 'marketplace.access.bothPlansTitle' | translate }}</h2>
+        <ul class="plan-benefit-list">
+          <li>{{ 'marketplace.access.benefitBrowse' | translate }}</li>
+          <li>{{ 'marketplace.access.benefitVideos' | translate }}</li>
+          <li>{{ 'marketplace.access.benefitContact' | translate }}</li>
+        </ul>
+        <p class="mk-muted plan-renewal-note">{{ 'marketplace.access.renewalTerms' | translate }}</p>
+      </aside>
+      <p class="mk-muted plan-casting-note">{{ 'marketplace.access.noPlanCasting' | translate }}</p>
     } @else {
       <app-wizard-steps [steps]="stepLabels" [current]="stepIndex()" />
 
@@ -73,17 +88,20 @@
             @if (quoteError()) {
               <p class="mk-error" role="alert">{{ quoteError()! | translate }}</p>
             }
+            <div class="plan-details-grid"><div>
             <h3>{{ 'marketplace.access.bothPlansTitle' | translate }}</h3>
             <ul class="mk-list">
               <li>{{ 'marketplace.access.benefitBrowse' | translate }}</li>
               <li>{{ 'marketplace.access.benefitVideos' | translate }}</li>
               <li>{{ 'marketplace.access.benefitContact' | translate }}</li>
             </ul>
+            </div><div>
             <h3>{{ 'marketplace.access.guidelinesTitle' | translate }}</h3>
             <ul class="mk-list">
               <li>{{ 'marketplace.access.guidelineRespect' | translate }}</li>
               <li>{{ 'marketplace.access.guidelinePurpose' | translate }}</li>
             </ul>
+            </div></div>
             <div class="mk-actions">
               <button type="button" class="mk-btn mk-btn--ghost" (click)="cancelWizard()">{{ 'marketplace.common.cancel' | translate }}</button>
               <button type="button" class="mk-btn" (click)="toInfo()">{{ 'marketplace.wizard.next' | translate }}</button>

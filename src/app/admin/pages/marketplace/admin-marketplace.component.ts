@@ -1,15 +1,16 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of, Observable } from 'rxjs';
+import { forkJoin, of, Observable, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminMarketplaceService } from '../../services/admin-marketplace.service';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
+import { ProducerIdentityComponent } from '../../../shared/components/producer-identity/producer-identity.component';
 import {
-  ActorVideo, ActorVideoStatus, CastingCall, CastingCallStatus,
+  ActorVideo, ActorVideoStatus, CastingCall, CastingCallStatus, CastingProducer,
 } from '../../../shared/models/marketplace.interface';
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
 
@@ -34,14 +35,14 @@ const CALL_STATUSES: (CastingCallStatus | '')[] = ['', 'published', 'draft', 'cl
 @Component({
   selector: 'app-admin-marketplace',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent],
+  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent],
   templateUrl: './admin-marketplace.component.html',
   styleUrls: [
     '../movies/admin-movies.component.scss',
     './admin-marketplace.component.scss',
   ],
 })
-export class AdminMarketplaceComponent implements OnInit {
+export class AdminMarketplaceComponent implements OnInit, OnDestroy {
   private readonly marketplace = inject(AdminMarketplaceService);
 
   readonly videoStatuses = VIDEO_STATUSES;
@@ -96,15 +97,12 @@ export class AdminMarketplaceComponent implements OnInit {
   callTotal    = signal<number | null>(null);
   callsLoading = signal(false);
   callSearch   = signal('');
+  appliedCallSearch = signal('');
+  callProducer = signal('');
+  callProducers = signal<CastingProducer[]>([]);
+  private callRequest?: Subscription;
 
-  filteredCalls = computed(() => {
-    const q = this.callSearch().toLowerCase().trim();
-    if (!q) return this.calls();
-    return this.calls().filter(c =>
-      c.title?.toLowerCase().includes(q) ||
-      (c.producer_name ?? c.studio_name ?? '').toLowerCase().includes(q)
-    );
-  });
+  filteredCalls = computed(() => this.calls());
 
   // ── Shared dialog state ───────────────────────────────
   error          = signal<string | null>(null);
@@ -118,6 +116,25 @@ export class AdminMarketplaceComponent implements OnInit {
   ngOnInit(): void {
     this.loadStatusCounts();
     this.loadVideos(1);
+  }
+
+  ngOnDestroy(): void { this.callRequest?.unsubscribe(); }
+
+  searchCalls(): void {
+    this.appliedCallSearch.set(this.callSearch().trim());
+    this.loadCalls(1);
+  }
+
+  setCallProducer(value: string): void {
+    this.callProducer.set(value);
+    this.loadCalls(1);
+  }
+
+  resetCallFilters(): void {
+    this.callProducer.set('');
+    this.callSearch.set('');
+    this.appliedCallSearch.set('');
+    this.loadCalls(1);
   }
 
   setTab(t: Tab): void {
@@ -136,7 +153,6 @@ export class AdminMarketplaceComponent implements OnInit {
   // ── Casting status pill ───────────────────────────────
   setCallStatus(s: CastingCallStatus | ''): void {
     this.callStatus.set(s);
-    this.callSearch.set('');
     this.loadCalls(1);
   }
 
@@ -171,13 +187,15 @@ export class AdminMarketplaceComponent implements OnInit {
   }
 
   loadCalls(page = this.callPage()): void {
+    this.callRequest?.unsubscribe();
     this.callsLoading.set(true);
-    this.marketplace.listCastingCalls(this.callStatus(), page).subscribe({
+    this.callRequest = this.marketplace.listCastingCalls(this.callStatus(), page, this.callProducer(), this.appliedCallSearch()).subscribe({
       next: (res) => {
         this.calls.set(res.results);
         this.callPage.set(res.page);
         this.callPages.set(res.total_pages);
         this.callTotal.set(res.total_results);
+        this.callProducers.set(res.producers ?? []);
         this.callsLoading.set(false);
       },
       error: (err: HttpErrorResponse) => { this.callsLoading.set(false); this.fail(err); },

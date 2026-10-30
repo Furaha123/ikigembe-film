@@ -4,10 +4,12 @@
 // a clean vertical card that matches the actor-directory card aesthetic.
 
 $gold:   brand.$gold;
-$border: #3a3a3a;
+$border: #27272a;
 $muted:  #a0a0a0;
-$surface: #1a1a1a;
+$surface: #18181b;
 $surface-hover: #222;
+
+.mk-btn:not(.mk-btn--ghost):hover:not(:disabled) { background: #ab893c; }
 
 // ── Grid ────────────────────────────────────────────────────────────────
 // Wider min so cards never get squeezed on mid-size viewports.
@@ -94,7 +96,7 @@ $surface-hover: #222;
   background: rgba(#fff, 0.07);
   color: $muted;
 
-  &--published { background: rgba(#5cc98b, 0.14); color: #5cc98b; }
+  &--published { background: rgba($gold, 0.12); color: $gold; }
   &--closed    { background: rgba(#f2706b, 0.14); color: #f2706b; }
   &--draft     { background: rgba($gold, 0.14);   color: $gold;   }
 }
@@ -132,7 +134,7 @@ $surface-hover: #222;
 // ── Deadline ──────────────────────────────────────────────────────────────
 .cc-card__deadline {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: $muted;
   margin-top: auto;      // pushes deadline + button to bottom
   padding-top: 0.35rem;

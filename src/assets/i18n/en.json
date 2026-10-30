@@ -1,4 +1,13 @@
 {
+  "workflowUi": {
+    "location": "Address / location",
+    "allProducers": "All producers",
+    "withdrawalSearch": "Find a withdrawal",
+    "withdrawalPlaceholder": "Producer, email, request ID or payout reference",
+    "withdrawalCount": "{{n}} matching withdrawals · filters cover all pages",
+    "noWithdrawals": "No withdrawals match “{{q}}” with the selected status. Try another search or status.",
+    "startUpload": "Start upload"
+  },
   "castingActions": {
     "menuLabel": "Actions for {{title}}",
     "edit": "Edit casting",
@@ -4000,5 +4009,19 @@
     "setupHelp": "Instant withdrawals require a saved Rwanda Mobile Money account. Manage payout details in Billing & Payouts.",
     "businessHistoryHelp": "Producer plan subscriptions, casting listing fees, and actor search expenses, including unsuccessful payment attempts.",
     "dashboardSetup": "Set up Mobile Money for instant withdrawals"
+  },
+  "productionArrangement": {
+    "title": "Production arrangement",
+    "preserve": "Keep existing agreement (no revenue changes)",
+    "producer": "Producer-produced film",
+    "ikigembe": "Ikigembe-produced film",
+    "producerShare": "Assigned producer / director",
+    "hint": "Choose who produced the film, regardless of who uploads it. Keep the producer assignment in either case.",
+    "latestEffective": "Latest agreement effective from:",
+    "effective": "New split effective from (Kigali time)",
+    "effectiveHint": "Leave blank for now. Changes affect future sales only and require a signed producer contract valid on this date.",
+    "confirmReplacement": "I explicitly agree to replace the custom split and its other beneficiaries for future sales. Past earnings will remain unchanged.",
+    "producerRequired": "Assign a producer/director account before selecting a production arrangement.",
+    "confirmRequired": "Explicitly confirm replacing the custom agreement before saving."
   }
 }

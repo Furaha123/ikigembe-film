@@ -23,7 +23,7 @@ You need:
 npm run e2e                                  # whole suite (about 4 minutes)
 npx playwright test e2e/refund.spec.ts       # one file
 npx playwright test --headed                 # watch it run
-npm run e2e:report                           # HTML report from the last CI run
+npm run e2e:report                           # HTML report from the last run
 ```
 
 ## What the suite starts
@@ -43,9 +43,11 @@ The test API can't reach anything real:
 
 - **Payments:** `PAYMENT_DEMO_MODE=True` and the PawaPay and DPO credentials are blanked, so no money moves. Demo
   Mobile Money settles after 1 second.
-- **Storage:** the R2 credentials are fake. Presigning happens locally. Media URLs point at a closed port or at
-  `e2e-media.invalid`, which never resolves, and the browser aborts those requests. Private uploads, such as
-  contract signatures, go to `ikigembe_backend/e2e-media/` (`E2E_LOCAL_STORAGE=1`, refused without `DEBUG`).
+- **Storage:** the R2 credentials are fake. Presigning happens locally. Seeded video URLs point at a closed port or at
+  `e2e-media.invalid`, which never resolves, and the browser aborts those requests. Public poster uploads go to
+  `ikigembe_backend/e2e-media/public/` and are served through `/api/e2e-media/public/`. Private identity documents
+  go to `e2e-media/private/` and are excluded from that public route. Local storage requires `E2E_LOCAL_STORAGE=1`
+  and `DEBUG=True`; production storage is unchanged.
 - **Email:** Django's in-memory backend; nothing is sent.
 - **Database:** `seed_e2e` refuses to run unless the database is SQLite and `E2E_SEED_ALLOWED=1` is set.
 

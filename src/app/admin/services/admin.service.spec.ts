@@ -6,7 +6,7 @@ import { AdminService } from './admin.service';
 
 const URL = `${environment.apiUrl}/admin/dashboard/movies/12/revenue-shares/`;
 
-describe('AdminService — revenue shares', () => {
+describe('AdminService — financial requests', () => {
   let service: AdminService;
   let http: HttpTestingController;
 
@@ -16,6 +16,15 @@ describe('AdminService — revenue shares', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+
+  it('encodes withdrawal search and status filters independently of pagination', () => {
+    service.getWithdrawals(2, ' Jean & Studio ', 'Pending').subscribe();
+    const req = http.expectOne(r => r.url === `${environment.apiUrl}/admin/dashboard/withdrawals/`);
+    expect(req.request.params.get('search')).toBe('Jean & Studio');
+    expect(req.request.params.get('status')).toBe('Pending');
+    expect(req.request.params.get('page')).toBe('2');
+    req.flush({ results: [], total_results: 0, total_pages: 0 });
+  });
 
   it('GETs the split history', () => {
     const body = { movie_id: 12, default_producer_percentage: 70, current: null, shares: [] };

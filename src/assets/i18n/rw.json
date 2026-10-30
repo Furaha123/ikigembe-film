@@ -1,4 +1,13 @@
 {
+  "workflowUi": {
+    "location": "Aderesi / aho atuye",
+    "allProducers": "Abatunganya bose",
+    "withdrawalSearch": "Shakisha ubusabe bwo kubikuza",
+    "withdrawalPlaceholder": "Uwatunganyije, imeyili, nomero y'ubusabe cyangwa iy'ubwishyu",
+    "withdrawalCount": "Ubusabe {{n}} buhuye n'ishakisha · gushungura bireba impapuro zose",
+    "noWithdrawals": "Nta busabe bwo kubikuza buhuye na “{{q}}” n'uko buhagaze wahisemo. Gerageza irindi shakira cyangwa uhindure uko buhagaze.",
+    "startUpload": "Tangira kohereza"
+  },
   "castingActions": {
     "menuLabel": "Ibikorwa kuri {{title}}",
     "edit": "Hindura casting",
@@ -4000,5 +4009,19 @@
     "setupHelp": "Kubikuza ako kanya bisaba konti ya Mobile Money yo mu Rwanda. Hindura konti mu igenamiterere ryo kwishyura.",
     "businessHistoryHelp": "Amafaranga ya gahunda y’abatunganya filime, amatangazo yo gushaka abakinnyi no gushakisha abakinnyi, harimo n’ubwishyu butakunze.",
     "dashboardSetup": "Shyiraho Mobile Money kugira ngo ubikuze ako kanya"
+  },
+  "productionArrangement": {
+    "title": "Uburyo filime yatunganyijwe",
+    "preserve": "Gumana amasezerano asanzwe (nta guhindura amafaranga)",
+    "producer": "Filime yatunganyijwe na producer",
+    "ikigembe": "Filime yatunganyijwe na Ikigembe",
+    "producerShare": "Producer / umuyobozi wahawe filime",
+    "hint": "Hitamo uwatunganyije filime, utitaye ku wayishyizeho. Producer agumaho muri ubwo buryo bwombi.",
+    "latestEffective": "Amasezerano aheruka atangira:",
+    "effective": "Igihe igabana rishya ritangirira (isaha ya Kigali)",
+    "effectiveHint": "Hasige ubusa kugira ngo bitangire ubu. Bireba ubwishyu bushya gusa kandi bisaba amasezerano ya producer yemewe kuri iyo tariki.",
+    "confirmReplacement": "Nemeye gusimbuza igabana ryihariye n’abandi bagenerwabikorwa ku bwishyu buzaza. Amafaranga ya kera ntazahinduka.",
+    "producerRequired": "Banza ugenere filime producer / umuyobozi.",
+    "confirmRequired": "Banza wemeze ko ushaka gusimbuza amasezerano yihariye."
   }
 }

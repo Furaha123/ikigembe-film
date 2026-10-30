@@ -32,7 +32,7 @@ const QUOTE_SERVICE = { producer_full: 'producer_full_plan', producer_view: 'pro
   standalone: true,
   imports: [CommonModule, RouterLink, TranslatePipe, PaymentModalComponent, WizardStepsComponent],
   templateUrl: './producer-access.component.html',
-  styleUrls: ['../../../shared/styles/marketplace-page.scss'],
+  styleUrls: ['../../../shared/styles/marketplace-page.scss', './producer-access.component.scss'],
 })
 export class ProducerAccessComponent implements OnInit, OnDestroy {
   private readonly casting = inject(CastingService);

@@ -64,6 +64,20 @@ describe('AdminMarketplaceComponent (moderation)', () => {
     expect(button('admin.marketplace.reject')).toBeUndefined();
   });
 
+  it('keeps producer and submitted search filters across statuses and pages', () => {
+    const c = fixture.componentInstance;
+    c.setTab('casting');
+    c.setCallProducer('7');
+    c.callSearch.set(' Dance ');
+    c.searchCalls();
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('', 1, '7', 'Dance');
+    c.setCallStatus('published');
+    c.loadCalls(2);
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('published', 2, '7', 'Dance');
+    c.resetCallFilters();
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('published', 1, '', '');
+  });
+
   it('names the actor (stage name + email) and falls back to the id', () => {
     expect(el().querySelector('.actor-name')?.textContent?.trim()).toBe('#1');
     svc.listActorVideos.and.returnValue(of(pageOf([{ ...VIDEO, actor_name: 'Uwase Aline', actor_email: 'aline@example.com' }])));
@@ -95,7 +109,7 @@ describe('AdminMarketplaceComponent (moderation)', () => {
   it('casting calls tab: removal requires a reason', () => {
     button('admin.marketplace.tabCasting').click();
     fixture.detectChanges();
-    expect(svc.listCastingCalls).toHaveBeenCalledWith('', 1);
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('', 1, '', '');
     expect(el().textContent).toContain('Lead role');
 
     button('admin.marketplace.remove').click();

@@ -7,7 +7,20 @@ export interface MovieListResponse {
   total_pages: number;
 }
 
+export type ProductionArrangement = 'producer_produced' | 'ikigembe_produced';
+export interface ProductionTerms {
+  arrangement: ProductionArrangement | 'custom';
+  share_id: number | null;
+  producer_percentage: number;
+  platform_percentage: number;
+  other_parties: { name: string; percentage: number }[];
+  effective_from: string | null;
+  current_arrangement: ProductionArrangement | 'custom';
+}
+
 export interface MovieDetailResponse extends IVideoContent {
+  /** Admin-only agreement summary; absent on older API responses. */
+  production_terms?: ProductionTerms | null;
   /** The producer's display name (detail responses only). */
   producer?: string;
 }

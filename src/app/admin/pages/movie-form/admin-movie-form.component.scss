@@ -365,3 +365,12 @@ $muted:   #888;
   font: inherit;
   padding: 0;
 }
+
+.arrangement-section { background: #18181b; border-color: #27272a; border-radius: 1rem; }
+.split-preview { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding: 1rem; background: #09090b; border: 1px solid #27272a; border-radius: .75rem; font-size: .875rem; }
+.split-preview span { display: flex; gap: .75rem; align-items: baseline; color: #a1a1aa; }
+.split-preview strong { color: #c3a250; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.custom-agreement-warning { display: flex; align-items: flex-start; gap: .75rem; margin-top: 1rem; padding: 1rem; border: 1px solid #c3a25066; border-radius: .75rem; color: #e8d6a8; font-size: .875rem; line-height: 1.5; }
+.custom-agreement-warning input { accent-color: #c3a250; margin-top: .25rem; }
+
+.btn.gold:hover:not(:disabled) { background: #ab893c; border-color: #ab893c; opacity: 1; }

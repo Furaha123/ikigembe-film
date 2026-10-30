@@ -30,9 +30,9 @@
                 {{ 'marketplace.castingStatus.' + (unavailable() ? 'closed' : displayStatus(c, now())) | translate }}
               </span>
 
+              <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" style="margin-top: .75rem" />
+
               <dl class="mk-summary" style="margin-top: .75rem">
-                <dt>{{ 'marketplace.casting.producer' | translate }}</dt>
-                <dd>{{ c.studio_name || c.producer_name }}</dd>
 
                 @if (c.project_type) {
                   <dt>{{ 'marketplace.postCasting.projectType' | translate }}</dt>

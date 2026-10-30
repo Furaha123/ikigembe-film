@@ -5,6 +5,18 @@ $surface: #141414;
 $text:    #e5e5e5;
 $muted:   #888;
 
+.table-wrap table tbody td { font-size: .875rem; }
+.table-wrap table thead th { font-size: .75rem; color: #c3a250; }
+
+.casting-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; width: 100%; padding: 1rem; background: #18181b; border: 1px solid #27272a; border-radius: 12px; }
+.casting-filters label { display: grid; gap: .4rem; min-width: 0; flex: 1 1 220px; color: #a1a1aa; font-size: .75rem; }
+.casting-filters select, .casting-filters .search-input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1px solid #3f3f46; border-radius: 8px; padding: .625rem .75rem; background: #09090b; color: #e4e4e7; font: inherit; font-size: .875rem; }
+.casting-filters :is(select, input):focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+.casting-filters .action-btn { min-height: 44px; font: inherit; font-size: .875rem; font-weight: 500; }
+.casting-filters .action-btn.gold { background: #c3a250; border-color: #c3a250; color: #09090b; }
+.casting-filters .action-btn.gold:hover { background: #ab893c; border-color: #ab893c; opacity: 1; }
+@media (max-width: 600px) { .casting-filters label { flex-basis: 100%; } .casting-filters .action-btn { flex: 1; } .casting-filters .search-input { font-size: 1rem; } }
+
 // ── KPI bar ───────────────────────────────────────────────────────────────
 .kpi-bar {
   display: grid;
@@ -98,7 +110,7 @@ $muted:   #888;
     color: #fff !important;
 
     &.pill--amber  { background: rgb(var(--ik-gold-rgb) / 0.2);  border-color: rgb(var(--ik-gold-rgb) / 0.55); }
-    &.pill--green  { background: rgba(74,222,128,0.2);  border-color: rgba(74,222,128,0.55); }
+    &.pill--green  { background: rgb(var(--ik-gold-rgb) / .15); border-color: rgb(var(--ik-gold-rgb) / .55); color: $gold !important; }
     &.pill--red    { background: rgba(248,113,113,0.2); border-color: rgba(248,113,113,0.55); }
     &.pill--slate  { background: rgba(148,163,184,0.15);border-color: rgba(148,163,184,0.4); }
     &.pill--blue   { background: rgba(96,165,250,0.18); border-color: rgba(96,165,250,0.5); }
@@ -222,7 +234,7 @@ $muted:   #888;
 }
 
 // Status-specific badge colours
-.badge-approved   { background: rgba(74,222,128,0.15);   color: #4ade80; }
+.badge-approved   { background: rgb(var(--ik-gold-rgb) / .12); color: $gold; }
 .badge-rejected   { background: rgba(248,113,113,0.15);  color: #f87171; }
 .badge-removed    { background: rgba(148,163,184,0.12);  color: #94a3b8; }
 .badge-review     { background: rgb(var(--ik-gold-rgb) / 0.15);   color: var(--ik-gold); }

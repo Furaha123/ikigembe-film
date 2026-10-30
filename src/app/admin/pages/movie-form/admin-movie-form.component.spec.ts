@@ -286,4 +286,43 @@ describe('AdminMovieFormComponent (film upload)', () => {
     expect(fd.get('save_as_draft')).toBe('true');
     expect(fd.has('video_key')).toBeFalse();
   });
+  it('defaults admin uploads to producer-produced with a visible 70/30 preview', () => {
+    create();
+    fillRequired();
+    expect(c.buildFormData().get('production_arrangement')).toBe('producer_produced');
+    expect(c.selectedPercentages()).toEqual({ producer: 70, platform: 30 });
+    expect(el().querySelector('.split-preview')?.textContent).toContain('70%');
+    c.selectArrangement('ikigembe_produced');
+    fixture.detectChanges();
+    expect(c.selectedPercentages()).toEqual({ producer: 30, platform: 70 });
+    expect(c.buildFormData().get('producer_profile')).toBe('42');
+    expect(c.buildFormData().get('production_arrangement')).toBe('ikigembe_produced');
+  });
+
+  it('preserves existing agreements on ordinary metadata edits', () => {
+    create('7');
+    expect(c.arrangement()).toBe('preserve');
+    expect(c.buildFormData().has('production_arrangement')).toBeFalse();
+    expect(c.buildFormData().has('replace_custom_agreement')).toBeFalse();
+  });
+
+  it('requires an explicit choice to replace custom beneficiaries and includes the agreement version', () => {
+    create('7');
+    c.productionTerms.set({ arrangement: 'custom', share_id: 19, producer_percentage: 60,
+      platform_percentage: 30, other_parties: [{ name: 'Partner', percentage: 10 }],
+      effective_from: '2026-01-01T00:00:00Z', current_arrangement: 'custom' });
+    c.selectArrangement('ikigembe_produced');
+    c.save();
+    expect(admin.updateMovie).not.toHaveBeenCalled();
+    expect(c.saveError()).toBe('productionArrangement.confirmRequired');
+    c.form.controls.replace_custom_agreement.setValue(true);
+    c.form.controls.arrangement_effective_from.setValue('2027-01-01T10:00');
+    const data = c.buildFormData();
+    expect(data.get('replace_custom_agreement')).toBe('true');
+    expect(data.get('expected_revenue_share_id')).toBe('19');
+    expect(new Date(String(data.get('arrangement_effective_from'))).toISOString()).toBe('2027-01-01T08:00:00.000Z');
+    c.selectArrangement('producer_produced');
+    expect(c.form.controls.replace_custom_agreement.value).toBeFalse();
+  });
+
 });

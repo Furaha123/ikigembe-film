@@ -15,6 +15,7 @@ import { AuthService, UserProfile } from '../../../../core/services/auth.service
 import { HasUnsavedChanges } from '../../../../core/guards/unsaved-changes.guard';
 import { PaymentModalComponent } from '../../../../shared/components/payment-modal/payment-modal.component';
 import { WizardStepsComponent } from '../../../../shared/components/wizard-steps/wizard-steps.component';
+import { ProducerIdentityComponent } from '../../../../shared/components/producer-identity/producer-identity.component';
 import { DraftStoreService } from '../../../../shared/services/draft-store.service';
 import { CastingCall, CastingCallPayload, ServicePurchase, ServiceQuote } from '../../../../shared/models/marketplace.interface';
 import { marketplaceErrorMessage } from '../../../../shared/utils/marketplace-error';
@@ -59,7 +60,7 @@ export function notEarlierThan(original: string) {
 @Component({
   selector: 'app-casting-wizard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, PaymentModalComponent, WizardStepsComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, PaymentModalComponent, WizardStepsComponent, ProducerIdentityComponent],
   templateUrl: './casting-wizard.component.html',
   styleUrls: ['../../../../shared/styles/marketplace-page.scss', './casting-wizard.component.scss'],
 })

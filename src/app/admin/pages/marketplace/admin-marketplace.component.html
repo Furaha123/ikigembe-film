@@ -193,18 +193,23 @@
         }
       </div>
 
-      <div class="search-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-        </svg>
-        <input
-          class="search-input"
-          type="search"
-          [placeholder]="'admin.marketplace.searchCalls' | translate"
-          [value]="callSearch()"
-          (input)="callSearch.set($any($event.target).value)"
-        />
-      </div>
+      <form class="casting-filters" role="search" (submit)="$event.preventDefault(); searchCalls()">
+        <label for="admin-casting-producer">{{ 'marketplace.casting.producer' | translate }}
+          <select id="admin-casting-producer" [value]="callProducer()" (change)="setCallProducer($any($event.target).value)">
+            <option value="">{{ 'workflowUi.allProducers' | translate }}</option>
+            @for (producer of callProducers(); track producer.id) {
+              <option [value]="producer.id">{{ producer.studio ? producer.studio + ' · ' : '' }}{{ producer.name }}</option>
+            }
+          </select>
+        </label>
+        <label for="admin-casting-search">{{ 'admin.marketplace.searchCalls' | translate }}
+          <input id="admin-casting-search" class="search-input" type="search" [value]="callSearch()" (input)="callSearch.set($any($event.target).value)" />
+        </label>
+        <button type="submit" class="action-btn gold">{{ 'marketplace.directory.search' | translate }}</button>
+        @if (callProducer() || appliedCallSearch() || callSearch()) {
+          <button type="button" class="action-btn neutral" (click)="resetCallFilters()">{{ 'marketplace.directory.reset' | translate }}</button>
+        }
+      </form>
     </div>
 
     @if (callsLoading()) {
@@ -227,7 +232,7 @@
             @for (c of filteredCalls(); track c.id) {
               <tr>
                 <td class="title-cell"><span class="cell-title">{{ c.title }}</span></td>
-                <td class="muted">{{ c.studio_name || c.producer_name }}</td>
+                <td><app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" /></td>
                 <td class="muted">{{ c.deadline_at | date:'d MMM yyyy' }}</td>
                 <td><span class="badge" [class]="callBadge(c.status)">{{ 'marketplace.castingStatus.' + c.status | translate }}</span></td>
                 <td class="actions">

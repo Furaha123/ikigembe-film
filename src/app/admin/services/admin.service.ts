@@ -78,9 +78,12 @@ export class AdminService {
     return this.http.get<TransactionHistory>(`${BASE}/admin/dashboard/transactions/`);
   }
 
-  getWithdrawals(page = 1): Observable<{ results: WithdrawalItem[]; total_results: number; total_pages: number }> {
-    return this.http.get<{ page: number; results: WithdrawalItem[]; total_results: number; total_pages: number }>(
-      `${BASE}/admin/dashboard/withdrawals/?page=${page}`
+  getWithdrawals(page = 1, search = '', status = ''): Observable<{ results: WithdrawalItem[]; total_results: number; total_pages: number; status_counts?: Record<string, number> }> {
+    let params = new HttpParams().set('page', page);
+    if (search.trim()) params = params.set('search', search.trim());
+    if (status) params = params.set('status', status);
+    return this.http.get<{ page: number; results: WithdrawalItem[]; total_results: number; total_pages: number; status_counts?: Record<string, number> }>(
+      `${BASE}/admin/dashboard/withdrawals/`, { params }
     );
   }
 

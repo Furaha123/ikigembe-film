@@ -58,6 +58,44 @@
       </div>
     </section>
 
+    <section class="form-section arrangement-section bg-[#18181b] border border-[#27272a] rounded-2xl p-6" aria-labelledby="arrangement-title">
+      <h2 class="section-title" id="arrangement-title">{{ 'productionArrangement.title' | translate }}</h2>
+      <div class="form-row">
+        <div class="field">
+          <label for="f-arrangement">{{ 'productionArrangement.title' | translate }}</label>
+          <select id="f-arrangement" formControlName="production_arrangement" #arrangementSelect (change)="selectArrangement(arrangementSelect.value)" aria-describedby="arrangement-hint">
+            @if (isEditMode()) { <option value="preserve">{{ 'productionArrangement.preserve' | translate }}</option> }
+            <option value="producer_produced">{{ 'productionArrangement.producer' | translate }}</option>
+            <option value="ikigembe_produced">{{ 'productionArrangement.ikigembe' | translate }}</option>
+          </select>
+          <span class="hint" id="arrangement-hint">{{ 'productionArrangement.hint' | translate }}</span>
+        </div>
+        <div class="split-preview" role="status" aria-live="polite">
+          <span>{{ 'productionArrangement.producerShare' | translate }} <strong>{{ selectedPercentages().producer }}%</strong></span>
+          <span>Ikigembe <strong>{{ selectedPercentages().platform }}%</strong></span>
+          @for (party of arrangement() === 'preserve' ? (productionTerms()?.other_parties ?? []) : []; track $index) {
+            <span>{{ party.name }} <strong>{{ party.percentage }}%</strong></span>
+          }
+        </div>
+      </div>
+      @if (productionTerms()?.effective_from; as effective) {
+        <p class="hint">{{ 'productionArrangement.latestEffective' | translate }} {{ effective | date:'medium' }}</p>
+      }
+      @if (arrangement() !== 'preserve') {
+        <div class="field">
+          <label for="f-arrangement-effective">{{ 'productionArrangement.effective' | translate }}</label>
+          <input id="f-arrangement-effective" type="datetime-local" formControlName="arrangement_effective_from" aria-describedby="arrangement-date-hint" />
+          <span id="arrangement-date-hint" class="hint">{{ 'productionArrangement.effectiveHint' | translate }}</span>
+        </div>
+        @if (productionTerms()?.arrangement === 'custom') {
+          <label class="custom-agreement-warning" for="f-replace-agreement">
+            <input id="f-replace-agreement" type="checkbox" formControlName="replace_custom_agreement" />
+            <span>{{ 'productionArrangement.confirmReplacement' | translate }}</span>
+          </label>
+        }
+      }
+    </section>
+
     <!-- ─── Media Files ─── -->
     <section class="form-section">
       <h2 class="section-title">{{ 'admin.movieForm.media' | translate }}</h2>

@@ -263,3 +263,22 @@ dialog.confirm-modal {
 .page-filter-note { color: #a1a1aa; font-size: .8rem; }
 dialog.detail-modal, dialog.confirm-modal { background: #18181b; border-color: #27272a; border-radius: 1rem; }
 @media(max-width: 600px) { .withdrawal-intro { align-items: stretch; flex-direction: column; } }
+
+.withdrawal-search { padding: 1.25rem; background: #18181b; border: 1px solid #27272a; border-radius: 12px; margin-bottom: 1rem; }
+.withdrawal-search > label { display: block; color: #e4e4e7; font-size: .875rem; font-weight: 500; margin-bottom: .625rem; }
+.withdrawal-search__controls { display: flex; gap: .625rem; flex-wrap: wrap; }
+.withdrawal-search input { flex: 1 1 240px; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1px solid #3f3f46; border-radius: 8px; background: #09090b; color: #fafafa; padding: .625rem .875rem; font: inherit; font-size: .875rem; }
+.withdrawal-search input:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+.withdrawal-search .page-filter-note { margin: .75rem 0 0; }
+.filter-tab, .action-btn { min-height: 44px; font-size: .875rem; font-weight: 500; }
+.action-btn:hover:not(:disabled) { opacity: 1; }
+.filter-tab .tab-count { font-size: .75rem; }
+.history-pagination { font-size: .875rem; }
+.table-wrap table thead th { color: #c3a250; font-size: .75rem; font-weight: 500; text-transform: none; letter-spacing: normal; }
+.badge { font-size: .75rem; font-weight: 500; }
+.badge.badge-completed { background: rgb(var(--ik-gold-rgb) / .12); color: #c3a250; }
+@media (max-width: 600px) {
+  .withdrawal-search { padding: 1rem; }
+  .withdrawal-search input { flex-basis: 100%; font-size: 1rem; }
+  .withdrawal-search__controls .action-btn { flex: 1; }
+}

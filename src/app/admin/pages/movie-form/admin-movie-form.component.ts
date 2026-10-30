@@ -11,7 +11,7 @@ import { MultipartUploadService, UploadAbortedError } from '../../../shared/serv
 import { ALLOWED_VIDEO_EXTENSIONS, extensionList, hasAllowedExtension, VIDEO_ACCEPT } from '../../../shared/models/upload.constants';
 import { uploadErrorMessage } from '../../../shared/utils/upload-error';
 import { ProducerItem } from '../../models/admin.interface';
-import { MovieDetailResponse } from '../../../shared/models/movie-api.interface';
+import { MovieDetailResponse, ProductionTerms } from '../../../shared/models/movie-api.interface';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 
 type ImageField = 'thumbnail' | 'backdrop';
@@ -73,6 +73,16 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
   saveError  = signal<string | null>(null);
   defaultFilmPrice = signal<number | null>(null);
   priceLoadFailed = signal(false);
+  productionTerms = signal<ProductionTerms | null>(null);
+  arrangement = signal('producer_produced');
+  readonly selectedPercentages = computed(() => this.arrangement() === 'preserve'
+    ? { producer: this.productionTerms()?.producer_percentage ?? 70, platform: this.productionTerms()?.platform_percentage ?? 30 }
+    : this.arrangement() === 'ikigembe_produced' ? { producer: 30, platform: 70 } : { producer: 70, platform: 30 });
+  selectArrangement(value: string) {
+    this.arrangement.set(value);
+    this.form.controls.production_arrangement.setValue(value);
+    this.form.controls.replace_custom_agreement.setValue(false);
+  }
 
   // ── File state ────────────────────────────────────────────────────────
   thumbnailFile = signal<File | null>(null);
@@ -109,6 +119,9 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     director:     [''],
     writer:       [''],
     original_language: [''],
+    production_arrangement: ['producer_produced'],
+    arrangement_effective_from: [''],
+    replace_custom_agreement: [false],
     producer:     [''],   // producer account id (sent as producer_profile)
     is_active:    [true],
   });
@@ -127,6 +140,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     if (id) {
       this.editId.set(+id);
       this.isEditMode.set(true);
+      this.selectArrangement('preserve');
       this.loadMovieForEdit(+id);
     }
     this.loadDefaultFilmPrice();
@@ -154,6 +168,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     this.movieService.getMovieDetails(id).subscribe({
       next: (res) => {
         const movie = res as EditableMovie;
+        this.productionTerms.set(movie.production_terms ?? null);
         const list = (v: string[] | string | null | undefined) => Array.isArray(v) ? v.join(', ') : (v ?? '');
         this.form.patchValue({
           title:        movie.title ?? '',
@@ -266,6 +281,13 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
   // ── Submit ─────────────────────────────────────────────────────────────
   /** `asDraft` (create only): saved as a draft — not live, the video may come later. */
   save(asDraft = false) {
+    if (this.isLoadingMovie()) return;
+    if (this.arrangement() !== 'preserve' && !this.form.controls.producer.value) {
+      this.saveError.set('productionArrangement.producerRequired'); return;
+    }
+    if (this.arrangement() !== 'preserve' && this.productionTerms()?.arrangement === 'custom' && !this.form.controls.replace_custom_agreement.value) {
+      this.saveError.set('productionArrangement.confirmRequired'); return;
+    }
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     if (this.uploading()) { this.saveError.set('admin.movieForm.errors.waitForUpload'); return; }
 
@@ -302,6 +324,15 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     const v = this.form.value;
     const fd = new FormData();
 
+    if (this.arrangement() !== 'preserve') {
+      fd.append('production_arrangement', this.arrangement());
+      fd.append('replace_custom_agreement', String(v.replace_custom_agreement ?? false));
+      if (this.productionTerms()?.share_id != null) fd.append('expected_revenue_share_id', String(this.productionTerms()!.share_id));
+      if (v.arrangement_effective_from) {
+        const [date, time] = v.arrangement_effective_from.split('T');
+        fd.append('arrangement_effective_from', kigaliDateTimeToIso(date, time));
+      }
+    }
     fd.append('title',        v.title ?? '');
     fd.append('overview',     v.overview ?? '');
     fd.append('release_date', v.release_date ?? '');
