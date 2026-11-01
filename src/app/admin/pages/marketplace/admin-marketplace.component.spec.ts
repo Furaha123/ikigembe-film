@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AdminMarketplaceComponent } from './admin-marketplace.component';
 import { AdminMarketplaceService } from '../../services/admin-marketplace.service';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
@@ -89,6 +89,8 @@ describe('AdminMarketplaceComponent (moderation)', () => {
   });
 
   it('remove video: the reason is optional', () => {
+    el().querySelector<HTMLButtonElement>('.moderation-actions-cell button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
     button('admin.marketplace.remove').click();
     fixture.detectChanges();
     button('admin.marketplace.confirm').click();
@@ -112,6 +114,9 @@ describe('AdminMarketplaceComponent (moderation)', () => {
     expect(svc.listCastingCalls).toHaveBeenCalledWith('', 1, '', '');
     expect(el().textContent).toContain('Lead role');
 
+    el().querySelector<HTMLButtonElement>('.moderation-actions-cell button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
+
     button('admin.marketplace.remove').click();
     fixture.detectChanges();
     button('admin.marketplace.confirm').click();
@@ -120,5 +125,49 @@ describe('AdminMarketplaceComponent (moderation)', () => {
     typeReason('Spam');
     button('admin.marketplace.confirm').click();
     expect(svc.removeCastingCall).toHaveBeenCalledOnceWith(7, 'Spam');
+  });
+
+  it('consolidates video actions into one menu and opens the existing player', () => {
+    const cell = el().querySelector('.moderation-actions-cell')!;
+    expect(cell.querySelectorAll(':scope > button').length).toBe(0);
+    cell.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click(); fixture.detectChanges();
+    const items = cell.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    expect(items.length).toBe(3);
+    expect(items[2].classList).toContain('destructive');
+    items[0].click(); fixture.detectChanges();
+    expect(fixture.componentInstance.previewSrc()).toBe(VIDEO.video_url);
+    expect(el().querySelector('app-video-player')).not.toBeNull();
+  });
+
+  it('reviews casting details in place, including drafts', () => {
+    svc.listCastingCalls.and.returnValue(of(pageOf([{ ...CALL, status: 'draft' as const, description: 'Looking for a lead actor.' }])));
+    const c = fixture.componentInstance;
+    c.setTab('casting'); fixture.detectChanges();
+    el().querySelector<HTMLButtonElement>('.moderation-actions-cell button[aria-haspopup="menu"]')!.click(); fixture.detectChanges();
+    el().querySelector<HTMLButtonElement>('[role="menuitem"]')!.click(); fixture.detectChanges();
+    expect(el().querySelector('.moderation-review')?.textContent).toContain('Looking for a lead actor.');
+    expect(el().querySelector('.moderation-review')?.textContent).toContain('Lead');
+    expect(c.reviewedCallId()).toBe(CALL.id);
+  });
+
+  it('omits unavailable preview and removal actions', () => {
+    const c = fixture.componentInstance;
+    expect(c.videoActions({ ...VIDEO, status: 'removed', video_url: null }).map(item => item.id)).toEqual(['review']);
+    expect(c.callActions({ ...CALL, status: 'removed' }).map(item => item.id)).toEqual(['review']);
+    c.runCallAction({ ...CALL, status: 'removed' }, { id: 'remove', event: new Event('click') });
+    expect(c.reasonDialog()).toBeNull();
+  });
+
+  it('prevents duplicate removals and closing while the decision is saving', () => {
+    const pending = new Subject<{ detail: string }>();
+    svc.removeVideo.and.returnValue(pending);
+    const c = fixture.componentInstance;
+    c.openReason('remove-video', VIDEO.id, VIDEO.title);
+    c.confirmReason(); c.confirmReason(); c.closeReason();
+    expect(svc.removeVideo).toHaveBeenCalledTimes(1);
+    expect(c.reasonDialog()).not.toBeNull();
+    expect(c.videoActions(VIDEO).every(item => item.disabled)).toBeTrue();
+    pending.next({ detail: 'ok' }); pending.complete();
+    expect(c.reasonDialog()).toBeNull();
   });
 });

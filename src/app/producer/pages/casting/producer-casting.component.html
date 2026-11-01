@@ -34,52 +34,51 @@
   </div>
 
   @if (!loading() && !error() && visible().length) {
-    <div class="cm-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
-      <div class="cm-table-scroll" tabindex="0" role="region" [attr.aria-label]="'marketplace.producerCasting.title' | translate">
-        <table class="cm-table">
-          <caption class="sr-only">{{ 'marketplace.producerCasting.title' | translate }}</caption>
-          <thead><tr>
-            <th scope="col">{{ 'marketplace.management.project' | translate }}</th>
-            <th scope="col">{{ 'marketplace.management.deadline' | translate }}</th>
-            <th scope="col">{{ 'marketplace.management.published' | translate }}</th>
-            <th scope="col">{{ 'marketplace.management.status' | translate }}</th>
-            <th scope="col" class="cm-actions-heading">{{ 'marketplace.management.actions' | translate }}</th>
-          </tr></thead>
-          <tbody>
-            @for (c of visible(); track c.id) {
-              @let state = publicationState(c);
-              @let tone = calloutTone(state);
-              <tr>
-                <th scope="row" class="cm-project-cell">
-                  <div class="cm-project">
-                    @if (c.poster_url) { <img [src]="c.poster_url" alt="" loading="lazy" class="cm-poster" /> }
-                    @else { <span class="cm-poster cm-poster--empty" aria-hidden="true">▧</span> }
-                    <div class="cm-project-copy">
-                      <span class="cm-name">{{ c.title }}</span>
-                      <p class="cm-excerpt">{{ c.description }}</p>
-                      @if (tone) {
-                        <details class="cm-notice" [class.cm-notice--danger]="tone === 'danger'">
-                          <summary>{{ 'marketplace.management.statusDetails' | translate }}</summary>
-                          <p>{{ 'marketplace.publication.' + state + 'Text' | translate }}</p>
-                          @if (c.review_note || c.removal_reason) { <p>{{ c.removal_reason || c.review_note }}</p> }
-                        </details>
-                      }
-                    </div>
+    <ul class="casting-list grid gap-3" [attr.aria-label]="'marketplace.producerCasting.title' | translate">
+      @for (c of visible(); track c.id) {
+        @let state = publicationState(c);
+        @let tone = calloutTone(state);
+        <li>
+          <article class="casting-card grid grid-cols-[minmax(0,1fr)_36px] min-[1001px]:grid-cols-[minmax(0,1fr)_auto_36px] gap-3 min-[1001px]:gap-5 bg-[#18181b] border border-[#27272a] rounded-xl p-5 hover:border-[#3f3f46] focus-within:border-[#c3a250] transition-colors"
+                   [attr.aria-labelledby]="'casting-title-' + c.id">
+            <div class="casting-card__project flex min-w-0 items-start gap-3">
+              @if (c.poster_url) { <img [src]="c.poster_url" alt="" loading="lazy" class="cm-poster" /> }
+              @else { <span class="cm-poster cm-poster--empty" aria-hidden="true">▧</span> }
+              <div class="casting-card__copy min-w-0">
+                <h2 class="cm-name" [id]="'casting-title-' + c.id">{{ c.title }}</h2>
+                <p class="cm-excerpt line-clamp-2 text-sm text-zinc-400">{{ c.description }}</p>
+                @if (tone) {
+                  <details class="cm-notice" [class.cm-notice--danger]="tone === 'danger'">
+                    <summary>{{ 'marketplace.management.statusDetails' | translate }}</summary>
+                    <p>{{ 'marketplace.publication.' + state + 'Text' | translate }}</p>
+                    @if (c.review_note || c.removal_reason) { <p>{{ c.removal_reason || c.review_note }}</p> }
+                  </details>
+                }
+              </div>
+            </div>
+            <div class="casting-card__meta flex flex-wrap items-center gap-x-5 gap-y-2">
+              <span [class]="publicationClass(state)">{{ 'marketplace.publication.' + state | translate }}</span>
+              <dl class="casting-card__dates">
+                <div>
+                  <dt>{{ 'marketplace.management.deadline' | translate }}</dt>
+                  <dd><time [attr.datetime]="c.deadline_at">{{ c.deadline_at | date:'mediumDate' }} <span class="casting-card__time">{{ c.deadline_at | date:'shortTime' }}</span></time></dd>
+                </div>
+                @if (c.published_at) {
+                  <div>
+                    <dt>{{ 'marketplace.management.published' | translate }}</dt>
+                    <dd><time [attr.datetime]="c.published_at">{{ c.published_at | date:'mediumDate' }}</time></dd>
                   </div>
-                </th>
-                <td class="cm-date"><time [attr.datetime]="c.deadline_at">{{ c.deadline_at | date:'mediumDate' }}<span>{{ c.deadline_at | date:'shortTime' }}</span></time></td>
-                <td class="cm-date">{{ c.published_at ? (c.published_at | date:'mediumDate') : '—' }}</td>
-                <td><span [class]="publicationClass(state)">{{ 'marketplace.publication.' + state | translate }}</span></td>
-                <td class="cm-row-actions">
-                  <app-action-menu [menuId]="'casting-actions-' + c.id" [label]="'castingActions.menuLabel' | translate: { title: c.title }"
-                    [items]="rowActions(c)" (selected)="runRowAction(c, $event)" />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+                }
+              </dl>
+            </div>
+            <div class="casting-card__actions cm-row-actions justify-self-end">
+              <app-action-menu [menuId]="'casting-actions-' + c.id" [label]="'castingActions.menuLabel' | translate: { title: c.title }"
+                [items]="rowActions(c)" (selected)="runRowAction(c, $event)" />
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
   }
 
 </div>

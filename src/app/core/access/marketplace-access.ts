@@ -12,8 +12,8 @@
  * - moderation (`/api/marketplace/admin/...`): admins
  * Paid entitlements (actor membership, producer plans) are not decided here: the server answers
  * 403 `{ code: 'membership_required' | 'plan_required' }` and pages show how to get one.
- * Actors are Viewer accounts; there is no Actor role. Admins only moderate:
- * the actor/producer endpoints check the role alone, so admins can't use them.
+ * Actors are Viewer accounts; there is no Actor role. Admins may browse published calls
+ * and moderate; actor/producer write endpoints remain restricted to their respective roles.
  */
 
 export type Role = 'Viewer' | 'Producer' | 'Admin';
@@ -70,7 +70,7 @@ export interface MarketplaceFeature {
 
 /** In tab order: viewers and producers each see theirs in this order. */
 export const MARKETPLACE_FEATURES: readonly MarketplaceFeature[] = [
-  { key: 'casting-calls',        labelKey: 'marketplace.nav.casting',        route: '/casting',                icon: 'casting',      roles: ['Viewer', 'Producer'], tab: true },
+  { key: 'casting-calls',        labelKey: 'marketplace.nav.casting',        route: '/casting',                icon: 'casting',      roles: ['Viewer', 'Producer', 'Admin'], tab: true },
   { key: 'my-applications',      labelKey: 'marketplace.nav.applications',   route: '/actor/applications',     icon: 'applications', roles: ['Viewer'],   requiresActive: true, tab: true },
   { key: 'actor-profile',        labelKey: 'marketplace.nav.profile',        route: '/actor/profile',          icon: 'profile',      roles: ['Viewer'],   requiresActive: true, tab: true },
   { key: 'talent-videos',        labelKey: 'marketplace.nav.videos',         route: '/actor/videos',           icon: 'videos',       roles: ['Viewer'],   requiresActive: true, tab: true },

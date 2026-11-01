@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AdminGenresComponent, genreErrorMessage } from './admin-genres.component';
 import { AdminGenre, AdminGenrePage, AdminGenresService } from '../../services/admin-genres.service';
 
@@ -47,6 +47,46 @@ describe('AdminGenresComponent', () => {
     component.status = 'active';
     component.search();
     expect(api.list).toHaveBeenCalledWith({ q: 'dra', status: 'active', page: 1, page_size: 25 });
+  });
+
+  it('opens edit from an aligned row menu without inline action buttons', () => {
+    const row = el().querySelector('tbody tr')!;
+    const trigger = row.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+    expect(row.querySelectorAll('.genre-actions-cell > button').length).toBe(0);
+    trigger.click(); fixture.detectChanges();
+    const items = row.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    expect(items.length).toBe(3);
+    expect(items[1].textContent).toContain('genreActions.deactivate');
+    expect(items[2].classList).toContain('destructive');
+    items[0].click(); fixture.detectChanges();
+    expect(component.editing()?.name).toBe('Drama');
+    expect(el().querySelector('.genre-drawer')).not.toBeNull();
+  });
+
+  it('offers activation for inactive genres and confirms deletion before sending', () => {
+    const row = el().querySelectorAll('tbody tr')[1];
+    row.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click(); fixture.detectChanges();
+    const items = row.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    expect(items[1].textContent).toContain('genreActions.activate');
+    items[2].click(); fixture.detectChanges();
+    const dialog = el().querySelector('dialog')!;
+    expect(dialog.open).toBeTrue();
+    expect(dialog.textContent).toContain('Old');
+    expect(api.remove).not.toHaveBeenCalled();
+    component.cancelDelete();
+    expect(dialog.open).toBeFalse();
+  });
+
+  it('disables menu actions and prevents duplicate mutations while a row is saving', () => {
+    const pending = new Subject<AdminGenre>();
+    api.update.and.returnValue(pending);
+    const row = component.data()!.results[0];
+    component.runRowAction(row, { id: 'toggle', event: new Event('click') });
+    component.runRowAction(row, { id: 'toggle', event: new Event('click') });
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(component.rowActions(row).every(item => item.disabled)).toBeTrue();
+    pending.next({ ...row, is_active: false }); pending.complete();
+    expect(component.rowActions(component.data()!.results[0])[1].label).toBe('genreActions.activate');
   });
 
   it('shows a load error with retry', () => {

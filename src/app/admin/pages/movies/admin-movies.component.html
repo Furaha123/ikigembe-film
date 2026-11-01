@@ -58,7 +58,8 @@
         <button class="action-btn neutral" (click)="loadSubmissions(submissionsPage())">{{ 'admin.movies.errors.retry' | translate }}</button>
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="film-table-shell bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.movies.title' | translate">
         <table>
           <thead>
             <tr>
@@ -69,7 +70,7 @@
               <th>{{ 'admin.movies.colDuration' | translate }}</th>
               <th>{{ 'admin.movies.colSubmitted' | translate }}</th>
               <th>{{ 'admin.movies.colStatus' | translate }}</th>
-              <th>{{ 'admin.movies.colActions' | translate }}</th>
+              <th class="film-actions-heading">{{ 'admin.movies.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -85,34 +86,15 @@
                   <app-film-status-badge class="film-status-wrap" [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
                 </td>
                 <td class="film-actions-cell" (click)="$event.stopPropagation()">
-                  <div class="film-actions">
-                  @if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
-                    <button class="action-btn approve" (click)="approveSubmission(s.id)" [disabled]="actionId() === s.id">
-                      {{ actionId() === s.id ? '…' : ('admin.movies.approve' | translate) }}
-                    </button>
-                    <button class="action-btn reject" (click)="openRejectSubmission(s)">{{ 'admin.movies.reject' | translate }}</button>
-                  }
-                  @if (s.status === 'pending_review' || s.status === 'pending_admin_review' || s.status === 'changes_requested') {
-                    <button class="action-btn changes" (click)="openRequestChanges(s); $event.stopPropagation()">{{ 'admin.movies.changes' | translate }}</button>
-                  }
-                  @if (canPublish(s)) {
-                    <button class="action-btn approve" (click)="openLifecycle(s, 'publish')">{{ 'admin.movies.lifecycle.publish' | translate }}</button>
-                  }
-                  @if (canSchedule(s)) {
-                    <button class="action-btn neutral" (click)="openLifecycle(s, 'schedule')">
-                      {{ (lifecycleOf(s) === 'scheduled' ? 'admin.movies.lifecycle.reschedule' : 'admin.movies.lifecycle.schedule') | translate }}
-                    </button>
-                  }
-                  @if (canUnpublish(s)) {
-                    <button class="action-btn reject" (click)="openLifecycle(s, 'unpublish')">{{ 'admin.movies.lifecycle.unpublish' | translate }}</button>
-                  }
-                  <button class="action-btn danger" (click)="openRemoveConfirm(s.id)">{{ 'admin.movies.remove' | translate }}</button>
-                  </div>
+                  <app-action-menu [menuId]="'submission-actions-' + s.id"
+                    [label]="'admin.movies.actionMenuLabel' | translate: { title: s.title }"
+                    [items]="submissionActions(s)" (selected)="runSubmissionAction(s, $event)" />
                 </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
       </div>
 
       @if (submissionsTotalPages() > 1) {
@@ -136,7 +118,8 @@
         @for (i of [1,2,3,4]; track i) { <div class="row-skeleton"></div> }
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="film-table-shell bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.movies.title' | translate">
         <table>
           <thead>
             <tr>
@@ -147,7 +130,7 @@
               <th>{{ 'admin.movies.colPrice' | translate }}</th>
               <th>{{ 'admin.movies.colReleaseDate' | translate }}</th>
               <th [title]="'admin.movies.pinHero' | translate">{{ 'admin.movies.colHero' | translate }}</th>
-              <th>{{ 'admin.movies.colActions' | translate }}</th>
+              <th class="film-actions-heading">{{ 'admin.movies.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -160,8 +143,7 @@
                 <td>{{ movie.price | number }}</td>
                 <td class="muted">{{ movie.release_date | date:'mediumDate' }}</td>
                 <td class="td-hero">
-                  <button class="hero-pin-btn" [class.pinned]="movie.is_featured"
-                          (click)="toggleFeatured(movie, $event)"
+                  <span class="hero-pin-indicator" [class.pinned]="movie.is_featured"
                           [title]="(movie.is_featured ? 'admin.movies.unpinHero' : 'admin.movies.pinHero') | translate"
                           [attr.aria-label]="(movie.is_featured ? 'admin.movies.unpinHero' : 'admin.movies.pinHero') | translate">
                     @if (movie.is_featured) {
@@ -169,19 +151,18 @@
                     } @else {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     }
-                  </button>
+                  </span>
                 </td>
                 <td class="film-actions-cell">
-                  <div class="film-actions">
-                  <button class="action-btn edit" (click)="goToEdit(movie.id)">{{ 'admin.movies.edit' | translate }}</button>
-                  <button class="action-btn neutral" (click)="revenueMovie.set(movie)">{{ 'admin.revenue.open' | translate }}</button>
-                  <button class="action-btn danger" (click)="confirmDeleteMovie(movie.id)" [disabled]="actionId() === movie.id">{{ 'admin.movies.delete' | translate }}</button>
-                  </div>
+                  <app-action-menu [menuId]="'catalog-actions-' + movie.id"
+                    [label]="'admin.movies.actionMenuLabel' | translate: { title: movie.title }"
+                    [items]="catalogActions(movie)" (selected)="runCatalogAction(movie, $event)" />
                 </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
       </div>
     }
   }

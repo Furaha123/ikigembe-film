@@ -11,11 +11,12 @@ import { MovieService } from '../../shared/services/movie.service';
 import { MovieCarouselComponent } from "../../shared/components/movie-carousel/movie-carousel.component";
 import { IVideoContent } from '../../shared/models/video-content.interface';
 import { AuthService } from '../../shared/services/auth.service';
+import { BrowseCastingComponent } from './browse-casting.component';
 
 @Component({
   selector: 'app-browse',
   standalone: true,
-  imports: [CommonModule, HeaderComponent, BannerComponent, MovieCarouselComponent, FooterComponent, AdSlotComponent, TranslatePipe],
+  imports: [CommonModule, HeaderComponent, BannerComponent, MovieCarouselComponent, FooterComponent, AdSlotComponent, TranslatePipe, BrowseCastingComponent],
   templateUrl: './browse.component.html',
   styleUrls: ['./browse.component.scss']
 })

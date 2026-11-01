@@ -75,23 +75,28 @@ $muted: #888;
 
 .actions { display: flex; gap: 0.5rem; }
 
-// Film lists grow with their rows; the document owns vertical scrolling.
+.film-table-shell { background: #18181b; border: 1px solid #27272a; border-radius: 12px; overflow: hidden; margin-bottom: 1rem; }
+// Film lists scroll horizontally when needed; popover menus render above the container.
 .films-page .table-wrap {
   height: auto;
   max-height: none;
-  overflow: visible;
-  margin-bottom: 1rem;
+  overflow-x: auto;
+  margin-bottom: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  &:focus-visible { outline: 2px solid #c3a250; outline-offset: -2px; }
 
-  table { min-width: 0; table-layout: fixed; }
+  table { min-width: 760px; table-layout: fixed; }
   th, td { padding: .625rem .5rem; vertical-align: middle; overflow-wrap: anywhere; }
   th { font-size: .6875rem; letter-spacing: .025em; }
   td { font-size: .8125rem; }
   th:first-child { width: 16%; }
-  th:last-child { width: 28%; }
-  .film-actions-cell { display: table-cell; }
+  th:last-child, .film-actions-cell { width: 64px; box-sizing: border-box; text-align: right; }
+  .film-actions-cell { display: table-cell; vertical-align: middle; }
 }
-.film-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-width: 0; }
-.film-actions .action-btn { min-height: 36px; max-width: 100%; padding: .375rem .625rem; white-space: normal; overflow-wrap: anywhere; }
+.film-actions-cell app-action-menu { vertical-align: middle; }
+.hero-pin-indicator { display: inline-flex; align-items: center; color: #71717a; &.pinned { color: #c3a250; } }
 .films-page .page-header { margin-bottom: 1rem; }
 .films-page .tabs { margin-bottom: 1rem; }
 

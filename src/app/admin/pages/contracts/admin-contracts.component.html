@@ -71,11 +71,11 @@
               <td class="date-cell">{{ formatDate(c.expires_at) }}
                 @if (canTerminate(c)) { <small [class.text-warning]="daysRemaining(c) <= 30">{{ 'admin.contractsPage.daysShort' | translate: { days: daysRemaining(c) } }}</small> }
               </td>
-              <td><div class="row-actions flex items-center gap-2" role="group" [attr.aria-label]="('admin.contractsPage.actions' | translate) + ' #' + c.id">
-                <button type="button" class="action-button primary bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [attr.aria-label]="('admin.contractsPage.review' | translate) + ' #' + c.id" [attr.aria-expanded]="expanded() === c.id" [attr.aria-controls]="'contract-details-' + c.id" (click)="expanded.set(expanded() === c.id ? null : c.id)">{{ 'admin.contractsPage.review' | translate }}</button>
-                @if (c.has_identity_document) { <button type="button" class="action-button" (click)="viewing.set(c)">{{ 'admin.contractsPage.viewDocument' | translate }}</button> }
-                @if (canTerminate(c)) { <button type="button" class="action-button danger" (click)="openTermination(c)">{{ 'admin.contractsPage.terminate' | translate }}</button> }
-              </div></td>
+              <td class="row-actions-cell align-middle text-right">
+                <app-action-menu [menuId]="'contract-actions-' + c.id"
+                  [label]="'admin.contractsPage.actionMenuLabel' | translate: { id: c.id }"
+                  [items]="rowActions(c)" (selected)="runRowAction(c, $event)" />
+              </td>
             </tr>
             @if (expanded() === c.id) {
               <tr class="details-row" [id]="'contract-details-' + c.id"><td colspan="6">

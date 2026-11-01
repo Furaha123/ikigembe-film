@@ -15,6 +15,7 @@ import {
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
 
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 type Tab = 'videos' | 'casting';
 
 interface ReasonDialog {
@@ -35,7 +36,7 @@ const CALL_STATUSES: (CastingCallStatus | '')[] = ['', 'published', 'draft', 'cl
 @Component({
   selector: 'app-admin-marketplace',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent],
+  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent, ActionMenuComponent],
   templateUrl: './admin-marketplace.component.html',
   styleUrls: [
     '../movies/admin-movies.component.scss',
@@ -111,6 +112,37 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
   reason         = signal('');
   reasonError    = signal<string | null>(null);
   previewSrc     = signal<string | null>(null);
+  readonly reviewedVideoId = signal<number | null>(null);
+  readonly reviewedCallId = signal<number | null>(null);
+
+  videoActions(video: ActorVideo): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [];
+    if (video.video_url) items.push({ id: 'preview', label: 'marketplace.common.watch' });
+    items.push({ id: 'review', label: this.reviewedVideoId() === video.id ? 'moderationActions.closeReview' : 'moderationActions.review' });
+    if (video.status !== 'removed') items.push({ id: 'remove', label: 'admin.marketplace.remove', danger: true });
+    return items.map(item => ({ ...item, disabled: this.actionId() !== null }));
+  }
+
+  callActions(call: CastingCall): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ id: 'review', label: this.reviewedCallId() === call.id ? 'moderationActions.closeReview' : 'moderationActions.review' }];
+    if (call.status !== 'removed') items.push({ id: 'remove', label: 'admin.marketplace.remove', danger: true });
+    return items.map(item => ({ ...item, disabled: this.actionId() !== null }));
+  }
+
+  runVideoAction(video: ActorVideo, action: { id: string; event: Event }): void {
+    if (!this.videoActions(video).some(item => item.id === action.id && !item.disabled)) return;
+    if (action.id === 'preview') this.preview(video);
+    else if (action.id === 'review') this.reviewedVideoId.set(this.reviewedVideoId() === video.id ? null : video.id);
+    else if (action.id === 'remove') this.openReason('remove-video', video.id, video.title);
+  }
+
+  runCallAction(call: CastingCall, action: { id: string; event: Event }): void {
+    if (!this.callActions(call).some(item => item.id === action.id && !item.disabled)) return;
+    if (action.id === 'review') this.reviewedCallId.set(this.reviewedCallId() === call.id ? null : call.id);
+    else if (action.id === 'remove') this.openReason('remove-call', call.id, call.title);
+  }
+
+  closeReason(): void { if (this.actionId() === null) this.reasonDialog.set(null); }
 
   // ─────────────────────────────────────────────────────
   ngOnInit(): void {
@@ -211,7 +243,7 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
 
   confirmReason(): void {
     const d = this.reasonDialog();
-    if (!d) return;
+    if (!d || this.actionId() !== null) return;
     const reason = this.reason().trim();
     if (d.required && !reason) { this.reasonError.set('admin.marketplace.reasonRequired'); return; }
     const req: Observable<unknown> = d.kind === 'remove-video'

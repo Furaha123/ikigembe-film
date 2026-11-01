@@ -9,6 +9,7 @@ import {
 import { Subscription } from 'rxjs';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 
 /**
  * Abuse report queue. Resolving records the decision (audit-logged, reporter told); any action on the
@@ -18,7 +19,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
   selector: 'app-admin-abuse-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, LoadingSkeletonComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, LoadingSkeletonComponent, ActionMenuComponent],
   templateUrl: './admin-abuse-reports.component.html',
   styleUrls: ['../payments/admin-payments.component.scss', './admin-abuse-reports.component.scss'],
 })
@@ -104,6 +105,25 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
     if (this.busyId() !== null) return;
     this.resolving.set(null);
     this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  rowActions(report: AdminAbuseReport): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [
+      { id: 'review', label: this.expandedId() === report.id ? 'admin.abuse.hideReview' : 'admin.abuse.reviewReport' },
+    ];
+    if (report.status === 'open') {
+      items.push(
+        { id: 'actioned', label: 'admin.abuse.markActioned' },
+        { id: 'dismissed', label: 'admin.abuse.dismiss' },
+      );
+    }
+    return items.map(item => ({ ...item, disabled: this.busyId() !== null }));
+  }
+
+  runRowAction(report: AdminAbuseReport, action: { id: string; event: Event }): void {
+    if (!this.rowActions(report).some(item => item.id === action.id && !item.disabled)) return;
+    if (action.id === 'review') this.toggleReview(report.id);
+    else if (action.id === 'actioned' || action.id === 'dismissed') this.startResolve(report.id, action.id);
   }
 
   startResolve(id: number, status: 'actioned' | 'dismissed'): void {

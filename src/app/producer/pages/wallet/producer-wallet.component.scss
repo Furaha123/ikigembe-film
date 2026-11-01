@@ -279,19 +279,89 @@ $muted: #888;
 .submit-btn:not(.secondary) { @include payout.primary; }
 .form-card, .stat-card { background: #18181b; border-color: #27272a; border-radius: 1rem; }
 .form-card { padding: 1.5rem; }
-.withdrawal-dialog { @include payout.card; width: min(500px, calc(100vw - 2rem)); box-sizing: border-box; color: #fafafa; max-height: calc(100dvh - 2rem); overflow-y: auto; box-shadow: 0 24px 100px #0009; }
-.withdrawal-dialog::backdrop { background: #09090bcc; backdrop-filter: blur(6px); }
-.dialog-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
-.dialog-heading h2 { font-size: 1.4rem; margin: 0; }
-.dialog-close { background: transparent; color: #a1a1aa; border: 1px solid #27272a; border-radius: .5rem; width: 36px; height: 36px; font-size: 1.5rem; cursor: pointer; }
-.destination-confirmation { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; margin: 1.25rem 0; border: 1px solid #27272a; border-radius: .75rem; background: #09090b66; }
-.destination-confirmation .eyebrow { margin: 0; }
-.destination-confirmation small { color: #a1a1aa; line-height: 1.6; }
-.withdrawal-field { display: grid; gap: .65rem; font-size: .85rem; color: #d4d4d8; }
-.withdrawal-field input { box-sizing: border-box; width: 100%; border: 1px solid #3f3f46; border-radius: .75rem; background: #09090b; padding: 1rem; color: #fafafa; font: inherit; font-size: 1.25rem; }
-.withdrawal-field input:focus { outline: 2px solid #c3a250; outline-offset: 2px; }
-.dialog-actions { display: flex; gap: .75rem; margin-top: 1.5rem; }
-.dialog-actions .submit-btn { flex: 1; }
+.withdrawal-status { display: flex; align-items: center; gap: .625rem; margin: .75rem 0 0; padding: .75rem; border: 1px solid #3f3f46; border-radius: .75rem; background: rgb(39 39 42 / .5); color: #d4d4d8; font-size: .75rem; line-height: 1.5;
+  svg { flex: none; color: #c3a250; }
+  span { min-width: 0; overflow-wrap: anywhere; }
+}
+.withdrawal-dialog {
+  @include payout.card;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(448px, calc(100vw - 2rem));
+  max-width: 448px;
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  overflow-y: auto;
+  color: #f4f4f5;
+  font-size: .875rem;
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: 0 25px 50px -12px #0009;
+  &::backdrop { background: #09090bcc; backdrop-filter: blur(6px); }
+
+  .withdrawal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .withdrawal-heading { min-width: 0; }
+  .withdrawal-kicker { display: block; margin-bottom: .375rem; color: #c3a250; font-size: .625rem; line-height: 1.5; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  h2 { margin: 0; color: #f4f4f5; font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
+  .withdrawal-subtitle { margin: .375rem 0 0; color: #a1a1aa; font-size: .75rem; line-height: 1.6; }
+  .withdrawal-close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; background: transparent; color: #a1a1aa; border: 1px solid #27272a; border-radius: .5rem; cursor: pointer;
+    &:hover:not(:disabled) { background: #27272a; color: #f4f4f5; }
+  }
+  .withdrawal-form { display: grid; gap: 1rem; min-width: 0; margin: 1.25rem 0 0; }
+  .withdrawal-label { display: block; color: #a1a1aa; font-size: .6875rem; line-height: 1.5; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+  .withdrawal-available { display: grid; gap: .5rem; min-width: 0; padding: 1rem; background: #111113; border: 1px solid #27272a; border-radius: .75rem;
+    strong { color: #f4f4f5; font-size: 1.5rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  }
+  .destination-confirmation { display: grid; gap: .875rem; min-width: 0; padding: 1rem; border: 1px solid #303034; border-radius: .75rem; }
+  .withdrawal-destination-heading { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: .75rem; align-items: center;
+    strong { display: block; margin-top: .25rem; font-size: .875rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+  }
+  .withdrawal-destination-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #3f3f46; border-radius: .625rem; background: #27272a; color: #c3a250; }
+  .withdrawal-network { display: block; margin-top: .125rem; color: #a1a1aa; font-size: .8125rem; overflow-wrap: anywhere; }
+  .withdrawal-destination-note { margin: 0; padding-top: .75rem; border-top: 1px solid #27272a; color: #a1a1aa; font-size: .75rem; line-height: 1.6; }
+  .withdrawal-field-group { display: grid; gap: .5rem; min-width: 0; }
+  .withdrawal-input { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; min-width: 0; border: 1px solid #3f3f46; border-radius: .625rem; background: #27272a;
+    &:focus-within { border-color: #c3a250; box-shadow: 0 0 0 1px #c3a250; }
+    input { display: block; box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: .75rem .875rem .75rem 0; border: 0; border-radius: 0 .625rem .625rem 0; background: transparent; color: #f4f4f5; font: inherit; font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; appearance: textfield;
+      &:focus { outline: none; box-shadow: none; }
+      &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; }
+      &[readonly] { opacity: .7; }
+    }
+  }
+  .withdrawal-input__prefix { display: grid; place-items: center; height: 48px; color: #a1a1aa; font-size: 1rem; line-height: 1.5; font-weight: 500; }
+  .withdrawal-limit { margin: 0; color: #a1a1aa; font-size: .6875rem; line-height: 1.5; }
+  .withdrawal-error { margin: 0; padding: .75rem; border: 1px solid rgb(248 113 113 / .3); border-radius: .75rem; background: rgb(248 113 113 / .06); color: #f87171; font-size: .75rem; line-height: 1.5; }
+  .withdrawal-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #27272a; }
+  .withdrawal-form .withdrawal-footer { margin-top: 0; }
+  .withdrawal-button { @include payout.primary; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; box-sizing: border-box; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: .625rem 1rem; border-radius: .75rem; font: inherit; font-size: .875rem; font-weight: 500; line-height: 1.5; text-decoration: none; text-align: center; cursor: pointer; transition: background-color .15s, border-color .15s;
+    &--secondary { background: transparent; border-color: #3f3f46; color: #d4d4d8;
+      &:hover:not(:disabled) { background: #27272a; border-color: #52525b; }
+    }
+  }
+  .withdrawal-close:disabled { opacity: .5; cursor: not-allowed; }
+  .withdrawal-close:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+  .withdrawal-result { padding-top: 1.25rem;
+    h3 { margin: .75rem 0 .375rem; font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
+    &:focus { outline: none; }
+  }
+  .withdrawal-result__icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgb(195 162 80 / .3); border-radius: 50%; background: rgb(195 162 80 / .1); color: #c3a250; font-size: 1.25rem; }
+  .withdrawal-processing-spinner { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid rgb(195 162 80 / .25); border-top-color: #c3a250; border-radius: 50%; animation: spin .9s linear infinite; }
+  .withdrawal-result--failed .withdrawal-result__icon { color: #f87171; background: rgb(248 113 113 / .1); border-color: rgb(248 113 113 / .3); }
+  .withdrawal-result--completed .withdrawal-result__icon { animation: withdrawal-confirmed .2s ease-out; }
+  @keyframes withdrawal-confirmed { from { opacity: .4; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+  .withdrawal-receipt { display: grid; gap: .75rem; margin: 1rem 0 0; padding: 1rem; border: 1px solid #27272a; border-radius: .75rem;
+    > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; gap: 1rem; }
+    dt { color: #a1a1aa; font-size: .75rem; }
+    dd { margin: 0; min-width: 0; color: #f4f4f5; font-size: .875rem; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+      span { display: block; margin-top: .25rem; color: #a1a1aa; font-size: .75rem; }
+    }
+  }
+  @media (max-width: 360px) { padding: 1.25rem; .withdrawal-footer { gap: .5rem; } .withdrawal-button { padding-inline: .75rem; font-size: .8125rem; } }
+  @media (prefers-reduced-motion: reduce) { .withdrawal-button { transition: none; } .withdrawal-processing-spinner, .withdrawal-result--completed .withdrawal-result__icon { animation: none; } }
+}
+
 .payout-table .badge.processing, .payout-table .badge.pending { @include payout.active-status; }
 .payout-destination {
   // bg-[#18181b] border border-[#27272a] rounded-2xl p-6 max-w-xl mx-auto

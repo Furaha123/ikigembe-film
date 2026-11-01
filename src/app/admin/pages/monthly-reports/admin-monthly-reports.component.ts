@@ -6,6 +6,7 @@ import { AdminSectionTabsComponent } from '../../shared/components/admin-section
 import { AdminFinanceService, MonthlyReport, MonthlyReportSummary } from '../../services/admin-finance.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
+import { AdminPlanBadgeComponent } from '../../shared/components/plan-badge.component';
 
 /**
  * Monthly reports: frozen snapshots (revenue and refunds from the ledger, views, users, films,
@@ -14,7 +15,7 @@ import { MonthPickerComponent } from '../../../shared/components/month-picker/mo
 @Component({
   selector: 'app-admin-monthly-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, MonthPickerComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, MonthPickerComponent, AdminPlanBadgeComponent],
   templateUrl: './admin-monthly-reports.component.html',
   styleUrls: ['../payments/admin-payments.component.scss', './monthly-export.scss', './admin-monthly-reports.component.scss'],
 })

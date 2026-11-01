@@ -35,10 +35,39 @@ describe('AdminContractsComponent', () => {
   it('keeps metadata collapsed and allows expanding the details', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).not.toContain(ACTIVE.ip_address);
-    (el.querySelector('.row-actions button') as HTMLButtonElement).click();
+    const trigger = el.querySelector<HTMLButtonElement>('.row-actions-cell button[aria-haspopup="menu"]')!;
+    expect(el.querySelectorAll('.row-actions-cell > button').length).toBe(0);
+    trigger.click(); fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('[role="menuitem"]')!.click();
     fixture.detectChanges();
     expect(el.textContent).toContain(ACTIVE.ip_address);
-    expect(el.querySelector('.row-actions button')?.getAttribute('aria-expanded')).toBe('true');
+    expect(component.expanded()).toBe(ACTIVE.id);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens termination confirmation from the destructive menu action without submitting', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('.row-actions-cell button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
+    const items = el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    expect(items.length).toBe(3);
+    expect(items[1].textContent).toContain('admin.contractsPage.viewDocument');
+    expect(items[2].classList).toContain('destructive');
+    items[2].click(); fixture.detectChanges();
+    expect(el.querySelector('.termination-dialog')).not.toBeNull();
+    expect(admin.terminateContract).not.toHaveBeenCalled();
+    component.closeTermination(); fixture.detectChanges();
+    expect(document.activeElement).toBe(el.querySelector('.row-actions-cell button[aria-haspopup="menu"]'));
+  });
+
+  it('omits unavailable ID and termination actions', () => {
+    const expired = { ...ACTIVE, has_identity_document: false, status: 'expired' as const };
+    component.contracts.set([expired]); fixture.detectChanges();
+    expect(component.rowActions(expired).map(item => item.id)).toEqual(['review']);
+    component.runRowAction(expired, { id: 'terminate', event: new Event('click') });
+    component.runRowAction(expired, { id: 'identity', event: new Event('click') });
+    expect(component.terminating()).toBeNull();
+    expect(component.viewing()).toBeNull();
   });
 
   it('keeps terminated contracts out of the expired filter even after their expiry date', () => {

@@ -20,7 +20,7 @@
     <ul class="member-kpis" [attr.aria-label]="'admin.members.activeNow' | translate">
       @for (p of plans; track p) {
         <li>
-          <button type="button" class="member-kpi" [class.member-kpi--on]="filters.plan === p && filters.status === 'active'"
+          <button type="button" [class]="'member-kpi member-kpi--' + p" [class.member-kpi--on]="filters.plan === p && filters.status === 'active'"
                   [attr.aria-pressed]="filters.plan === p && filters.status === 'active'" (click)="showActive(p)">
             <span class="member-kpi__value">{{ d.active[p] | number }}</span>
             <span class="member-kpi__label">{{ 'admin.members.activePlan.' + p | translate }}</span>
@@ -74,7 +74,7 @@
       <span>{{ 'admin.members.plan' | translate }}</span>
       <select name="plan" [(ngModel)]="filters.plan">
         <option value="">{{ 'admin.members.allPlans' | translate }}</option>
-        @for (p of plans; track p) { <option [value]="p">{{ 'admin.members.planLabel.' + p | translate }}</option> }
+        @for (p of plans; track p) { <option [value]="p">{{ 'admin.members.planFilter.' + p | translate }}</option> }
       </select>
     </label>
     <label class="field">
@@ -105,7 +105,7 @@
     @if (d.results.length === 0) {
       <div class="empty-state">{{ 'admin.members.empty' | translate }}</div>
     } @else {
-      <div class="table-wrap" [class.is-loading]="loading()">
+      <div class="table-wrap member-table bg-[#18181b] border border-[#27272a]" [class.is-loading]="loading()">
         <table class="ledger">
           <thead>
             <tr>
@@ -125,7 +125,7 @@
                   @if (r.user.phone_number) { <span class="muted block">{{ r.user.phone_number }}</span> }
                 </td>
                 <td>
-                  <span [class]="'plan-tag plan-' + r.plan">{{ 'admin.members.planLabel.' + r.plan | translate }}</span>
+                  <app-admin-plan-badge [plan]="r.plan" />
                   @if (r.years_bought > 1) {
                     <span class="muted block">{{ 'admin.members.yearsBought' | translate: { n: r.years_bought, since: (r.member_since | date:'MMM y') } }}</span>
                   }

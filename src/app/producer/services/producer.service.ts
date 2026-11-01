@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, filter, map, take } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MovieUploadField, MultipartUploadApi } from '../../shared/models/upload.interface';
 import { MovieUploadService } from '../../shared/services/movie-upload.service';
@@ -320,6 +320,17 @@ export class ProducerService {
   getWithdrawals(page = 1): Observable<ProducerWithdrawalPage> {
     return this.http.get<ProducerWithdrawalPage>(
       `${BASE}/producer/dashboard/withdrawals/?page=${page}`
+    );
+  }
+
+  /** Read-only status lookup by ID, including older pages; never initiates another transfer. */
+  getWithdrawal(id: number): Observable<ProducerWithdrawal | null> {
+    const contains = (page: ProducerWithdrawalPage) => page.results.some(row => row.id === id);
+    return this.getWithdrawals().pipe(
+      expand(page => !contains(page) && page.page < page.total_pages ? this.getWithdrawals(page.page + 1) : EMPTY),
+      filter(page => contains(page) || page.page >= page.total_pages),
+      take(1),
+      map(page => page.results.find(row => row.id === id) ?? null),
     );
   }
 

@@ -173,11 +173,11 @@
         @if (d.memberships; as ms) {
           <h3>{{ 'admin.monthlyReports.memberships' | translate }}</h3>
           <dl class="facts">
-            <dt>{{ 'admin.monthlyReports.planActor' | translate }}</dt>
+            <dt><app-admin-plan-badge plan="actor" /></dt>
             <dd>{{ 'admin.monthlyReports.planCounts' | translate: { paid: (ms.actor.paid | number), active: (ms.actor.active | number) } }}</dd>
-            <dt>{{ 'admin.monthlyReports.planFull' | translate }}</dt>
+            <dt><app-admin-plan-badge plan="producer_full" /></dt>
             <dd>{{ 'admin.monthlyReports.planCounts' | translate: { paid: (ms.producer_full.paid | number), active: (ms.producer_full.active | number) } }}</dd>
-            <dt>{{ 'admin.monthlyReports.planView' | translate }}</dt>
+            <dt><app-admin-plan-badge plan="producer_view" /></dt>
             <dd>{{ 'admin.monthlyReports.planCounts' | translate: { paid: (ms.producer_view.paid | number), active: (ms.producer_view.active | number) } }}</dd>
           </dl>
         }

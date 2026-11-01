@@ -12,11 +12,12 @@ test('an admin filters films by publication status; the API refuses to publish a
   await expect(page.locator('tbody tr', { hasText: FILMS.released })).toHaveCount(0);
   await expect(row.locator('app-film-status-badge')).toContainText('Scheduled');
   await expect(row.locator('app-film-status-badge')).toContainText('(Kigali time)');
-  await expect(row.getByRole('button', { name: 'Reschedule…' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Unpublish…' })).toBeVisible();
+  await row.getByRole('button', { name: /Actions for/ }).click();
+  await expect(row.getByRole('menuitem', { name: 'Reschedule…' })).toBeVisible();
+  await expect(row.getByRole('menuitem', { name: 'Unpublish…' })).toBeVisible();
 
   // Seed films have no poster, so publishing is refused and nothing changes (the server rolls it back).
-  await row.getByRole('button', { name: 'Publish now' }).click();
+  await row.getByRole('menuitem', { name: 'Publish now' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Publish this film now?');
   await dialog.getByRole('button', { name: 'Publish now' }).click();
@@ -38,11 +39,12 @@ test('an admin schedules, publishes and unpublishes an approved film', async ({ 
   const dialog = page.getByRole('dialog');
   const notice = page.getByRole('status').filter({ hasText: FILMS.unpublished });
   await expect(badge).toContainText('Unpublished');
-  await expect(row.getByRole('button', { name: 'Unpublish…' })).toHaveCount(0);
+  await expect(row.getByRole('menuitem', { name: 'Unpublish…' })).toHaveCount(0);
 
   // Schedule: the field is read as Kigali time, and the API confirms the same wall-clock time.
   const year = new Date().getFullYear() + 1;
-  await row.getByRole('button', { name: 'Schedule…' }).click();
+  await row.getByRole('button', { name: /Actions for/ }).click();
+  await row.getByRole('menuitem', { name: 'Schedule…' }).click();
   await dialog.getByLabel('Release date and time (Kigali time)').fill(`${year}-11-01T20:00`);
   await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -51,14 +53,16 @@ test('an admin schedules, publishes and unpublishes an approved film', async ({ 
   await expect(badge).toContainText(`1 Nov ${year}, 20:00`);
 
   // Publish now moves the release to now.
-  await row.getByRole('button', { name: 'Publish now' }).click();
+  await row.getByRole('button', { name: /Actions for/ }).click();
+  await row.getByRole('menuitem', { name: 'Publish now' }).click();
   await dialog.getByRole('button', { name: 'Publish now' }).click();
   await expect(dialog).toBeHidden();
   await expect(badge).toContainText('Published');
-  await expect(row.getByRole('button', { name: 'Publish now' })).toHaveCount(0);
+  await expect(row.getByRole('menuitem', { name: 'Publish now' })).toHaveCount(0);
 
   // Unpublish with a reason; a released film can't be scheduled again, but can be published again.
-  await row.getByRole('button', { name: 'Unpublish…' }).click();
+  await row.getByRole('button', { name: /Actions for/ }).click();
+  await row.getByRole('menuitem', { name: 'Unpublish…' }).click();
   await dialog.getByLabel('Reason (optional, kept in the audit log)').fill('E2E: rights check');
   await dialog.getByRole('button', { name: 'Unpublish', exact: true }).click();
   await expect(dialog).toBeHidden();

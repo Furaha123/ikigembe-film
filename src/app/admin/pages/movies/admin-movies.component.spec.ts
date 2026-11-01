@@ -64,6 +64,33 @@ describe('AdminMoviesComponent — publication', () => {
     expect(c.lifecycleOf(c.submissions()[0])).toBe('published');
   });
 
+  it('uses one menu per row and opens request changes without opening the detail panel', () => {
+    setup([film({ status: 'pending_review', lifecycle_status: 'in_review' })]);
+    const row = el().querySelector('tbody tr')!;
+    expect(row.querySelectorAll('.film-actions-cell > button').length).toBe(0);
+    const trigger = row.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+    trigger.click(); fixture.detectChanges();
+    expect(c.selectedSubmission()).toBeNull();
+    const items = Array.from(row.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    expect(items.find(item => item.textContent?.includes('admin.movies.reject'))?.classList).toContain('destructive');
+    items.find(item => item.textContent?.includes('admin.movies.requestChangesAction'))!.click();
+    fixture.detectChanges();
+    expect(c.requestChangesModal()?.id).toBe(7);
+    expect(c.selectedSubmission()).toBeNull();
+  });
+
+  it('guards status-dependent actions and disables menus during a mutation', () => {
+    setup([film({ lifecycle_status: 'published', is_active: true })]);
+    const row = c.submissions()[0];
+    c.runSubmissionAction(row, { id: 'approve', event: new Event('click') });
+    c.runSubmissionAction(row, { id: 'schedule', event: new Event('click') });
+    expect(c.lifecycleDialog()).toBeNull();
+    c.actionId.set(row.id);
+    expect(c.submissionActions(row).every(item => item.disabled)).toBeTrue();
+    c.runSubmissionAction(row, { id: 'remove', event: new Event('click') });
+    expect(c.removeConfirmId()).toBeNull();
+  });
+
   it('reloads page 1 with the chosen lifecycle filter', () => {
     setup([film()]);
     c.setLifecycleFilter('scheduled');

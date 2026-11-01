@@ -39,19 +39,27 @@ describe('AdminAbuseReportsComponent', () => {
     expect(el.querySelector('.report-id')?.textContent).toContain('#4');
     expect(el.querySelector('.report-reporter')?.textContent).toContain('v@example.com');
     expect(el.querySelector('.report-status')?.textContent).toContain('admin.abuse.tableStatus.open');
-    const review = el.querySelector<HTMLButtonElement>('.report-actions .btn')!;
+    const trigger = el.querySelector<HTMLButtonElement>('.report-row-actions button[aria-haspopup="menu"]')!;
+    expect(el.querySelectorAll('.report-row-actions > button').length).toBe(0);
+    trigger.click(); fixture.detectChanges();
+    const review = el.querySelector<HTMLButtonElement>('[role="menuitem"]')!;
+    expect(review.textContent).toContain('admin.abuse.reviewReport');
+    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(3);
     expect(el.querySelector('.report-detail-row')).toBeNull();
     review.click(); fixture.detectChanges();
-    expect(review.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.componentInstance.expandedId()).toBe(REPORT.id);
     expect(el.querySelector('.report-notes')?.textContent).toContain('Uploaded from my channel');
+    trigger.click(); fixture.detectChanges();
     review.click(); fixture.detectChanges();
     expect(el.querySelector('.report-detail-row')).toBeNull();
   });
 
   it('opens the inline dismissal form and submits the existing dismissal action', () => {
     const cmp = fixture.componentInstance;
-    cmp.startResolve(REPORT.id, 'dismissed'); fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.report-row-actions button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
+    el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[2].click(); fixture.detectChanges();
     expect(cmp.expandedId()).toBe(REPORT.id);
     expect(el.querySelector('.resolve-form')).not.toBeNull();
     api.resolve.and.returnValue(of({ ...REPORT, status: 'dismissed' }));
@@ -124,6 +132,7 @@ describe('AdminAbuseReportsComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.severity--urgent')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.report-status--resolved')).toBeTruthy();
+    expect(fixture.nativeElement.querySelectorAll('[role="menuitem"]').length).toBe(1);
     fixture.componentInstance.toggleReview(REPORT.id); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Reviewed and removed');
   });

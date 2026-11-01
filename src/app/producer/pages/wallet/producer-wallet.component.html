@@ -70,7 +70,7 @@
     }
   }
   @if (mode === 'dashboard') {
-    @if (withdrawalMessage()) { <p role="status">{{ withdrawalMessage() | translate }}</p> }
+    @if (withdrawalMessage()) { <p class="withdrawal-status bg-[#27272a]/50 border border-[#3f3f46] text-zinc-300 rounded-xl p-3 text-xs flex items-center gap-2.5" role="status"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg><span>{{ withdrawalMessage() | translate }}</span></p> }
     @if (!isLoading() && (!account() || account()?.method !== 'mobile_money' || account()?.country !== 'RW')) {
       <a class="dashboard-setup-help" routerLink="/producer/settings" [queryParams]="{tab: 'billing'}">{{ 'finance.dashboardSetup' | translate }} <span aria-hidden="true">&#8594;</span></a>
     }
@@ -177,7 +177,7 @@
             @if (account()) {
               <button type="button" class="submit-btn secondary" (click)="cancelEdit()">{{ 'admin.payments.cancel' | translate }}</button>
             }
-            <button type="submit" class="submit-btn bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [disabled]="isSaving()" [attr.aria-busy]="isSaving()">
+            <button type="submit" class="withdrawal-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [disabled]="isSaving()" [attr.aria-busy]="isSaving()">
               @if (isSaving()) { <span class="spinner"></span> }
               {{ 'wallet.payouts.form.save' | translate }}
             </button>
@@ -226,33 +226,100 @@
   }
 </div>
 
-<dialog #withdrawalDialog class="withdrawal-dialog" aria-labelledby="withdrawal-title" aria-describedby="withdrawal-description"
+<dialog #withdrawalDialog class="withdrawal-dialog bg-[#18181b] border border-[#27272a] rounded-2xl shadow-2xl p-6 max-w-md w-full" aria-labelledby="withdrawal-title" aria-describedby="withdrawal-description"
   (cancel)="closeWithdrawal($event)">
-  <div class="dialog-heading">
-    <div><span class="eyebrow">{{ 'payoutUi.onDemand' | translate }}</span><h2 id="withdrawal-title">{{ 'payoutUi.withdrawFunds' | translate }}</h2></div>
-    <button type="button" class="dialog-close" (click)="closeWithdrawal()" [disabled]="withdrawing()" [attr.aria-label]="'admin.withdrawalsPage.close' | translate">Ã—</button>
-  </div>
-  <p id="withdrawal-description" class="balance-help">{{ 'payoutUi.confirmHelp' | translate }}</p>
-  <form (ngSubmit)="withdraw()">
-    <div class="destination-confirmation">
-      <span class="eyebrow">{{ 'payoutUi.sendTo' | translate }}</span>
-      @if (account(); as a) {
-        <strong>{{ a.account_holder_name }}</strong>
-        <span>{{ accountSummary(a) }}</span>
+  <header class="withdrawal-header flex items-start justify-between gap-4">
+    <div class="withdrawal-heading min-w-0">
+      <span class="withdrawal-kicker">{{ 'payoutUi.onDemand' | translate }}</span>
+      <h2 id="withdrawal-title" class="text-lg font-semibold text-zinc-100">{{ 'payoutUi.withdrawFunds' | translate }}</h2>
+      @if (!withdrawalReceipt()) {
+        <p id="withdrawal-description" class="withdrawal-subtitle text-xs text-zinc-400">{{ 'payoutUi.confirmHelp' | translate }}</p>
       }
-      <small>{{ 'payoutUi.destinationHelp' | translate }}</small>
     </div>
-    <label class="withdrawal-field" for="pw-withdraw-amount">
-      <span>{{ 'wallet.withdraw.amount' | translate }}</span>
-      <input id="pw-withdraw-amount" type="number" inputmode="numeric" min="1" step="1" required autofocus
-        [max]="wallet()?.wallet_balance ?? 0" [formControl]="amount" [readOnly]="withdrawing()" aria-describedby="withdrawal-limit" />
-    </label>
-    <p id="withdrawal-limit" class="balance-help">{{ 'payoutUi.available' | translate }}: RWF {{ wallet()?.wallet_balance ?? 0 | number:'1.0-0' }}</p>
-    @if (withdrawalError()) { <p class="alert error" role="alert">{{ withdrawalError() | translate }}</p> }
-    <div class="dialog-actions">
-      <button type="button" class="submit-btn secondary" (click)="closeWithdrawal()" [disabled]="withdrawing()">{{ 'admin.payments.cancel' | translate }}</button>
-      <button type="submit" class="submit-btn" [disabled]="!canWithdraw() || withdrawing() || amount.invalid || amount.value > (wallet()?.wallet_balance ?? 0)"
-        [attr.aria-busy]="withdrawing()">{{ (withdrawing() ? 'wallet.withdraw.sending' : 'payoutUi.confirmWithdrawal') | translate }}</button>
+    <button type="button" class="withdrawal-close" (click)="closeWithdrawal()" [disabled]="withdrawing()" [attr.aria-label]="'admin.withdrawalsPage.close' | translate">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  @if (withdrawalReceipt(); as receipt) {
+    <section #withdrawalResult tabindex="-1" class="withdrawal-result" [class.withdrawal-result--failed]="withdrawalState() === 'failed'" [class.withdrawal-result--completed]="withdrawalState() === 'completed'"
+      [attr.role]="withdrawalState() === 'failed' ? 'alert' : 'status'" aria-live="polite" aria-atomic="true">
+      <span class="withdrawal-result__icon" aria-hidden="true">
+        @if (withdrawalState() === 'failed') {
+          !
+        } @else if (withdrawalState() === 'completed') {
+          ✓
+        } @else if (withdrawalTracking() === 'delayed') {
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        } @else {
+          <span class="withdrawal-processing-spinner"></span>
+        }
+      </span>
+      <h3>{{ (withdrawalTracking() === 'delayed' ? 'payoutUi.stillProcessingTitle' : withdrawalState() === 'failed' ? 'payoutUi.transferFailed' : withdrawalState() === 'completed' ? 'payoutUi.transferCompleted' : 'payoutUi.transferProcessing') | translate }}</h3>
+      <p id="withdrawal-description" class="withdrawal-status bg-[#27272a]/50 border border-[#3f3f46] text-zinc-300 rounded-xl p-3 text-xs flex items-center gap-2.5"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg><span>{{ withdrawalMessage() | translate }}</span></p>
+      <dl class="withdrawal-receipt">
+        <div><dt>{{ 'wallet.withdraw.amount' | translate }}</dt><dd>RWF {{ receipt.transfer.amount | number:'1.0-0' }}</dd></div>
+        <div><dt>{{ 'payoutUi.sendTo' | translate }}</dt><dd>{{ receipt.holder }}<span>{{ receipt.destination }}</span></dd></div>
+        <div><dt>{{ 'payoutUi.transferReference' | translate }}</dt><dd>#{{ receipt.transfer.id }}</dd></div>
+      </dl>
+    </section>
+    @if (withdrawalState() === 'failed') {
+      <p class="withdrawal-error">{{ 'payoutUi.failureHelp' | translate }}</p>
+    }
+    <div class="withdrawal-footer flex items-center justify-end gap-3 pt-4 border-t border-[#27272a]">
+      @if (withdrawalState() === 'failed') {
+        <a class="withdrawal-button withdrawal-button--secondary" routerLink="/producer/settings" [queryParams]="{tab: 'billing'}">{{ 'wallet.withdraw.history' | translate }}</a>
+        <a class="withdrawal-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" routerLink="/contact">{{ 'payoutUi.contactSupport' | translate }}</a>
+      } @else if (withdrawalTracking() === 'delayed') {
+        <button type="button" class="withdrawal-button withdrawal-button--secondary" (click)="closeWithdrawal()">{{ 'marketplace.common.close' | translate }}</button>
+        <a class="withdrawal-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" routerLink="/producer/settings" [queryParams]="{tab: 'billing'}">{{ 'wallet.withdraw.history' | translate }}</a>
+      } @else {
+        <a class="withdrawal-button withdrawal-button--secondary" routerLink="/producer/settings" [queryParams]="{tab: 'billing'}">{{ 'wallet.withdraw.history' | translate }}</a>
+        <button type="button" class="withdrawal-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium py-2.5 px-4 rounded-xl transition-colors" (click)="closeWithdrawal()">{{ (withdrawalState() === 'processing' ? 'marketplace.common.close' : 'payoutUi.done') | translate }}</button>
+      }
     </div>
-  </form>
+  } @else {
+    <form class="withdrawal-form grid gap-4" (submit)="$event.preventDefault(); withdraw()">
+      <section class="withdrawal-available rounded-xl border border-[#27272a]" aria-labelledby="withdrawal-available-label">
+        <span id="withdrawal-available-label" class="withdrawal-label">{{ 'payoutUi.available' | translate }}</span>
+        <strong class="text-2xl font-bold text-zinc-100"><span>RWF</span> {{ wallet()?.wallet_balance ?? 0 | number:'1.0-0' }}</strong>
+      </section>
+
+      <section class="destination-confirmation" aria-labelledby="withdrawal-destination-label">
+        <div class="withdrawal-destination-heading">
+          <span class="withdrawal-destination-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>
+          </span>
+          <div>
+            <span id="withdrawal-destination-label" class="withdrawal-label">{{ 'payoutUi.sendTo' | translate }}</span>
+            @if (account(); as a) {
+              <strong>{{ a.account_holder_name }}</strong>
+              <span class="withdrawal-network">{{ accountSummary(a) }}</span>
+            }
+          </div>
+        </div>
+        <p class="withdrawal-destination-note">{{ 'payoutUi.destinationHelp' | translate }}</p>
+      </section>
+
+      <div class="withdrawal-field-group">
+        <label class="withdrawal-label" for="pw-withdraw-amount">{{ 'wallet.withdraw.amount' | translate }}</label>
+        <div class="withdrawal-input grid items-center bg-[#27272a] border border-[#3f3f46] rounded-lg focus-within:border-[#c3a250] focus-within:ring-1 focus-within:ring-[#c3a250]">
+          <span class="withdrawal-input__prefix" aria-hidden="true">RWF</span>
+          <input class="min-w-0 bg-transparent text-zinc-100" id="pw-withdraw-amount" type="number" inputmode="numeric" min="1" step="1" required autofocus
+            [max]="wallet()?.wallet_balance ?? 0" [formControl]="amount" [readOnly]="withdrawing()" aria-describedby="withdrawal-limit" />
+        </div>
+        <p id="withdrawal-limit" class="withdrawal-limit">{{ 'payoutUi.available' | translate }}: RWF {{ wallet()?.wallet_balance ?? 0 | number:'1.0-0' }}</p>
+      </div>
+
+      @if (withdrawalError()) { <p class="withdrawal-error" role="alert">{{ withdrawalError() | translate }}</p> }
+
+      <footer class="withdrawal-footer flex items-center justify-end gap-3 pt-4 border-t border-[#27272a]">
+        <button type="button" class="withdrawal-button withdrawal-button--secondary" (click)="closeWithdrawal()" [disabled]="withdrawing()">{{ 'admin.payments.cancel' | translate }}</button>
+        <button type="submit" class="withdrawal-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium py-2.5 px-4 rounded-xl transition-colors"
+          [disabled]="!canWithdraw() || withdrawing() || amount.invalid || amount.value > (wallet()?.wallet_balance ?? 0)" [attr.aria-busy]="withdrawing()">
+          @if (withdrawing()) { <span class="spinner" aria-hidden="true"></span> }
+          {{ (withdrawing() ? 'wallet.withdraw.sending' : 'payoutUi.confirmWithdrawal') | translate }}
+        </button>
+      </footer>
+    </form>
+  }
 </dialog>

@@ -1,4 +1,17 @@
 {
+  "moderationActions": {
+    "menuLabel": "Ibikorwa kuri {{title}}",
+    "review": "Suzuma",
+    "closeReview": "Funga isuzuma",
+    "noDescription": "Nta bisobanuro byatanzwe."
+  },
+  "genreActions": {
+    "menuLabel": "Ibikorwa kuri {{name}}",
+    "edit": "Hindura ubwoko bwa filime",
+    "deactivate": "Hagarika",
+    "activate": "Fungura",
+    "delete": "Siba"
+  },
   "workflowUi": {
     "location": "Aderesi / aho atuye",
     "allProducers": "Abatunganya bose",
@@ -41,7 +54,17 @@
     "balanceHelp": "Amafaranga winjije, aboneka igihe uyakeneye.",
     "withdrawFunds": "Bikuza amafaranga",
     "confirmWithdrawal": "Emeza kubikuza",
-    "confirmHelp": "Emeza amafaranga na konti yakira. Kohereza bitangira ako kanya udakeneye kwemezwa n’umuyobozi.",
+    "transferProcessing": "Kubikuza birimo gukorwa",
+    "stillProcessingTitle": "Biracyakorwa",
+    "stillProcessing": "Biracyakorwa — reba amateka yo kubikuza. Amafaranga arabitswe kugeza Mobile Money yemeje igisubizo.",
+    "statusUnavailable": "Ntitwashoboye kwemeza amakuru mashya. Banza urebe amateka yo kubikuza; kohereza bishobora kuba bigikorwa.",
+    "failureHelp": "Mobile Money ntiyashoboye kohereza aya mafaranga. Genza amakuru ya konti yawe cyangwa ubaze ubufasha utange nomero yo kubikuza.",
+    "contactSupport": "Saba ubufasha",
+    "transferCompleted": "Kubikuza byarangiye",
+    "transferFailed": "Kohereza amafaranga ntibyakunze",
+    "transferReference": "Nomero yo kubikuza",
+    "done": "Byarangiye",
+    "confirmHelp": "Emeza amafaranga na konti yakira. Kohereza bitangira ako kanya.",
     "sendTo": "Konti yakira amafaranga",
     "destinationHelp": "Banza ugenzure aya makuru. Kugira ngo uyahindure, funga iri dirishya uhindure konti yawe.",
     "onDemand": "Kubikuza bisabwe",
@@ -366,7 +389,7 @@
       "history": "Reba amafaranga wabikuje",
       "inFlight": "Amafaranga arimo koherezwa",
       "invalid": "Hitamo amafaranga kuva kuri RWF 1 kugeza ku yo ufite, kandi ubike konti ya Mobile Money yo mu Rwanda.",
-      "processing": "Kubikuza birimo gukorwa. Aya mafaranga arabitswe mu gihe umuyoboro wemeza ihererekanya.",
+      "processing": "Kohereza birimo gukorwa — amafaranga arabitswe mu gihe Mobile Money yemeza ihererekanya.",
       "completed": "Kubikuza byarangiye.",
       "failed": "Kohereza byanze. Amafaranga yawe yongeye kuboneka.",
       "error": "Ntitwashoboye kwemeza kubikuza. Ongera ugerageze amafaranga angana kugira ngo ugenzure neza."
@@ -661,9 +684,9 @@
     },
     "purpose": {
       "movie": "Kugura filime",
-      "actor_video": "Amafaranga yo kohereza amashusho y'impano",
+      "actor_video": "Kohereza amashusho y'impano — uburyo bwa kera",
       "casting_announcement": "Itangazo ryo gushaka abakinnyi",
-      "actor_search": "Uburenganzira ku rutonde rw'abakinnyi",
+      "actor_search": "Uburenganzira ku rutonde rw'abakinnyi — uburyo bwa kera",
       "actor_membership": "Actor membership",
       "producer_plan": "Producer plan"
     },
@@ -1789,6 +1812,9 @@
       "details": "Ibisobanuro",
       "contractVersion": "Amasezerano v{{version}}",
       "terminate": "Sesa amasezerano",
+      "reviewContract": "Suzuma amasezerano",
+      "closeReview": "Funga isuzuma",
+      "actionMenuLabel": "Ibikorwa ku masezerano #{{id}}",
       "terminateTitle": "Gusesa amasezerano ya {{name}}?",
       "terminateImpact": "Ibi bisesa amasezerano kandi bigahagarika gukwirakwiza filime z’uyu mutunganya, harimo n’iziteganyijwe. Azamenyeshwa kuri imeli. Filime zizongera gusuzumwa mbere yo gukwirakwizwa.",
       "reason": "Impamvu yo gusesa",
@@ -1850,6 +1876,9 @@
       "colPrice": "Price (RWF)",
       "colReleaseDate": "Release Date",
       "colHero": "Hero",
+      "actionMenuLabel": "Ibikorwa kuri {{title}}",
+      "reviewFilm": "Suzuma filime",
+      "requestChangesAction": "Saba gukosora",
       "pinHero": "Pin to hero banner",
       "unpinHero": "Remove from hero",
       "approve": "Approve",
@@ -2497,6 +2526,8 @@
       },
       "review": "Suzuma",
       "hideReview": "Funga isuzuma",
+      "reviewReport": "Suzuma ikirego",
+      "actionMenuLabel": "Ibikorwa ku kirego #{{id}}",
       "reportDetails": "Ibisobanuro bya raporo",
       "noDetails": "Nta bindi bisobanuro byatanzwe.",
       "moderationHint": "Koresha urupapuro ruhujwe hano kugira ngo ukureho ibyatangajwe cyangwa ucunge konti yarezwe. Gukemura iyi raporo byandika icyemezo wafashe.",
@@ -2556,18 +2587,28 @@
       "subtitle": "Actors and producers with a yearly plan: one row per person and plan, renewals included.",
       "activeNow": "Active right now",
       "activePlan": {
-        "actor": "Active actor members",
-        "producer_full": "Active Full plans",
-        "producer_view": "Active View-only plans"
+        "actor": "Abakinnyi bafite ubunyamuryango bukora",
+        "producer_full": "Gahunda za Producer Full zikora",
+        "producer_view": "Gahunda za Producer View-Only zikora"
       },
       "searchPlaceholder": "Name, email or phone",
       "plan": "Plan",
       "allPlans": "All plans",
       "allStatuses": "All",
       "planLabel": {
-        "actor": "Actor",
-        "producer_full": "Full",
-        "producer_view": "View-only"
+        "actor": "Umunyamuryango w’abakinnyi",
+        "producer_full": "Gahunda yuzuye y’umuproducer",
+        "producer_view": "Gahunda yo kureba abakinnyi"
+      },
+      "planAccess": {
+        "actor": "Kwerekana impano · Gusaba casting",
+        "producer_full": "Gushaka abakinnyi · Amatangazo atagira umupaka",
+        "producer_view": "Gushaka abakinnyi · Amatangazo yishyurwa ukwawo"
+      },
+      "planFilter": {
+        "actor": "Abakinnyi — Impano na casting",
+        "producer_full": "Producer Full — Abakinnyi n’amatangazo",
+        "producer_view": "Producer View-Only — Gushaka abakinnyi"
       },
       "status": {
         "active": "Active",
@@ -3869,6 +3910,13 @@
     },
     "preview": {
       "adSlot": "Sponsor slot ({{placement}}) — shows a live ad when one is running"
+    },
+    "castingPosters": {
+      "title": "Amajonjora afunguye",
+      "viewAll": "Reba amajonjora yose",
+      "apply": "Reba ibisobanuro usabe",
+      "empty": "Nta majonjora afunguye ahari ubu. Uzagaruke kureba amahirwe mashya.",
+      "error": "Amajonjora ntashobora kuboneka ubu."
     },
     "actorsCasting": {
       "title": "Abakinnyi n'ijonjora",

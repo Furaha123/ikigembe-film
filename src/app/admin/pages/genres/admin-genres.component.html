@@ -65,7 +65,8 @@
     @if (d.results.length === 0) {
       <div class="empty-state">No genres match these filters.</div>
     } @else {
-      <div class="table-wrap" [class.is-loading]="loading()">
+      <div class="genre-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="table-wrap" [class.is-loading]="loading()" tabindex="0" role="region" aria-label="Genres">
         <table class="ledger">
           <thead>
             <tr>
@@ -73,7 +74,7 @@
               <th scope="col">Status</th>
               <th scope="col" class="num">Films</th>
               <th scope="col" class="num">Order</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              <th scope="col" class="genre-actions-heading text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -87,30 +88,19 @@
                 </td>
                 <td class="num">{{ g.film_count }}</td>
                 <td class="num">{{ g.sort_order }}</td>
-                <td>
-                  <div class="genre-actions">
-                    @if (confirmDeleteId() === g.id) {
-                      <span class="warn">Delete "{{ g.name }}"?</span>
-                      <button type="button" class="btn danger small" [disabled]="busyId() === g.id" (click)="delete(g)">Delete</button>
-                      <button type="button" class="btn ghost small" (click)="cancelDelete()">Cancel</button>
-                    } @else {
-                      <button type="button" class="btn ghost small" (click)="openEdit(g)">Edit</button>
-                      <button type="button" class="btn ghost small" [disabled]="busyId() === g.id" (click)="toggleActive(g)">
-                        {{ g.is_active ? 'Deactivate' : 'Activate' }}
-                      </button>
-                      <button type="button" class="btn danger small" [disabled]="busyId() === g.id"
-                              [attr.title]="g.film_count ? 'Used by films: deactivate it instead' : null"
-                              (click)="askDelete(g)">Delete</button>
-                    }
-                  </div>
-                  @if (rowError()?.id === g.id) {
-                    <span class="error block" role="alert">{{ rowError()!.message }}</span>
-                  }
+                <td class="genre-actions-cell align-middle text-right">
+                  <app-action-menu [menuId]="'genre-actions-' + g.id"
+                    [label]="'genreActions.menuLabel' | translate: { name: g.name }"
+                    [items]="rowActions(g)" (selected)="runRowAction(g, $event)" />
                 </td>
               </tr>
+              @if (rowError()?.id === g.id) {
+                <tr class="genre-error-row"><td colspan="5"><span class="error" role="alert">{{ rowError()!.message }}</span></td></tr>
+              }
             }
           </tbody>
         </table>
+      </div>
       </div>
       @if (d.total_pages > 1) {
         <nav class="pager" aria-label="Pagination">
@@ -151,3 +141,16 @@
     </aside>
   </div>
 }
+
+<dialog #deleteDialog class="genre-delete-dialog bg-[#18181b] border border-[#27272a] rounded-xl p-6"
+  aria-labelledby="genre-delete-title" aria-describedby="genre-delete-help" (cancel)="cancelDelete($event)">
+  @if (deletingGenre(); as genre) {
+    <h2 id="genre-delete-title">Delete &quot;{{ genre.name }}&quot;?</h2>
+    <p id="genre-delete-help">This permanently deletes the genre. Only unused genres can be deleted.</p>
+    @if (genre.film_count) { <p class="warn">Used by {{ genre.film_count }} films. Deactivate it instead to hide it from filters.</p> }
+    <div class="drawer-actions">
+      <button type="button" class="btn ghost" (click)="cancelDelete()" [disabled]="busyId() !== null" autofocus>Cancel</button>
+      <button type="button" class="btn danger" (click)="delete(genre)" [disabled]="busyId() !== null" [attr.aria-busy]="busyId() === genre.id">{{ busyId() === genre.id ? 'Deleting…' : 'Delete' }}</button>
+    </div>
+  }
+</dialog>

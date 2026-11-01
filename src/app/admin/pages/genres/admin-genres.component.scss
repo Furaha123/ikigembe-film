@@ -1,5 +1,4 @@
 // Genre-only additions to the shared admin ledger styles (../payments/admin-payments.component.scss).
-$green: #4caf7a;
 $muted: #888;
 
 .genre-create {
@@ -10,15 +9,30 @@ $muted: #888;
   margin-bottom: 0.5rem;
 }
 
-.genre-active { background: rgba(76, 175, 122, 0.15); color: $green; }
+.genre-active { background: rgb(195 162 80 / .1); color: #c3a250; border: 1px solid rgb(195 162 80 / .3); }
 .genre-inactive { background: rgba(136, 136, 136, 0.15); color: $muted; }
 
-.genre-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-  justify-content: flex-end;
+.genre-table-frame { background: #18181b; border: 1px solid #27272a; border-radius: .75rem; overflow: hidden; }
+.genre-table-frame .table-wrap { border: 0; border-radius: 0; margin: 0; background: transparent;
+  &:focus-visible { outline: 2px solid #c3a250; outline-offset: -2px; }
+}
+.genre-table-frame .ledger {
+  th { padding: .625rem 1rem; color: #a1a1aa; font-size: .6875rem; letter-spacing: .04em; }
+  td { padding: .5rem 1rem; font-size: .8125rem; vertical-align: middle; border-color: #27272a; }
+  .cell-title { color: #fafafa; font-weight: 500; }
+  .mono { margin-top: .125rem; font-size: .6875rem; }
+  .genre-actions-heading, .genre-actions-cell { width: 80px; min-width: 80px; box-sizing: border-box; text-align: right; }
+}
+.genre-actions-cell app-action-menu { vertical-align: middle; }
+.btn:not(.ghost):not(.danger) { background: #c3a250; color: #09090b; border-color: #c3a250; font-weight: 500;
+  &:hover:not(:disabled) { background: #ab893c; border-color: #ab893c; }
+}
+.btn.ghost { color: #c3a250; }
+.genre-delete-dialog { width: min(440px, calc(100vw - 2rem)); box-sizing: border-box; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1.5rem; background: #18181b; border: 1px solid #27272a; border-radius: .75rem; color: #fafafa;
+  h2 { margin: 0 0 .75rem; font-size: 1.125rem; overflow-wrap: anywhere; }
+  p { color: #a1a1aa; font-size: .875rem; line-height: 1.6; }
+  .warn { color: #c3a250; }
+  &::backdrop { background: #09090bcc; backdrop-filter: blur(4px); }
 }
 
 .genre-drawer { width: min(480px, 100%); }

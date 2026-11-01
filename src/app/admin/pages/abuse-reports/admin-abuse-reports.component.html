@@ -35,7 +35,7 @@
   } @else if (reports().length === 0) {
     <div class="empty-state">{{ 'admin.abuse.empty' | translate }}</div>
   } @else {
-    <div class="report-table-frame">
+    <div class="report-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
       <div class="report-table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.abuse.title' | translate">
         <table class="report-table">
           <caption class="sr-only">{{ 'admin.abuse.title' | translate }}</caption>
@@ -65,15 +65,11 @@
                 <td class="report-reporter">{{ r.reporter }}</td>
                 <td class="report-date"><time [attr.datetime]="r.created_at">{{ r.created_at | date:'mediumDate' }}<span>{{ r.created_at | date:'shortTime' }}</span></time></td>
                 <td><span class="report-status" [class.report-status--resolved]="r.status === 'actioned'" [class.report-status--dismissed]="r.status === 'dismissed'">{{ 'admin.abuse.tableStatus.' + r.status | translate }}</span></td>
-                <td><div class="report-actions">
-                  <button type="button" class="btn" (click)="toggleReview(r.id)" [attr.aria-expanded]="expandedId() === r.id" [attr.aria-controls]="'report-details-' + r.id" [disabled]="busyId() !== null">
-                    {{ (expandedId() === r.id ? 'admin.abuse.hideReview' : 'admin.abuse.review') | translate }}
-                  </button>
-                  @if (r.status === 'open') {
-                    <button type="button" class="btn ghost" (click)="startResolve(r.id, 'actioned')" [disabled]="busyId() !== null">{{ 'admin.abuse.markActioned' | translate }}</button>
-                    <button type="button" class="btn ghost" (click)="startResolve(r.id, 'dismissed')" [disabled]="busyId() !== null">{{ 'admin.abuse.dismiss' | translate }}</button>
-                  }
-                </div></td>
+                <td class="report-row-actions align-middle text-right">
+                  <app-action-menu [menuId]="'report-actions-' + r.id"
+                    [label]="'admin.abuse.actionMenuLabel' | translate: { id: r.id }"
+                    [items]="rowActions(r)" (selected)="runRowAction(r, $event)" />
+                </td>
               </tr>
               @if (expandedId() === r.id) {
                 <tr class="report-detail-row" [id]="'report-details-' + r.id"><td colspan="7">

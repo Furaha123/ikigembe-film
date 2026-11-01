@@ -1,13 +1,19 @@
-import { AfterViewInit, Component, ElementRef, ViewChild, inject, OnInit, signal, computed, Input } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, inject, OnInit, signal, computed, Input } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, catchError, exhaustMap, finalize, of, takeUntil, timeout, timer } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import {
-  ProducerService, ProducerWallet, ProducerPayouts, PayoutAccount, PayoutMethod,
+  ProducerService, ProducerWallet, ProducerPayouts, PayoutAccount, PayoutMethod, ProducerWithdrawal,
 } from '../../services/producer.service';
 import { apiErrorMessage, firstFieldError } from '../../../shared/utils/api-error';
 import { LanguageService } from '../../../core/services/language.service';
+
+const STATUS_POLL_MS = 3000;
+const STATUS_LOOKUP_TIMEOUT_MS = 6000;
+const STATUS_TRACKING_MS = 30000;
 
 /** Countries offered first; any ISO code the API accepts can be saved. */
 const COUNTRIES = [
@@ -26,11 +32,16 @@ const COUNTRIES = [
 export class ProducerWalletComponent implements OnInit, AfterViewInit {
   @Input() mode: 'full' | 'dashboard' | 'billing' = 'full';
   @ViewChild('withdrawalDialog') private withdrawalDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('withdrawalResult') set withdrawalResult(ref: ElementRef<HTMLElement> | undefined) {
+    if (ref) queueMicrotask(() => { if (ref.nativeElement.isConnected) ref.nativeElement.focus(); });
+  }
   private readonly route = inject(ActivatedRoute);
   private openFromDashboard = false;
   private readonly producerService = inject(ProducerService);
   private readonly language = inject(LanguageService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroy = inject(DestroyRef);
+  private statusSubscription?: Subscription;
 
   wallet = signal<ProducerWallet | null>(null);
   payouts = signal<ProducerPayouts | null>(null);
@@ -43,6 +54,13 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   withdrawing = signal(false);
   withdrawalMessage = signal('');
   withdrawalError = signal('');
+  readonly withdrawalReceipt = signal<{ transfer: ProducerWithdrawal; destination: string; holder: string } | null>(null);
+  readonly withdrawalTracking = signal<'idle' | 'polling' | 'delayed'>('idle');
+  readonly withdrawalState = computed(() => {
+    const status = this.withdrawalReceipt()?.transfer.status.toLowerCase();
+    return status === 'completed' ? 'completed' : status === 'failed' || status === 'rejected' ? 'failed' : 'processing';
+  });
+  private statusUnavailable = false;
   amount = this.fb.nonNullable.control(1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]);
   private withdrawalRequest: { amount: number; id: string } | null = null;
   canWithdraw = computed(() => !!this.wallet() && this.wallet()!.wallet_balance > 0 &&
@@ -65,6 +83,8 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   country = signal('RW');
   needsSwift = computed(() => this.isBank() && this.country() !== 'RW');
 
+  constructor() { this.destroy.onDestroy(() => this.stopWithdrawalTracking()); }
+
   ngOnInit() {
     this.openFromDashboard = this.route.snapshot.queryParamMap.get('withdraw') === '1';
     this.form.controls.country.valueChanges.subscribe(c => this.country.set(c));
@@ -82,14 +102,17 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
 
   openWithdrawal() {
     if (!this.canWithdraw()) return;
+    this.stopWithdrawalTracking();
     this.withdrawalError.set('');
     this.withdrawalMessage.set('');
+    this.withdrawalReceipt.set(null);
     if (!this.withdrawalRequest) this.amount.setValue(this.wallet()!.wallet_balance);
-    this.withdrawalDialog?.nativeElement.showModal();
+    if (!this.withdrawalDialog?.nativeElement.open) this.withdrawalDialog?.nativeElement.showModal();
   }
 
   closeWithdrawal(event?: Event) {
     if (this.withdrawing()) { event?.preventDefault(); return; }
+    this.stopWithdrawalTracking();
     this.withdrawalDialog?.nativeElement.close();
   }
 
@@ -114,7 +137,7 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   }
 
   withdraw() {
-    if (this.withdrawing()) return;
+    if (this.withdrawing() || this.withdrawalReceipt()) return;
     const amount = Number(this.amount.value);
     this.withdrawalMessage.set('');
     this.withdrawalError.set('');
@@ -127,21 +150,67 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
       this.withdrawalRequest = { amount, id: crypto.randomUUID() };
     }
     this.withdrawing.set(true);
-    this.producerService.withdraw(amount, this.withdrawalRequest.id).subscribe({
+    const destination = this.accountSummary(this.account()!);
+    const holder = this.account()!.account_holder_name;
+    this.producerService.withdraw(amount, this.withdrawalRequest.id).pipe(timeout(STATUS_TRACKING_MS), takeUntilDestroyed(this.destroy)).subscribe({
       next: result => {
         this.withdrawing.set(false);
         this.withdrawalRequest = null;
-        this.closeWithdrawal();
-        this.withdrawalMessage.set(result.status === 'Failed' ? 'wallet.withdraw.failed' :
-          result.status === 'Completed' ? 'wallet.withdraw.completed' : 'wallet.withdraw.processing');
-        this.wallet.set(null);
+        this.withdrawalReceipt.set({
+          transfer: result,
+          destination: result.momo_number ? `${result.momo_provider || this.account()?.mobile_network || ''} · ${this.mask(result.momo_number)}` : destination,
+          holder: result.account_holder_name || holder,
+        });
+        this.updateWithdrawalMessage();
         this.load();
+        if (this.withdrawalState() === 'processing') this.startWithdrawalTracking(result.id);
       },
       error: (err: unknown) => {
         this.withdrawing.set(false);
         // Retain the request identifier: retrying an uncertain response must not resend funds.
         this.withdrawalError.set(apiErrorMessage(err) ?? 'wallet.withdraw.error');
       },
+    });
+  }
+
+  private updateWithdrawalMessage(): void {
+    this.withdrawalMessage.set(this.withdrawalState() === 'failed' ? 'wallet.withdraw.failed' :
+      this.withdrawalState() === 'completed' ? 'wallet.withdraw.completed' : 'wallet.withdraw.processing');
+  }
+
+  private stopWithdrawalTracking(): void {
+    this.withdrawalTracking.set('idle');
+    this.statusSubscription?.unsubscribe();
+    this.statusSubscription = undefined;
+  }
+
+  private startWithdrawalTracking(id: number): void {
+    this.stopWithdrawalTracking();
+    if (!this.withdrawalDialog?.nativeElement.open) return;
+    this.statusUnavailable = false;
+    this.withdrawalTracking.set('polling');
+    this.statusSubscription = timer(STATUS_POLL_MS, STATUS_POLL_MS).pipe(
+      // Ignore ticks while a lookup is in flight; never overlap requests.
+      exhaustMap(() => this.producerService.getWithdrawal(id).pipe(
+        timeout(STATUS_LOOKUP_TIMEOUT_MS),
+        catchError(() => { this.statusUnavailable = true; return of(null); }),
+      )),
+      takeUntil(timer(STATUS_TRACKING_MS)),
+      finalize(() => {
+        if (this.withdrawalTracking() === 'polling' && this.withdrawalState() === 'processing') {
+          this.withdrawalTracking.set('delayed');
+          this.withdrawalMessage.set(this.statusUnavailable ? 'payoutUi.statusUnavailable' : 'payoutUi.stillProcessing');
+        }
+      }),
+    ).subscribe(transfer => {
+      if (!transfer || transfer.id !== id) { this.statusUnavailable = true; return; }
+      this.statusUnavailable = false;
+      this.withdrawalReceipt.update(receipt => receipt && receipt.transfer.id === id ? { ...receipt, transfer } : receipt);
+      this.updateWithdrawalMessage();
+      if (this.withdrawalState() !== 'processing') {
+        this.stopWithdrawalTracking();
+        this.load();
+      }
     });
   }
 

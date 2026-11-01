@@ -10,8 +10,8 @@ table { min-width: 840px; }
 .producer-cell { display: flex; align-items: center; gap: .65rem; }
 small { display: block; color: $muted; margin-top: .3rem; font-size: .75rem; }
 .date-cell { white-space: nowrap; }
-.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex-wrap: nowrap; }
-table .actions-heading { text-align: right; }
+table .actions-heading, table .row-actions-cell { width: 80px; min-width: 80px; box-sizing: border-box; text-align: right; vertical-align: middle; }
+.row-actions-cell app-action-menu { vertical-align: middle; }
 .action-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 44px; padding: .5rem .75rem; border: 1px solid #3f3f46; border-radius: 8px; background: #202020; color: #eee; cursor: pointer; white-space: nowrap; font: inherit; font-size: .875rem; line-height: 1.25rem; }
 .action-button:hover { background: #303030; }
 .action-button.primary { background: $gold; border-color: $gold; color: #09090b; font-weight: 500; }

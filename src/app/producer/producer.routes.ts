@@ -1,8 +1,14 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { RedirectFunction, Router, Routes } from '@angular/router';
 import { producerGuard, readyProducerGuard } from './guards/producer.guard';
 import { marketplaceGuard, marketplaceRoute } from '../core/access/marketplace.guard';
 import { unsavedChangesGuard } from '../core/guards/unsaved-changes.guard';
 import { ProducerLayoutComponent } from './layout/producer-layout.component';
+
+/** Keep legacy finance URLs on the billing tab, including any deep-link parameters. */
+const billingRedirect: RedirectFunction = ({ queryParams }) => inject(Router).createUrlTree(
+  ['/producer/settings'], { queryParams: { ...queryParams, tab: 'billing' } },
+);
 
 export const producerRoutes: Routes = [
   {
@@ -35,17 +41,17 @@ export const producerRoutes: Routes = [
       },
       {
         path: 'wallet',
-        redirectTo: 'settings?tab=billing',
+        redirectTo: billingRedirect,
         pathMatch: 'full',
       },
       {
         path: 'statements',
-        redirectTo: 'settings?tab=billing',
+        redirectTo: billingRedirect,
         pathMatch: 'full',
       },
       {
         path: 'withdrawals',
-        redirectTo: 'settings?tab=billing',
+        redirectTo: billingRedirect,
         pathMatch: 'full',
       },
       {

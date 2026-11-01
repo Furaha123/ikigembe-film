@@ -55,8 +55,9 @@ test('without the Full plan a casting call is published as soon as its per-call 
   await admin.getByRole('tab', { name: 'Casting calls' }).click();
   const row = admin.locator('tr', { hasText: TITLE });
   await expect(row).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Remove' })).toBeVisible();
-  await expect(row.getByRole('button', { name: /Approve/ })).toHaveCount(0);
+  await row.getByRole('button', { name: /Actions for/ }).click();
+  await expect(row.getByRole('menuitem', { name: 'Remove' })).toBeVisible();
+  await expect(row.getByRole('menuitem', { name: /Approve/ })).toHaveCount(0);
 });
 
 test('with the Full plan a casting call is published with no payment', async ({ browser }) => {

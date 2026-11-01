@@ -33,20 +33,18 @@ $muted:   #a1a1aa;
   &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
   &--on { border-color: $gold; box-shadow: inset 0 0 0 1px rgb(var(--ik-gold-rgb) / 0.35); }
 
-  &__value { font-size: 1.5rem; font-weight: 600; color: $gold; }
-  &__label { font-size: 0.78rem; color: $muted; }
+  &__value { font-size: 1.5rem; font-weight: 600; color: var(--plan-accent, #c3a250); }
+  &__label { font-size: .8125rem; font-weight: 600; color: #e4e4e7; }
+  &__description { margin-top: .25rem; color: $muted; font-size: .75rem; line-height: 1.5; }
+  &--actor { --plan-accent: #93c5fd; }
+  &--producer_full { --plan-accent: #c3a250; }
+  &--producer_view { --plan-accent: #5eead4; }
+  &--on { --plan-accent: #c3a250; }
 }
 
-.plan-tag {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border: 1px solid #333;
-  color: $text;
+.member-table { background: #18181b; border-color: #27272a;
+  .ledger td { vertical-align: middle; }
 }
-.plan-producer_full { border-color: rgb(var(--ik-gold-rgb) / 0.5); color: $gold; }
 
 .member-active   { background: rgba(52, 211, 153, 0.14); color: #34d399; }
 .member-upcoming { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }

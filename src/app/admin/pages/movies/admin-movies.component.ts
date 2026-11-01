@@ -16,6 +16,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
 import { RevenueSharesDialogComponent } from '../../shared/components/revenue-shares/revenue-shares-dialog.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
 type ActiveTab = 'submissions' | 'catalog';
@@ -23,7 +24,7 @@ type LifecycleAction = 'schedule' | 'publish' | 'unpublish';
 
 @Component({
   selector: 'app-admin-movies',
-  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, TranslatePipe, VideoPlayerComponent, RevenueSharesDialogComponent, AdminSectionTabsComponent, FilmStatusBadgeComponent, ErrorReferenceComponent],
+  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, TranslatePipe, VideoPlayerComponent, RevenueSharesDialogComponent, AdminSectionTabsComponent, FilmStatusBadgeComponent, ErrorReferenceComponent, ActionMenuComponent],
   templateUrl: './admin-movies.component.html',
   styleUrl: './admin-movies.component.scss'
 })
@@ -94,6 +95,60 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
   requestChangesNote   = signal('');
   isRequestingChanges  = signal(false);
   requestChangesError  = signal<string | null>(null);
+
+  private rowActionBusy(): boolean {
+    return this.actionId() !== null || this.lifecycleBusy() || this.isRemoving()
+      || this.isRejectingSubmission() || this.isRequestingChanges();
+  }
+
+  submissionActions(s: FilmSubmissionItem): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ id: 'review', label: 'admin.movies.reviewFilm' }];
+    if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
+      items.push({ id: 'approve', label: 'admin.movies.approve' });
+    }
+    if (s.status === 'pending_review' || s.status === 'pending_admin_review' || s.status === 'changes_requested') {
+      items.push({ id: 'changes', label: 'admin.movies.requestChangesAction' });
+    }
+    if (this.canPublish(s)) items.push({ id: 'publish', label: 'admin.movies.lifecycle.publish' });
+    if (this.canSchedule(s)) items.push({ id: 'schedule', label: this.lifecycleOf(s) === 'scheduled' ? 'admin.movies.lifecycle.reschedule' : 'admin.movies.lifecycle.schedule' });
+    if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
+      items.push({ id: 'reject', label: 'admin.movies.reject', danger: true });
+    }
+    if (this.canUnpublish(s)) items.push({ id: 'unpublish', label: 'admin.movies.lifecycle.unpublish', danger: true });
+    items.push({ id: 'remove', label: 'admin.movies.remove', danger: true });
+    return items.map(item => ({ ...item, disabled: this.rowActionBusy() }));
+  }
+
+  runSubmissionAction(s: FilmSubmissionItem, action: { id: string; event: Event }): void {
+    if (!this.submissionActions(s).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'review': this.openSubmissionDetail(s); break;
+      case 'approve': this.approveSubmission(s.id); break;
+      case 'changes': this.openRequestChanges(s); break;
+      case 'reject': this.openRejectSubmission(s); break;
+      case 'publish': case 'schedule': case 'unpublish': this.openLifecycle(s, action.id); break;
+      case 'remove': this.openRemoveConfirm(s.id); break;
+    }
+  }
+
+  catalogActions(movie: AdminMovie): ActionMenuItem[] {
+    return [
+      { id: 'edit', label: 'admin.movies.edit' },
+      { id: 'revenue', label: 'admin.revenue.open' },
+      { id: 'featured', label: movie.is_featured ? 'admin.movies.unpinHero' : 'admin.movies.pinHero' },
+      { id: 'delete', label: 'admin.movies.delete', danger: true },
+    ].map(item => ({ ...item, disabled: this.rowActionBusy() }));
+  }
+
+  runCatalogAction(movie: AdminMovie, action: { id: string; event: Event }): void {
+    if (!this.catalogActions(movie).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'edit': this.goToEdit(movie.id); break;
+      case 'revenue': this.revenueMovie.set(movie); break;
+      case 'featured': this.toggleFeatured(movie, action.event); break;
+      case 'delete': this.confirmDeleteMovie(movie.id); break;
+    }
+  }
 
   openSubmissionDetail(s: FilmSubmissionItem): void {
     this.selectedSubmission.set(s);

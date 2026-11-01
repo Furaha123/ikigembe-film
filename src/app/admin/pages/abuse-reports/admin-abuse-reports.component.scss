@@ -13,13 +13,15 @@
   &:focus-visible { outline: 2px solid var(--ik-gold); outline-offset: -2px; }
 }
 .report-table {
-  width: 100%; min-width: 1040px; border-collapse: collapse; text-align: left; font-size: .875rem; line-height: 1.5;
+  width: 100%; min-width: 920px; border-collapse: collapse; text-align: left; font-size: .875rem; line-height: 1.5;
   th, td { padding: .875rem 1rem; border-bottom: 1px solid #27272a; vertical-align: top; }
   thead th { color: var(--ik-gold); background: #141416; font-size: .75rem; font-weight: 500; white-space: nowrap; }
   tbody tr:last-child > * { border-bottom: 0; }
   tbody tr:hover > *, .report-row--expanded > * { background: #202024; }
-  .report-actions-heading { text-align: right; }
+  .report-actions-heading, .report-row-actions { width: 80px; min-width: 80px; box-sizing: border-box; text-align: right; }
+  .report-row-actions { vertical-align: middle; }
 }
+.report-row-actions app-action-menu { vertical-align: middle; }
 .report-id { color: #a1a1aa; font-weight: 500; white-space: nowrap; }
 .report-row--urgent > th { box-shadow: inset 3px 0 var(--ik-danger); }
 .report-target { min-width: 155px; max-width: 240px; overflow-wrap: anywhere; a { color: #f4f4f5; font-weight: 500; &:hover { color: var(--ik-gold); text-decoration: underline; } } }

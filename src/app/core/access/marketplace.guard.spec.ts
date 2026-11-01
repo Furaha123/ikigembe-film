@@ -44,8 +44,8 @@ describe('marketplaceGuard', () => {
     expect(await open(marketplaceUser('Producer', 'suspended'), '/producer/actors')).toBe('/casting');
   });
 
-  it('sends admins to moderation instead of the casting pages', async () => {
-    expect(await open(marketplaceUser('Admin'), '/casting')).toBe('/admin/marketplace');
+  it('lets admins browse published casting calls', async () => {
+    expect(await open(marketplaceUser('Admin'), '/casting')).toBe('/casting');
   });
 });
 

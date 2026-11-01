@@ -1,10 +1,10 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ProducerWalletComponent } from './producer-wallet.component';
-import { PayoutAccount, ProducerPayouts, ProducerService, ProducerWallet } from '../../services/producer.service';
+import { PayoutAccount, ProducerPayouts, ProducerService, ProducerWallet, ProducerWithdrawal } from '../../services/producer.service';
 
 const WALLET: ProducerWallet = {
   gross_revenue: 10000, platform_commission: 3000, total_earnings: 7000, wallet_balance: 7000,
@@ -14,6 +14,12 @@ const WALLET: ProducerWallet = {
 const ACCOUNT: PayoutAccount = {
   method: 'mobile_money', account_holder_name: 'Jean P', country: 'RW', mobile_number: '+250788123456',
   mobile_network: 'MTN', bank_name: '', account_number: '', swift_code: '',
+};
+
+const TRANSFER: ProducerWithdrawal = {
+  id: 52, amount: 7000, status: 'Processing', payment_method: 'MoMo', bank_name: null, account_number: null,
+  account_holder_name: 'Jean P', momo_number: '+250788123456', momo_provider: 'MTN',
+  created_at: '2026-11-01T10:00:00Z', processed_at: null,
 };
 
 function payouts(overrides: Partial<ProducerPayouts> = {}): ProducerPayouts {
@@ -33,8 +39,9 @@ describe('ProducerWalletComponent', () => {
   let api: jasmine.SpyObj<ProducerService>;
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('ProducerService', ['getWallet', 'getPayouts', 'savePayoutAccount', 'withdraw']);
+    api = jasmine.createSpyObj('ProducerService', ['getWallet', 'getPayouts', 'savePayoutAccount', 'withdraw', 'getWithdrawal']);
     api.getWallet.and.returnValue(of(WALLET));
+    api.getWithdrawal.and.returnValue(of(TRANSFER));
     await TestBed.configureTestingModule({
       imports: [ProducerWalletComponent],
       providers: [provideRouter([]), provideTranslateService(), { provide: ProducerService, useValue: api }],
@@ -124,6 +131,181 @@ describe('ProducerWalletComponent', () => {
     expect(c.editing()).toBeFalse();
     expect(c.account()?.bank_name).toBe('Barclays');
   });
+
+  it('keeps the modal open with a processing receipt and refreshes the available balance', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    const el = create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); fixture.detectChanges();
+    api.getWallet.and.returnValue(of({ ...WALLET, wallet_balance: 0, pending_withdrawals: 7000 }));
+    el.querySelector<HTMLButtonElement>('dialog button[type="submit"]')!.click(); fixture.detectChanges();
+    expect(api.withdraw).toHaveBeenCalledOnceWith(7000, jasmine.any(String));
+    expect(el.querySelector('dialog')!.open).toBeTrue();
+    expect(el.querySelector('.withdrawal-result')?.textContent).toContain('payoutUi.transferProcessing');
+    expect(el.querySelector('.withdrawal-receipt')?.textContent).toContain('7,000');
+    expect(el.querySelector('.withdrawal-receipt')?.textContent).toContain('MTN · …3456');
+    expect(el.querySelector('.withdrawal-receipt')?.textContent).toContain('#52');
+    expect(el.querySelector('dialog form')).toBeNull();
+    expect(c.wallet()?.wallet_balance).toBe(0);
+    c.withdraw();
+    expect(api.withdraw).toHaveBeenCalledTimes(1);
+    c.closeWithdrawal();
+  });
+
+  it('prevents duplicate sends and closing while the transfer is being queued', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    const pending = new Subject<ProducerWithdrawal>();
+    api.withdraw.and.returnValue(pending);
+    const el = create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal();
+    c.withdraw(); c.withdraw();
+    const cancel = new Event('cancel', { cancelable: true });
+    c.closeWithdrawal(cancel);
+    expect(api.withdraw).toHaveBeenCalledTimes(1);
+    expect(cancel.defaultPrevented).toBeTrue();
+    expect(el.querySelector('dialog')!.open).toBeTrue();
+    pending.next(TRANSFER); pending.complete();
+    c.closeWithdrawal();
+    expect(el.querySelector('dialog')!.open).toBeFalse();
+  });
+
+  it('shows a rejected transfer as a failure rather than a successful payout', () => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of({ ...TRANSFER, status: 'Failed' }));
+    const el = create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); fixture.detectChanges();
+    expect(el.querySelector('.withdrawal-result[role="alert"]')?.textContent).toContain('payoutUi.transferFailed');
+    expect(c.withdrawalMessage()).toBe('wallet.withdraw.failed');
+    c.closeWithdrawal();
+  });
+
+  it('polls the accepted transfer by ID and stops on completion', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of({ ...TRANSFER, status: 'pending' }));
+    api.getWithdrawal.and.returnValue(of({ ...TRANSFER, status: 'Completed' }));
+    const el = create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); fixture.detectChanges();
+    expect(el.querySelector('.withdrawal-processing-spinner')).not.toBeNull();
+    expect(api.getWithdrawal).not.toHaveBeenCalled();
+    tick(3000); fixture.detectChanges();
+    expect(api.getWithdrawal).toHaveBeenCalledOnceWith(TRANSFER.id);
+    expect(c.withdrawalState()).toBe('completed');
+    expect(c.withdrawalMessage()).toBe('wallet.withdraw.completed');
+    expect(el.querySelector('.withdrawal-processing-spinner')).toBeNull();
+    expect(el.querySelector('.withdrawal-result')?.textContent).toContain('payoutUi.transferCompleted');
+    tick(30000);
+    expect(api.getWithdrawal).toHaveBeenCalledTimes(1);
+    expect(api.withdraw).toHaveBeenCalledTimes(1);
+    c.closeWithdrawal();
+  }));
+
+  it('transitions a confirmed failure to an alert and support action', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    api.getWithdrawal.and.returnValue(of({ ...TRANSFER, status: 'Failed' }));
+    const el = create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(3000); fixture.detectChanges();
+    expect(c.withdrawalState()).toBe('failed');
+    expect(el.querySelector('.withdrawal-result[role="alert"]')).not.toBeNull();
+    expect(el.querySelector('dialog a[href="/contact"]')).not.toBeNull();
+    expect(el.querySelector('.withdrawal-processing-spinner')).toBeNull();
+    c.withdraw();
+    expect(api.withdraw).toHaveBeenCalledTimes(1);
+    c.closeWithdrawal();
+  }));
+
+  it('ends active polling after 30 seconds and links to history without retrying the payout', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    const el = create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(30000); fixture.detectChanges();
+    expect(c.withdrawalTracking()).toBe('delayed');
+    expect(c.withdrawalMessage()).toBe('payoutUi.stillProcessing');
+    expect(el.querySelector('.withdrawal-processing-spinner')).toBeNull();
+    expect(el.querySelector('dialog a[href="/producer/settings?tab=billing"]')).not.toBeNull();
+    const checks = api.getWithdrawal.calls.count();
+    expect(checks).toBeGreaterThan(0);
+    tick(30000);
+    expect(api.getWithdrawal.calls.count()).toBe(checks);
+    expect(api.withdraw).toHaveBeenCalledTimes(1);
+    c.closeWithdrawal();
+    expect(el.querySelector('dialog')!.open).toBeFalse();
+  }));
+
+  it('recovers from a failed status lookup without marking the transfer failed', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    api.getWithdrawal.and.returnValues(throwError(() => new HttpErrorResponse({ status: 0 })), of({ ...TRANSFER, status: 'Completed' }));
+    create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(3000);
+    expect(c.withdrawalState()).toBe('processing');
+    expect(c.withdrawalTracking()).toBe('polling');
+    tick(3000);
+    expect(c.withdrawalState()).toBe('completed');
+    c.closeWithdrawal();
+  }));
+
+  it('shows an honest fallback when status checks remain unavailable', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    api.getWithdrawal.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(30000);
+    expect(c.withdrawalState()).toBe('processing');
+    expect(c.withdrawalMessage()).toBe('payoutUi.statusUnavailable');
+    c.closeWithdrawal();
+  }));
+
+  it('does not overlap slow lookups and cancels in-flight checks on close', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    const pending = new Subject<ProducerWithdrawal | null>();
+    api.getWithdrawal.and.returnValue(pending);
+    create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(6000);
+    expect(api.getWithdrawal).toHaveBeenCalledTimes(1);
+    expect(pending.observed).toBeTrue();
+    c.closeWithdrawal();
+    expect(pending.observed).toBeFalse();
+    pending.next({ ...TRANSFER, status: 'Completed' }); tick(30000);
+    expect(c.withdrawalState()).toBe('processing');
+    expect(api.getWithdrawal).toHaveBeenCalledTimes(1);
+  }));
+
+  it('stops status checks when the component is destroyed', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(of(TRANSFER));
+    create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(3000);
+    expect(api.getWithdrawal).toHaveBeenCalledTimes(1);
+    fixture.destroy(); tick(30000);
+    expect(api.getWithdrawal).toHaveBeenCalledTimes(1);
+  }));
+
+  it('unlocks an uncertain submission timeout and retains its safe retry identifier', fakeAsync(() => {
+    api.getPayouts.and.returnValue(of(payouts({ account: ACCOUNT })));
+    api.withdraw.and.returnValue(new Subject<ProducerWithdrawal>());
+    create();
+    const c = fixture.componentInstance;
+    c.openWithdrawal(); c.withdraw(); tick(30000);
+    expect(c.withdrawing()).toBeFalse();
+    expect(c.withdrawalError()).toBeTruthy();
+    expect(api.getWithdrawal).not.toHaveBeenCalled();
+    api.withdraw.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    c.withdraw();
+    expect(api.withdraw.calls.argsFor(1)).toEqual(api.withdraw.calls.argsFor(0));
+    c.closeWithdrawal();
+  }));
 
   it('shows the field error the API returns', () => {
     api.getPayouts.and.returnValue(of(payouts()));

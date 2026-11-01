@@ -86,12 +86,19 @@ for (const width of [1440, 390]) {
       signed_name: 'Aline Uwase', signature_method: 'id_document', has_identity_document: true, language: 'en', terms_version: 1,
     }] } }));
     await page.goto('/admin/contracts');
-    await expect(page.locator('.row-actions button')).toHaveCount(3);
-    const aligned = await page.locator('.row-actions').evaluate(el => {
-      const buttons = [...el.querySelectorAll('button')].map(button => button.getBoundingClientRect());
-      return buttons.every(button => button.height >= 44 && Math.abs(button.top - buttons[0].top) < 1);
+    const contractActions = page.locator('.row-actions-cell button[aria-haspopup="menu"]');
+    await expect(contractActions).toHaveCount(1);
+    await contractActions.scrollIntoViewIfNeeded();
+    const aligned = await page.locator('.row-actions-cell').evaluate(el => {
+      const cell = el.getBoundingClientRect();
+      const button = el.querySelector('button')!.getBoundingClientRect();
+      return Math.abs((button.top + button.bottom) / 2 - (cell.top + cell.bottom) / 2) < 1
+        && Math.abs(cell.right - button.right - parseFloat(getComputedStyle(el).paddingRight)) < 1;
     });
     expect(aligned).toBe(true);
+    await contractActions.click();
+    await expect(page.locator('[role="menuitem"]:visible')).toHaveCount(3);
+    await page.keyboard.press('Escape');
     await noPageOverflow(page);
     await page.screenshot({ path: test.info().outputPath(`contracts-${width}.png`), fullPage: true });
 

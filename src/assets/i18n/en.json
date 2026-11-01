@@ -1,4 +1,17 @@
 {
+  "moderationActions": {
+    "menuLabel": "Actions for {{title}}",
+    "review": "Review",
+    "closeReview": "Close review",
+    "noDescription": "No description provided."
+  },
+  "genreActions": {
+    "menuLabel": "Actions for {{name}}",
+    "edit": "Edit genre",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "delete": "Delete"
+  },
   "workflowUi": {
     "location": "Address / location",
     "allProducers": "All producers",
@@ -41,7 +54,17 @@
     "balanceHelp": "Your earnings, ready when you need them.",
     "withdrawFunds": "Withdraw Funds",
     "confirmWithdrawal": "Confirm Withdrawal",
-    "confirmHelp": "Confirm the amount and destination. Your transfer starts immediately without admin approval.",
+    "transferProcessing": "Payout processing",
+    "stillProcessingTitle": "Still processing",
+    "stillProcessing": "Still processing — check withdrawal history. Your funds remain reserved until Mobile Money confirms the result.",
+    "statusUnavailable": "We couldn't confirm the latest status. Check withdrawal history before trying again; your transfer may still be processing.",
+    "failureHelp": "Mobile Money could not complete this transfer. Check your saved payout details or contact support with the withdrawal reference.",
+    "contactSupport": "Contact Support",
+    "transferCompleted": "Withdrawal completed",
+    "transferFailed": "Transfer could not be completed",
+    "transferReference": "Withdrawal reference",
+    "done": "Done",
+    "confirmHelp": "Confirm the amount and destination. Your transfer starts immediately.",
     "sendTo": "Payout destination",
     "destinationHelp": "Check these details before sending. To change them, close this window and edit your payout account.",
     "onDemand": "On-Demand Withdrawals",
@@ -366,7 +389,7 @@
       "history": "View withdrawals",
       "inFlight": "Withdrawals processing",
       "invalid": "Choose an amount from RWF 1 up to your available balance and save a Rwanda Mobile Money account.",
-      "processing": "Your withdrawal is processing. The amount is reserved while the payment network confirms the transfer.",
+      "processing": "Payout processing — funds are reserved while Mobile Money confirms the transfer.",
       "completed": "Withdrawal completed.",
       "failed": "The transfer failed. Your balance is available again.",
       "error": "Could not confirm your withdrawal. Retry with the same amount to check it safely."
@@ -661,9 +684,9 @@
     },
     "purpose": {
       "movie": "Movie purchase",
-      "actor_video": "Talent video upload fee",
+      "actor_video": "Talent video upload — legacy",
       "casting_announcement": "Casting call announcement",
-      "actor_search": "Actor directory access",
+      "actor_search": "Actor directory access — legacy",
       "actor_membership": "Actor membership",
       "producer_plan": "Producer plan"
     },
@@ -1788,7 +1811,10 @@
       "actions": "Actions",
       "details": "Details",
       "contractVersion": "Agreement v{{version}}",
-      "terminate": "Terminate Contract",
+      "terminate": "Terminate contract",
+      "reviewContract": "Review contract",
+      "closeReview": "Close review",
+      "actionMenuLabel": "Actions for contract #{{id}}",
       "terminateTitle": "Terminate contract for {{name}}?",
       "terminateImpact": "This ends the agreement and removes this producer’s films from distribution, including scheduled films. The producer will be notified by email. Films will require review before distribution can resume.",
       "reason": "Termination reason",
@@ -1850,6 +1876,9 @@
       "colPrice": "Price (RWF)",
       "colReleaseDate": "Release Date",
       "colHero": "Hero",
+      "actionMenuLabel": "Actions for {{title}}",
+      "reviewFilm": "Review film",
+      "requestChangesAction": "Request changes",
       "pinHero": "Pin to hero banner",
       "unpinHero": "Remove from hero",
       "approve": "Approve",
@@ -2497,6 +2526,8 @@
       },
       "review": "Review",
       "hideReview": "Close review",
+      "reviewReport": "Review report",
+      "actionMenuLabel": "Actions for report #{{id}}",
       "reportDetails": "Report details",
       "noDetails": "No additional details provided.",
       "moderationHint": "Use the linked moderation page to take down content or manage the reported account. Resolving this report records your decision.",
@@ -2556,18 +2587,28 @@
       "subtitle": "Actors and producers with a yearly plan: one row per person and plan, renewals included.",
       "activeNow": "Active right now",
       "activePlan": {
-        "actor": "Active actor members",
-        "producer_full": "Active Full plans",
-        "producer_view": "Active View-only plans"
+        "actor": "Active Actor Memberships",
+        "producer_full": "Active Producer Full Plans",
+        "producer_view": "Active Producer View-Only Plans"
       },
       "searchPlaceholder": "Name, email or phone",
       "plan": "Plan",
       "allPlans": "All plans",
       "allStatuses": "All",
       "planLabel": {
-        "actor": "Actor",
-        "producer_full": "Full",
-        "producer_view": "View-only"
+        "actor": "Actor Membership",
+        "producer_full": "Producer Full",
+        "producer_view": "Producer View-Only"
+      },
+      "planAccess": {
+        "actor": "Talent portfolio · Casting applications",
+        "producer_full": "Directory search · Unlimited announcements",
+        "producer_view": "Directory search · Announcements billed separately"
+      },
+      "planFilter": {
+        "actor": "Actor — Portfolio & casting",
+        "producer_full": "Producer Full — Directory & announcements",
+        "producer_view": "Producer View-Only — Directory search"
       },
       "status": {
         "active": "Active",
@@ -3869,6 +3910,13 @@
     },
     "preview": {
       "adSlot": "Sponsor slot ({{placement}}) — shows a live ad when one is running"
+    },
+    "castingPosters": {
+      "title": "Open casting calls",
+      "viewAll": "View all casting calls",
+      "apply": "View details & apply",
+      "empty": "There are no open casting calls right now. Check back for new opportunities.",
+      "error": "Casting calls are temporarily unavailable."
     },
     "actorsCasting": {
       "title": "Actors & casting",

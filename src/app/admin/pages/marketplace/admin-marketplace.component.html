@@ -97,7 +97,8 @@
         @for (i of [1,2,3,4,5]; track i) { <div class="row-skeleton"></div> }
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="moderation-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.marketplace.title' | translate">
         <table>
           <thead>
             <tr>
@@ -105,7 +106,7 @@
               <th>{{ 'admin.marketplace.colActor' | translate }}</th>
               <th>{{ 'admin.marketplace.colSubmitted' | translate }}</th>
               <th>{{ 'admin.marketplace.status' | translate }}</th>
-              <th>{{ 'admin.marketplace.colActions' | translate }}</th>
+              <th class="moderation-actions-heading text-right">{{ 'admin.marketplace.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -132,15 +133,23 @@
                 <td>
                   <span class="badge" [class]="videoBadge(v.status)">{{ 'marketplace.videoStatus.' + v.status | translate }}</span>
                 </td>
-                <td class="actions">
-                  @if (v.video_url) {
-                    <button class="action-btn neutral" (click)="preview(v)">{{ 'marketplace.common.watch' | translate }}</button>
-                  }
-                  @if (v.status !== 'removed') {
-                    <button class="action-btn danger" (click)="openReason('remove-video', v.id, v.title)">{{ 'admin.marketplace.remove' | translate }}</button>
-                  }
+                <td class="moderation-actions-cell align-middle text-right">
+                  <app-action-menu [menuId]="'talent-actions-' + v.id"
+                    [label]="'moderationActions.menuLabel' | translate: { title: v.title }"
+                    [items]="videoActions(v)" (selected)="runVideoAction(v, $event)" />
                 </td>
               </tr>
+              @if (reviewedVideoId() === v.id) {
+                <tr class="moderation-review-row"><td colspan="5">
+                  <section class="moderation-review" [attr.aria-label]="v.title">
+                    <div>
+                      <h2>{{ v.title }}</h2>
+                      <p>{{ v.description || ('moderationActions.noDescription' | translate) }}</p>
+                      @if (v.failure_reason || v.reject_reason) { <p class="moderation-review__reason">{{ v.failure_reason || v.reject_reason }}</p> }
+                    </div>
+                  </section>
+                </td></tr>
+              }
             } @empty {
               <tr>
                 <td colspan="5">
@@ -153,6 +162,7 @@
             }
           </tbody>
         </table>
+      </div>
       </div>
 
       <!-- Pagination -->
@@ -217,7 +227,8 @@
         @for (i of [1,2,3,4,5]; track i) { <div class="row-skeleton"></div> }
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="moderation-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.marketplace.title' | translate">
         <table>
           <thead>
             <tr>
@@ -225,7 +236,7 @@
               <th>{{ 'admin.marketplace.colProducer' | translate }}</th>
               <th>{{ 'marketplace.casting.deadline' | translate }}</th>
               <th>{{ 'admin.marketplace.status' | translate }}</th>
-              <th>{{ 'admin.marketplace.colActions' | translate }}</th>
+              <th class="moderation-actions-heading text-right">{{ 'admin.marketplace.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -235,12 +246,25 @@
                 <td><app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" /></td>
                 <td class="muted">{{ c.deadline_at | date:'d MMM yyyy' }}</td>
                 <td><span class="badge" [class]="callBadge(c.status)">{{ 'marketplace.castingStatus.' + c.status | translate }}</span></td>
-                <td class="actions">
-                  @if (c.status !== 'removed') {
-                    <button class="action-btn danger" (click)="openReason('remove-call', c.id, c.title)">{{ 'admin.marketplace.remove' | translate }}</button>
-                  }
+                <td class="moderation-actions-cell align-middle text-right">
+                  <app-action-menu [menuId]="'casting-moderation-actions-' + c.id"
+                    [label]="'moderationActions.menuLabel' | translate: { title: c.title }"
+                    [items]="callActions(c)" (selected)="runCallAction(c, $event)" />
                 </td>
               </tr>
+              @if (reviewedCallId() === c.id) {
+                <tr class="moderation-review-row"><td colspan="5">
+                  <section class="moderation-review" [attr.aria-label]="c.title">
+                    @if (c.poster_url) { <img [src]="c.poster_url" alt="" loading="lazy" /> }
+                    <div>
+                      <h2>{{ c.title }}</h2>
+                      <p>{{ c.description || ('moderationActions.noDescription' | translate) }}</p>
+                      @if (c.roles.length) { <p>{{ c.roles.join(' · ') }}</p> }
+                      @if (c.removal_reason || c.review_note) { <p class="moderation-review__reason">{{ c.removal_reason || c.review_note }}</p> }
+                    </div>
+                  </section>
+                </td></tr>
+              }
             } @empty {
               <tr>
                 <td colspan="5">
@@ -253,6 +277,7 @@
             }
           </tbody>
         </table>
+      </div>
       </div>
 
       @if (callPages() > 1) {
@@ -276,7 +301,7 @@
 
   <!-- ── Reason dialog ─────────────────────────────────── -->
   @if (reasonDialog(); as d) {
-    <div class="overlay" appModalBackdrop (dismiss)="reasonDialog.set(null)">
+    <div class="overlay" appModalBackdrop (dismiss)="closeReason()">
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="am-reason-title">
         <h3 id="am-reason-title">{{ ('admin.marketplace.dialog.' + d.kind) | translate }}</h3>
         <p><strong>{{ d.title }}</strong></p>
@@ -289,7 +314,7 @@
           @if (reasonError()) { <p class="watch-error" role="alert">{{ reasonError()! | translate }}</p> }
         </div>
         <div class="dialog-actions">
-          <button class="action-btn neutral" (click)="reasonDialog.set(null)">{{ 'marketplace.common.cancel' | translate }}</button>
+          <button class="action-btn neutral" (click)="closeReason()" [disabled]="actionId() !== null">{{ 'marketplace.common.cancel' | translate }}</button>
           <button class="action-btn danger" (click)="confirmReason()" [disabled]="actionId() === d.id">{{ 'admin.marketplace.confirm' | translate }}</button>
         </div>
       </div>

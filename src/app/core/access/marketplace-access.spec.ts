@@ -12,13 +12,13 @@ const ALL = MARKETPLACE_FEATURES.map(f => f.key);
 const ACTIVE: Record<Role, MarketplaceFeatureKey[]> = {
   Viewer:   ['casting-calls', 'my-applications', 'actor-profile', 'talent-videos', 'actor-membership', 'submit-talent', 'apply-casting'],
   Producer: ['casting-calls', 'find-actors', 'post-casting', 'my-casting-calls', 'casting-applications', 'my-access'],
-  Admin:    ['moderation'],
+  Admin:    ['casting-calls', 'moderation'],
 };
 /** What survives a pending or suspended account. */
 const INACTIVE: Record<Role, MarketplaceFeatureKey[]> = {
   Viewer:   ['casting-calls'],
   Producer: ['casting-calls'],
-  Admin:    ['moderation'],
+  Admin:    ['casting-calls', 'moderation'],
 };
 const TABS: Record<Role, Record<AccountStatus, string[]>> = {
   Viewer: {
@@ -31,7 +31,7 @@ const TABS: Record<Role, Record<AccountStatus, string[]>> = {
     pending_approval: ['/casting'],
     suspended: ['/casting'],
   },
-  Admin: { active: [], pending_approval: [], suspended: [] },
+  Admin: { active: ['/casting'], pending_approval: ['/casting'], suspended: ['/casting'] },
 };
 
 describe('marketplace access map', () => {
@@ -75,8 +75,10 @@ describe('marketplace access map', () => {
     }
   });
 
-  it('gives admins no actor/producer tabs and keeps moderation out of the tabs', () => {
-    expect(marketplaceTabsFor(user('Admin'))).toEqual([]);
+  it('lets admins browse calls while keeping actor and producer actions restricted', () => {
+    expect(marketplaceTabsFor(user('Admin')).map(t => t.key)).toEqual(['casting-calls']);
+    expect(can(user('Admin'), 'apply-casting')).toBeFalse();
+    expect(can(user('Admin'), 'post-casting')).toBeFalse();
     expect(marketplaceHomeFor(user('Admin'))).toBe('/admin/marketplace');
     expect(marketplaceTabsFor(user('Viewer')).some(t => t.key === 'moderation')).toBeFalse();
   });

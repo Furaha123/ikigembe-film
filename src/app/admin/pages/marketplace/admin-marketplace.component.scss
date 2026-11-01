@@ -7,6 +7,23 @@ $muted:   #888;
 
 .table-wrap table tbody td { font-size: .875rem; }
 .table-wrap table thead th { font-size: .75rem; color: #c3a250; }
+.moderation-table-frame { background: #18181b; border: 1px solid #27272a; border-radius: .75rem; overflow: hidden; }
+.moderation-table-frame .table-wrap { border: 0; border-radius: 0; background: transparent;
+  &:focus-visible { outline: 2px solid #c3a250; outline-offset: -2px; }
+}
+.moderation-table-frame table {
+  td { vertical-align: middle; border-bottom-color: #27272a; }
+  .moderation-actions-heading, .moderation-actions-cell { width: 80px; min-width: 80px; box-sizing: border-box; text-align: right; }
+}
+.moderation-actions-cell app-action-menu { vertical-align: middle; }
+.moderation-review-row td { background: #141416; }
+.moderation-review { display: flex; align-items: flex-start; gap: 1rem; padding: .5rem; min-width: 0;
+  h2 { margin: 0 0 .5rem; color: #c3a250; font-size: .875rem; }
+  p { margin: .5rem 0; color: #d4d4d8; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; line-height: 1.6; }
+  img { width: 72px; max-height: 108px; object-fit: contain; border-radius: .375rem; }
+  > div { min-width: 0; }
+  .moderation-review__reason { color: #f87171; }
+}
 
 .casting-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; width: 100%; padding: 1rem; background: #18181b; border: 1px solid #27272a; border-radius: 12px; }
 .casting-filters label { display: grid; gap: .4rem; min-width: 0; flex: 1 1 220px; color: #a1a1aa; font-size: .75rem; }

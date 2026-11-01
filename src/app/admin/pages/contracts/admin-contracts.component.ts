@@ -7,13 +7,14 @@ import { AdminService } from '../../services/admin.service';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { IdentityDocumentDialogComponent } from '../../shared/components/identity-document/identity-document-dialog.component';
 import { ProducerContractItem } from '../../models/admin.interface';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 
 type ContractFilter = 'all' | 'active' | 'expiring' | 'expired' | 'terminated' | 'none';
 
 @Component({
   selector: 'app-admin-contracts',
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalBackdropDirective, TranslatePipe, AdminSectionTabsComponent, IdentityDocumentDialogComponent],
+  imports: [CommonModule, FormsModule, ModalBackdropDirective, TranslatePipe, AdminSectionTabsComponent, IdentityDocumentDialogComponent, ActionMenuComponent],
   templateUrl: './admin-contracts.component.html',
   styleUrl: './admin-contracts.component.scss',
 })
@@ -51,6 +52,24 @@ export class AdminContractsComponent implements OnInit {
   terminationError = signal<string | null>(null);
   success = signal(false);
   reason = '';
+
+  rowActions(c: ProducerContractItem): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [
+      { id: 'review', label: this.expanded() === c.id ? 'admin.contractsPage.closeReview' : 'admin.contractsPage.reviewContract' },
+    ];
+    if (c.has_identity_document) items.push({ id: 'identity', label: 'admin.contractsPage.viewDocument' });
+    if (this.canTerminate(c)) items.push({ id: 'terminate', label: 'admin.contractsPage.terminate', danger: true });
+    return items.map(item => ({ ...item, disabled: this.saving() }));
+  }
+
+  runRowAction(c: ProducerContractItem, action: { id: string; event: Event }): void {
+    if (!this.rowActions(c).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'review': this.expanded.set(this.expanded() === c.id ? null : c.id); break;
+      case 'identity': this.viewing.set(c); break;
+      case 'terminate': this.openTermination(c); break;
+    }
+  }
 
   openTermination(c: ProducerContractItem) {
     if (!this.canTerminate(c)) return;

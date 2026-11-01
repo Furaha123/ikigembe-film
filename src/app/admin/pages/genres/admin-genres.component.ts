@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -7,6 +7,8 @@ import {
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { apiErrorMessage, firstFieldError } from '../../../shared/utils/api-error';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const PAGE_SIZE = 25;
 
@@ -22,12 +24,13 @@ export function genreErrorMessage(err: unknown, fallback: string): string {
 @Component({
   selector: 'app-admin-genres',
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalBackdropDirective, AdminSectionTabsComponent],
+  imports: [CommonModule, FormsModule, ModalBackdropDirective, AdminSectionTabsComponent, ActionMenuComponent, TranslatePipe],
   templateUrl: './admin-genres.component.html',
   styleUrls: ['../payments/admin-payments.component.scss', './admin-genres.component.scss'],
 })
 export class AdminGenresComponent implements OnInit {
   private readonly api = inject(AdminGenresService);
+  @ViewChild('deleteDialog') private deleteDialog?: ElementRef<HTMLDialogElement>;
 
   q = '';
   status: GenreStatusFilter = '';
@@ -55,6 +58,24 @@ export class AdminGenresComponent implements OnInit {
   busyId = signal<number | null>(null);
   rowError = signal<{ id: number; message: string } | null>(null);
   confirmDeleteId = signal<number | null>(null);
+  readonly deletingGenre = computed(() => this.data()?.results.find(g => g.id === this.confirmDeleteId()) ?? null);
+
+  rowActions(genre: AdminGenre): ActionMenuItem[] {
+    return [
+      { id: 'edit', label: 'genreActions.edit' },
+      { id: 'toggle', label: genre.is_active ? 'genreActions.deactivate' : 'genreActions.activate' },
+      { id: 'delete', label: 'genreActions.delete', danger: true },
+    ].map(item => ({ ...item, disabled: this.busyId() !== null || this.saving() || this.loading() }));
+  }
+
+  runRowAction(genre: AdminGenre, action: { id: string; event: Event }): void {
+    if (!this.rowActions(genre).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'edit': this.openEdit(genre); break;
+      case 'toggle': this.toggleActive(genre); break;
+      case 'delete': this.askDelete(genre); break;
+    }
+  }
 
   ngOnInit(): void {
     this.load();
@@ -145,6 +166,7 @@ export class AdminGenresComponent implements OnInit {
   }
 
   toggleActive(genre: AdminGenre): void {
+    if (this.busyId() !== null) return;
     this.busyId.set(genre.id);
     this.rowError.set(null);
     this.notice.set(null);
@@ -164,27 +186,32 @@ export class AdminGenresComponent implements OnInit {
   }
 
   askDelete(genre: AdminGenre): void {
+    if (this.busyId() !== null) return;
     this.rowError.set(null);
     this.confirmDeleteId.set(genre.id);
+    this.deleteDialog?.nativeElement.showModal();
   }
 
-  cancelDelete(): void {
+  cancelDelete(event?: Event): void {
+    if (this.busyId() !== null) { event?.preventDefault(); return; }
+    this.deleteDialog?.nativeElement.close();
     this.confirmDeleteId.set(null);
   }
 
   delete(genre: AdminGenre): void {
+    if (this.busyId() !== null || this.confirmDeleteId() !== genre.id) return;
     this.busyId.set(genre.id);
     this.rowError.set(null);
     this.api.remove(genre.id).subscribe({
       next: () => {
         this.busyId.set(null);
-        this.confirmDeleteId.set(null);
+        this.cancelDelete();
         this.notice.set(`Deleted "${genre.name}".`);
         this.load();
       },
       error: (err: unknown) => {
         this.busyId.set(null);
-        this.confirmDeleteId.set(null);
+        this.cancelDelete();
         this.rowError.set({ id: genre.id, message: genreErrorMessage(err, 'Could not delete this genre.') });
       },
     });

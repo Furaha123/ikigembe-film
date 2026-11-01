@@ -20,6 +20,25 @@ describe('ProducerService', () => {
 
   afterEach(() => http.verify());
 
+  it('looks up a withdrawal by ID across history pages using only GET requests', () => {
+    let status: string | undefined;
+    service.getWithdrawal(52).subscribe(row => status = row?.status);
+    const first = http.expectOne(`${BASE}/producer/dashboard/withdrawals/?page=1`);
+    expect(first.request.method).toBe('GET');
+    first.flush({ page: 1, total_pages: 2, total_results: 21, results: [{ id: 99, status: 'Completed' }] });
+    const second = http.expectOne(`${BASE}/producer/dashboard/withdrawals/?page=2`);
+    expect(second.request.method).toBe('GET');
+    second.flush({ page: 2, total_pages: 2, total_results: 21, results: [{ id: 52, status: 'Processing' }] });
+    expect(status).toBe('Processing');
+  });
+
+  it('does not mistake another withdrawal for the requested transfer', () => {
+    let result: unknown;
+    service.getWithdrawal(52).subscribe(row => result = row);
+    http.expectOne(`${BASE}/producer/dashboard/withdrawals/?page=1`).flush({ page: 1, total_pages: 1, total_results: 1, results: [{ id: 99, status: 'Completed' }] });
+    expect(result).toBeNull();
+  });
+
   describe('movieUploadApi()', () => {
     it('initiates with the bound field_name (copyright_document)', () => {
       const file = new File(['%PDF'], 'rights.pdf', { type: 'application/pdf' });
