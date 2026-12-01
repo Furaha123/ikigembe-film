@@ -10,9 +10,10 @@
 
   <app-marketplace-nav />
 
-  <!-- Search -->
-  <div class="mk-search-bar" role="search">
-    <div class="mk-field mk-search-field">
+  <!-- Essential discovery filters -->
+  <form class="cc-filter-bar" [formGroup]="filters" (ngSubmit)="applyFilters()"
+        role="search" aria-label="Filter casting calls">
+    <div class="mk-field mk-search-field cc-filter-bar__search">
       <label for="cc-search" class="sr-only">{{ 'marketplace.casting.search' | translate }}</label>
       <div class="mk-search-input-wrap">
         <svg class="mk-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -37,11 +38,6 @@
         }
       </div>
     </div>
-  </div>
-
-  <!-- Filters -->
-  <form class="cc-filter-bar" [formGroup]="filters" (ngSubmit)="applyFilters()"
-        role="search" aria-label="Filter casting calls">
     <div class="mk-field">
       <label for="cc-producer">{{ 'marketplace.casting.producer' | translate }}</label>
       <select id="cc-producer" formControlName="producer">
@@ -51,25 +47,7 @@
         }
       </select>
     </div>
-    <div class="mk-field">
-      <label for="cc-gender">{{ 'marketplace.postCasting.genderPref' | translate }}</label>
-      <select id="cc-gender" formControlName="gender">
-        <option value="">{{ 'marketplace.postCasting.anyGender' | translate }}</option>
-        @for (g of genders; track g) {
-          <option [value]="g">{{ 'marketplace.gender.' + g | translate }}</option>
-        }
-      </select>
-    </div>
-    <div class="mk-field">
-      <label for="cc-location">{{ 'marketplace.postCasting.shootingLocation' | translate }}</label>
-      <select id="cc-location" formControlName="location">
-        <option value="">{{ 'marketplace.directory.anyProvince' | translate }}</option>
-        @for (p of provinces; track p.name) {
-          <option [value]="p.name">{{ p.name }}</option>
-        }
-      </select>
-    </div>
-    <div class="mk-row" style="gap: .5rem">
+    <div class="cc-filter-bar__actions">
       <button type="submit" class="mk-btn">{{ 'marketplace.directory.search' | translate }}</button>
       <button type="button" class="mk-btn mk-btn--ghost" (click)="resetFilters()">{{ 'marketplace.directory.reset' | translate }}</button>
     </div>
@@ -107,57 +85,30 @@
   <div class="cc-grid">
     @for (c of calls(); track c.id) {
       <article class="cc-card">
-
-        @if (c.poster_url) {
-          <img [src]="c.poster_url" [alt]="c.title" class="cc-card__poster" loading="lazy" />
-        }
-
-        <div class="cc-card__body">
-
-          <!-- Title + status -->
-          <div class="cc-card__head">
-            <h2 class="cc-card__title">
-              <a [routerLink]="['/casting', c.id]">{{ c.title }}</a>
-            </h2>
+        <a class="cc-card__link" [routerLink]="['/casting', c.id]"
+           [attr.aria-label]="('marketplace.casting.viewDetails' | translate) + ': ' + c.title">
+          <div class="cc-card__media">
+            @if (c.poster_url && !brokenPosters().has(c.id)) {
+              <img [src]="c.poster_url" [alt]="c.title" class="cc-card__poster" loading="lazy"
+                   width="240" height="360" (error)="posterFailed(c.id)" />
+            } @else {
+              <div class="cc-card__placeholder" aria-hidden="true"><span>{{ c.title }}</span></div>
+            }
             <span class="cc-status cc-status--{{ displayStatus(c) }}">
               {{ 'marketplace.castingStatus.' + displayStatus(c) | translate }}
             </span>
+            <span class="cc-card__deadline">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 14.24L11 13V7h1.5v5.25l4.5 2.67-1.01 1.74-.76-.42z"/>
+              </svg>
+              {{ 'marketplace.casting.deadline' | translate }} · {{ c.deadline_at | date:'mediumDate' }}
+            </span>
           </div>
-
-          <!-- Producer -->
-          <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" />
-
-          <!-- Location -->
-          @if (c.shooting_location) {
-            <div class="cc-card__meta">
-              <span class="cc-meta-chip">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/>
-                </svg>
-                {{ c.shooting_location }}
-              </span>
-            </div>
-          }
-
-          <!-- Open roles (3 shown) and what every role needs -->
-          <app-casting-roles [call]="c" [max]="3" />
-
-          <!-- Deadline -->
-          <p class="cc-card__deadline">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0">
-              <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 14.24L11 13V7h1.5v5.25l4.5 2.67-1.01 1.74-.76-.42z"/>
-            </svg>
-            {{ 'marketplace.casting.deadline' | translate }}: {{ c.deadline_at | date:'mediumDate' }}
-          </p>
-
-          <!-- Action -->
-          <a [routerLink]="['/casting', c.id]"
-             class="cc-card__action"
-             [attr.aria-label]="('marketplace.casting.viewDetails' | translate) + ': ' + c.title">
-            {{ 'marketplace.casting.viewDetails' | translate }}
-          </a>
-
-        </div>
+          <div class="cc-card__body">
+            <h2 class="cc-card__title">{{ c.title }}</h2>
+            <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" />
+          </div>
+        </a>
       </article>
     }
   </div>

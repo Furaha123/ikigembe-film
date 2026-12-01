@@ -282,3 +282,9 @@ dialog.detail-modal, dialog.confirm-modal { background: #18181b; border-color: #
   .withdrawal-search input { flex-basis: 100%; font-size: 1rem; }
   .withdrawal-search__controls .action-btn { flex: 1; }
 }
+
+.withdrawal-intro, .table-wrap { border-radius: 12px; }
+.filter-tab.active { background: rgb(195 162 80 / 12%); border-color: #c3a250; color: #c3a250; }
+.filter-tab:focus-visible, .table-wrap:focus-visible { outline: 2px solid #c3a250; outline-offset: 3px; }
+.table-wrap table th, .table-wrap table td { border-bottom-color: #27272a; }
+.table-wrap table .amount { white-space: nowrap; font-variant-numeric: tabular-nums; }

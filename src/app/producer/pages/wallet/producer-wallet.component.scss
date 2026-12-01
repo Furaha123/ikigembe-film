@@ -364,29 +364,91 @@ $muted: #888;
 
 .payout-table .badge.processing, .payout-table .badge.pending { @include payout.active-status; }
 .payout-destination {
-  // bg-[#18181b] border border-[#27272a] rounded-2xl p-6 max-w-xl mx-auto
+  // Tailwind equivalent: bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden p-6.
   max-width: 36rem;
   margin-inline: auto;
   box-sizing: border-box;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-color: #27272a;
+  border-radius: .75rem;
+  background: #18181b;
 
   .form-title { font-size: 1rem; }
   .form-sub { margin-bottom: 1rem; font-size: .8125rem; line-height: 1.5; color: #a1a1aa; }
-  .destination-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .875rem 1rem; }
+  .destination-form { display: grid; gap: 1rem; }
+  .destination-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
   .field { gap: .375rem; margin-bottom: 0; min-width: 0; }
   .field label, .field-label { font-size: .75rem; text-transform: none; letter-spacing: 0; color: #d4d4d8; }
-  .field input, .field select { min-height: 42px; padding: .625rem .75rem; font-size: .875rem; background: #09090b; border-color: #3f3f46; }
-  .field input:focus-visible, .field select:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+  .field input, .field select {
+    min-height: 48px;
+    padding: .75rem;
+    border: 1px solid #3f3f46;
+    border-radius: .75rem;
+    outline: none;
+    background: #27272a;
+    color: #f4f4f5;
+    font-size: .875rem;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+
+    &::placeholder { color: #71717a; }
+    &:hover:not(:disabled) { border-color: #52525b; }
+    &:focus { border-color: #c3a250; box-shadow: 0 0 0 1px #c3a250; }
+    option { background: #27272a; color: #f4f4f5; }
+  }
   .full-width { grid-column: 1 / -1; }
-  .method-field { margin-bottom: 1rem; }
+  .method-field { margin-bottom: 0; }
   .method-tabs { gap: .25rem; padding: .25rem; border: 1px solid #27272a; border-radius: 999px; background: #09090b; }
   .method-tab { min-height: 38px; padding: .5rem .75rem; border-radius: 999px; border: 1px solid transparent; background: transparent; font-size: .8125rem; color: #a1a1aa; }
   .method-tab.active { @include payout.primary; }
   .method-tab:focus-visible { outline: 2px solid #f3d58c; outline-offset: 2px; }
-  .form-actions { margin-top: 1.25rem; }
+  .form-actions {
+    display: grid;
+    grid-template-columns: auto minmax(210px, auto);
+    justify-content: end;
+    align-items: center;
+    gap: .75rem;
+    margin-top: .5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #27272a;
+  }
+  .form-actions > .payout-save-button:only-child { grid-column: 1 / -1; }
   .submit-btn { min-height: 42px; margin-top: 0; padding: .625rem 1rem; font-size: .875rem; font-weight: 500; }
+  .payout-save-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 48px;
+    padding: .7rem 1.35rem;
+    border: 1px solid #c3a250;
+    border-radius: .75rem;
+    background: #c3a250;
+    box-shadow: 0 10px 24px rgba(195, 162, 80, .16), 0 4px 12px rgba(0, 0, 0, .3);
+    color: #09090b;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+
+    svg { flex: none; }
+    &:hover:not(:disabled) { border-color: #ab893c; background: #ab893c; box-shadow: 0 12px 28px rgba(195, 162, 80, .22), 0 5px 14px rgba(0, 0, 0, .34); }
+    &:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 6px 14px rgba(195, 162, 80, .14); }
+    &:focus-visible { outline: 2px solid #f3d58c; outline-offset: 2px; }
+    &:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+  }
   .account-summary { gap: .5rem .875rem; font-size: .875rem; }
   .account-summary dt { font-size: .75rem; letter-spacing: 0; text-transform: none; }
-  @media(max-width: 480px) { .destination-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media(max-width: 767px) {
+    .destination-grid { grid-template-columns: minmax(0, 1fr); }
+    .full-width { grid-column: auto; }
+  }
+  @media(max-width: 480px) {
+    padding: 1rem;
+    .form-actions { display: grid; grid-template-columns: 1fr; }
+    .payout-save-button, .submit-btn.secondary { width: 100%; }
+  }
 }
 @media(max-width: 600px) { .balance-hero { align-items: stretch; flex-direction: column; gap: 1rem; } .balance-actions { width: 100%; } .dialog-actions { flex-direction: column-reverse; } }
 

@@ -61,7 +61,6 @@
             <th scope="col">{{ 'marketplace.management.phone' | translate }}</th>
             <th scope="col">{{ 'workflowUi.location' | translate }}</th>
             <th scope="col">{{ 'marketplace.management.submitted' | translate }}</th>
-            <th scope="col">{{ 'marketplace.management.status' | translate }}</th>
             <th scope="col" class="cm-actions-heading">{{ 'marketplace.management.actions' | translate }}</th>
           </tr></thead>
           <tbody>
@@ -78,7 +77,6 @@
                   @else if (a.district && a.province) { <small>{{ a.province }}</small> }
                 </td>
                 <td class="cm-date"><time [attr.datetime]="a.created_at">{{ a.created_at | date:'mediumDate' }}<span>{{ a.created_at | date:'shortTime' }}</span></time></td>
-                <td><span class="cm-status" [class.cm-status--shortlisted]="a.status === 'shortlisted'" [class.cm-status--rejected]="a.status === 'declined'">{{ 'marketplace.management.applicationStatus.' + a.status | translate }}</span></td>
                 <td><div class="cm-actions">
                   <button type="button" class="mk-btn mk-btn--ghost" (click)="expandedId.set(expandedId() === a.id ? null : a.id)" [attr.aria-expanded]="expandedId() === a.id" [attr.aria-controls]="'app-details-' + a.id">
                     {{ (expandedId() === a.id ? 'marketplace.common.close' : 'marketplace.management.viewApplication') | translate }}
@@ -86,7 +84,7 @@
                 </div></td>
               </tr>
               @if (expandedId() === a.id) {
-                <tr class="cm-detail-row" [id]="'app-details-' + a.id"><td colspan="7">
+                <tr class="cm-detail-row" [id]="'app-details-' + a.id"><td colspan="6">
                   <div class="cm-application-details">
                     <div><h2>{{ 'marketplace.management.applicationNote' | translate }}</h2><p class="cm-note">{{ a.note || ('marketplace.management.noNote' | translate) }}</p></div>
                     <div><h2>{{ 'marketplace.producerCasting.auditionVideos' | translate }}</h2>

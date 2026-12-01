@@ -1,16 +1,15 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AdminService } from '../../services/admin.service';
+import { AdminService, ProducerOption } from '../../services/admin.service';
 import { MovieService } from '../../../shared/services/movie.service';
 import { MovieUploadService } from '../../../shared/services/movie-upload.service';
 import { MultipartUploadService, UploadAbortedError } from '../../../shared/services/multipart-upload.service';
 import { ALLOWED_VIDEO_EXTENSIONS, extensionList, hasAllowedExtension, VIDEO_ACCEPT } from '../../../shared/models/upload.constants';
 import { uploadErrorMessage } from '../../../shared/utils/upload-error';
-import { ProducerItem } from '../../models/admin.interface';
 import { MovieDetailResponse, ProductionTerms } from '../../../shared/models/movie-api.interface';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 
@@ -27,6 +26,14 @@ export interface VideoUpload {
 }
 
 const EMPTY_UPLOAD: VideoUpload = { file: null, key: null, pct: 0, uploading: false, error: null };
+
+/** Explicit split dates are Kigali wall time. Blank means "effective immediately". */
+const futureKigaliDateTime: ValidatorFn = (control: AbstractControl<string>): ValidationErrors | null => {
+  if (!control.value) return null;
+  const [date, time] = control.value.split('T');
+  const selected = Date.parse(kigaliDateTimeToIso(date, time));
+  return Number.isFinite(selected) && selected < Date.now() ? { pastDate: true } : null;
+};
 
 /** Detail response fields the edit form reads that IVideoContent doesn't declare. */
 type EditableMovie = MovieDetailResponse & {
@@ -68,13 +75,20 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
   isLoadingMovie = signal(false);
 
   // ── Data ──────────────────────────────────────────────────────────────
-  producers  = signal<ProducerItem[]>([]);
+  producers  = signal<ProducerOption[]>([]);
+  producersLoading = signal(false);
+  producersLoadFailed = signal(false);
   isSaving   = signal(false);
   saveError  = signal<string | null>(null);
   defaultFilmPrice = signal<number | null>(null);
   priceLoadFailed = signal(false);
   productionTerms = signal<ProductionTerms | null>(null);
   arrangement = signal('producer_produced');
+  readonly minimumArrangementDateTime = (() => {
+    const nextMinute = new Date(Date.now() + 60_000);
+    const { date, time } = isoToKigaliParts(nextMinute.toISOString());
+    return `${date}T${time}`;
+  })();
   readonly selectedPercentages = computed(() => this.arrangement() === 'preserve'
     ? { producer: this.productionTerms()?.producer_percentage ?? 70, platform: this.productionTerms()?.platform_percentage ?? 30 }
     : this.arrangement() === 'ikigembe_produced' ? { producer: 30, platform: 70 } : { producer: 70, platform: 30 });
@@ -120,7 +134,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     writer:       [''],
     original_language: [''],
     production_arrangement: ['producer_produced'],
-    arrangement_effective_from: [''],
+    arrangement_effective_from: ['', futureKigaliDateTime],
     replace_custom_agreement: [false],
     producer:     [''],   // producer account id (sent as producer_profile)
     is_active:    [true],
@@ -128,13 +142,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.loadGenreOptions();
-    this.adminService.getProducers().subscribe({
-      next: (data) => {
-        const list = data as ProducerItem[] | { results?: ProducerItem[] };
-        this.producers.set(Array.isArray(list) ? list : list.results ?? []);
-      },
-      error: () => { /* the producer picker stays empty; the film can still be saved */ },
-    });
+    this.loadProducerOptions();
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
@@ -144,6 +152,16 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
       this.loadMovieForEdit(+id);
     }
     this.loadDefaultFilmPrice();
+  }
+
+  loadProducerOptions() {
+    if (this.producersLoading()) return;
+    this.producersLoading.set(true);
+    this.producersLoadFailed.set(false);
+    this.adminService.getProducerOptions().subscribe({
+      next: data => { this.producers.set(data); this.producersLoading.set(false); },
+      error: () => { this.producersLoading.set(false); this.producersLoadFailed.set(true); },
+    });
   }
 
   loadDefaultFilmPrice() {
@@ -314,6 +332,14 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
       },
       error: (err: HttpErrorResponse) => {
         this.isSaving.set(false);
+        const body = err.error;
+        if (body && typeof body === 'object' && 'arrangement_effective_from' in body) {
+          const control = this.form.controls.arrangement_effective_from;
+          control.setErrors({ ...control.errors, pastDate: true });
+          control.markAsTouched();
+          this.saveError.set(null);
+          return;
+        }
         this.saveError.set(apiErrorMessage(err) ?? firstFieldError(err) ?? 'admin.movieForm.errors.saveFailed');
       },
     });

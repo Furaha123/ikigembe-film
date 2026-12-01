@@ -21,6 +21,7 @@ const COUNTRIES = [
   'EG', 'MA', 'AE', 'US', 'CA', 'GB', 'IE', 'FR', 'BE', 'NL', 'DE', 'CH', 'SE', 'NO', 'DK',
   'IT', 'ES', 'PT', 'PL', 'AU', 'NZ', 'IN', 'CN', 'JP',
 ];
+const MOBILE_NETWORKS = ['MTN', 'Airtel', 'M-Pesa', 'Orange Money', 'Vodacom'] as const;
 
 /** Available earnings can be withdrawn to the saved Mobile Money account. */
 @Component({
@@ -70,6 +71,7 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   isBank = computed(() => this.method() === 'bank');
   account = computed(() => this.payouts()?.account ?? null);
   countries = this.countryOptions();
+  readonly mobileNetworks = MOBILE_NETWORKS;
 
   form = this.fb.nonNullable.group({
     account_holder_name: ['', Validators.required],

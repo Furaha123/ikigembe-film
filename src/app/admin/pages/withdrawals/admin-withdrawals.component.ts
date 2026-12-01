@@ -1,6 +1,6 @@
-import { Component, inject, input, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Component, inject, input, OnInit, OnDestroy, signal, computed, PLATFORM_ID } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminService } from '../../services/admin.service';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
@@ -30,6 +30,9 @@ export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
   totalResults = signal(0);
   serverCounts = signal<Record<string, number> | null>(null);
   private request?: Subscription;
+  private readonly platformId = inject(PLATFORM_ID);
+  private pollTimer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
   page = signal(1);
   totalPages = signal(1);
   detailItem = signal<WithdrawalItem | null>(null);
@@ -58,7 +61,16 @@ export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
     this.load();
   }
 
-  ngOnDestroy() { this.request?.unsubscribe(); }
+  ngOnDestroy() {
+    this.destroyed = true;
+    clearTimeout(this.pollTimer);
+    this.request?.unsubscribe();
+  }
+
+  private scheduleRefresh() {
+    if (this.destroyed || !isPlatformBrowser(this.platformId)) return;
+    this.pollTimer = setTimeout(() => this.load(this.page(), true), 10000);
+  }
 
   search() {
     this.appliedSearch.set(this.searchValue().trim());
@@ -76,18 +88,23 @@ export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
     this.load(1);
   }
 
-  load(page = this.page()) {
+  load(page = this.page(), quiet = false) {
+    clearTimeout(this.pollTimer);
     this.request?.unsubscribe();
-    this.isLoading.set(true);
+    if (!quiet) this.isLoading.set(true);
     this.request = this.adminService.getWithdrawals(page, this.appliedSearch(), this.activeFilter() === 'all' ? '' : this.activeFilter()).subscribe({
       next: (res) => {
         this.withdrawals.set(res.results); this.page.set(page);
         this.totalResults.set(res.total_results); this.serverCounts.set(res.status_counts ?? null);
         this.totalPages.set(Math.max(1, res.total_pages ?? 1)); this.isLoading.set(false);
+        const detail = this.detailItem();
+        if (detail) this.detailItem.set(res.results.find(w => w.id === detail.id) ?? detail);
+        this.scheduleRefresh();
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
         this.notice.set({ kind: 'error', text: apiErrorMessage(err), key: 'admin.withdrawalsPage.loadFailed' });
+        this.scheduleRefresh();
       },
     });
   }

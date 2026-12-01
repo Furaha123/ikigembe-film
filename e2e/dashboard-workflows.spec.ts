@@ -24,7 +24,7 @@ for (const width of [1440, 390]) {
       note: 'Available for your project.', videos: [], status: 'submitted', created_at: '2026-10-01T10:00:00Z', updated_at: '',
     }] }));
     await page.goto('/producer/casting/91');
-    await expect(page.locator('thead th')).toHaveCount(7);
+    await expect(page.locator('thead th')).toHaveCount(6);
     await expect(page.locator('.cm-location')).toContainText('Remera');
     await expect(page.locator('.cm-location')).toContainText('Gasabo, Kigali');
     await page.locator('.cm-actions button').click();

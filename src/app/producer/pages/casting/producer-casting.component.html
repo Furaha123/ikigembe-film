@@ -30,7 +30,6 @@
       <p class="mk-empty">{{ 'marketplace.producerCasting.emptyFilter' | translate }}</p>
     }
     @if (actionError()) { <p class="mk-error" role="alert">{{ actionError()! | translate }}</p> }
-    @if (actionNotice()) { <p class="mk-success" role="status">{{ actionNotice()! | translate }}</p> }
   </div>
 
   @if (!loading() && !error() && visible().length) {
@@ -87,16 +86,18 @@
   <app-payment-modal [service]="p" (paid)="onPaid()" (closed)="closePurchase()" />
 }
 
-<dialog #actionDialog class="casting-confirm" aria-labelledby="casting-confirm-title" aria-describedby="casting-confirm-text" (cancel)="cancelConfirmation($event)">
+<dialog #actionDialog class="casting-confirm-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" aria-labelledby="casting-confirm-title" aria-describedby="casting-confirm-text" (cancel)="cancelConfirmation($event)">
   @if (confirmation(); as action) {
+    <div class="casting-confirm bg-[#18181b] border border-[#27272a] rounded-2xl p-6 shadow-2xl max-w-sm w-full">
     <h2 id="casting-confirm-title">{{ (action.type === 'delete' ? 'castingActions.deleteTitle' : 'castingActions.closeTitle') | translate }}</h2>
     <p class="casting-confirm__project">{{ action.call.title }}</p>
     <p id="casting-confirm-text">{{ (action.type === 'delete' ? 'castingActions.deleteHelp' : 'marketplace.producerCasting.confirmClose') | translate }}</p>
     <div class="casting-confirm__actions">
-      <button type="button" class="mk-btn mk-btn--ghost" (click)="cancelConfirmation()" [disabled]="closingId() !== null" autofocus>{{ 'marketplace.common.cancel' | translate }}</button>
-      <button type="button" class="mk-btn bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" (click)="confirmRowAction()" [disabled]="closingId() !== null" [attr.aria-busy]="closingId() !== null">
+      <button type="button" class="casting-confirm__cancel bg-[#27272a] hover:bg-[#3f3f46] text-zinc-200 font-medium py-2 px-4 rounded-xl transition-colors" (click)="cancelConfirmation()" [disabled]="closingId() !== null" autofocus>{{ 'marketplace.common.cancel' | translate }}</button>
+      <button type="button" class="casting-confirm__delete bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-xl transition-colors" (click)="confirmRowAction()" [disabled]="closingId() !== null" [attr.aria-busy]="closingId() !== null">
         {{ (closingId() !== null ? 'marketplace.common.saving' : action.type === 'delete' ? 'castingActions.delete' : 'marketplace.producerCasting.close') | translate }}
       </button>
+    </div>
     </div>
   }
 </dialog>

@@ -7,10 +7,11 @@ import { DOCUMENT } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DemoBannerComponent } from './core/components/demo-banner/demo-banner.component';
 import { EmailVerificationBannerComponent } from './core/components/email-verification-banner/email-verification-banner.component';
+import { ToastComponent } from './shared/components/toast/toast.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, TranslatePipe, DemoBannerComponent, EmailVerificationBannerComponent],
+  imports: [RouterOutlet, TranslatePipe, DemoBannerComponent, EmailVerificationBannerComponent, ToastComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })

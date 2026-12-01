@@ -46,9 +46,9 @@ describe('AdminMovieFormComponent (film upload)', () => {
   const fillRequired = () => c.form.patchValue({ title: 'Umurage', overview: 'A story', release_date: '2026-09-01', producer: '42' });
 
   beforeEach(() => {
-    admin = jasmine.createSpyObj<AdminService>('AdminService', ['getProducers', 'createMovie', 'updateMovie', 'getDefaultFilmPrice']);
+    admin = jasmine.createSpyObj<AdminService>('AdminService', ['getProducers', 'getProducerOptions', 'createMovie', 'updateMovie', 'getDefaultFilmPrice']);
     admin.getDefaultFilmPrice.and.returnValue(of(850));
-    admin.getProducers.and.returnValue(of([PRODUCER]));
+    admin.getProducerOptions.and.returnValue(of([PRODUCER]));
     admin.createMovie.and.returnValue(of({}));
     admin.updateMovie.and.returnValue(of({}));
     movieUpload = jasmine.createSpyObj<MovieUploadService>('MovieUploadService', ['api']);
@@ -91,6 +91,31 @@ describe('AdminMovieFormComponent (film upload)', () => {
     expect(c.form.controls.price.value).toBe(850);
     expect(c.defaultFilmPrice()).toBe(850);
     expect(c.buildFormData().get('price')).toBe('850');
+  });
+
+  it('loads picker identities without requesting producer financial reports', () => {
+    create();
+    expect(admin.getProducerOptions).toHaveBeenCalledTimes(1);
+    expect(admin.getProducers).not.toHaveBeenCalled();
+    c.form.controls.producer.setValue('42');
+    expect(c.buildFormData().get('producer_profile')).toBe('42');
+    expect(c.buildFormData().get('producer')).toBe('Gasabo Films');
+  });
+
+  it('shows producer loading state and allows retry after a lookup failure', () => {
+    const response = new Subject<typeof PRODUCER[]>();
+    admin.getProducerOptions.and.returnValue(response);
+    create();
+    expect(c.producersLoading()).toBeTrue();
+    response.error(new Error('Unavailable'));
+    fixture.detectChanges();
+    expect(c.producersLoading()).toBeFalse();
+    expect(c.producersLoadFailed()).toBeTrue();
+    expect(el().querySelector('[role="alert"]')).not.toBeNull();
+    admin.getProducerOptions.and.returnValue(of([PRODUCER]));
+    c.loadProducerOptions();
+    expect(c.producersLoadFailed()).toBeFalse();
+    expect(c.producers()).toEqual([PRODUCER]);
   });
 
   it('preserves an existing film price when platform settings load later', () => {
@@ -297,6 +322,40 @@ describe('AdminMovieFormComponent (film upload)', () => {
     expect(c.selectedPercentages()).toEqual({ producer: 30, platform: 70 });
     expect(c.buildFormData().get('producer_profile')).toBe('42');
     expect(c.buildFormData().get('production_arrangement')).toBe('ikigembe_produced');
+  });
+
+  it('shows calm effective-date guidance and only warns after a past date is selected', () => {
+    create();
+    const input = el().querySelector<HTMLInputElement>('#f-arrangement-effective')!;
+    const help = () => el().querySelector('.arrangement-date-help')!;
+    expect(help().textContent).toContain('productionArrangement.effectiveHint');
+    expect(help().classList).not.toContain('arrangement-date-help--warning');
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+
+    c.form.controls.arrangement_effective_from.setValue('2020-01-01T10:00');
+    fixture.detectChanges();
+    expect(c.form.controls.arrangement_effective_from.hasError('pastDate')).toBeTrue();
+    expect(help().textContent).toContain('productionArrangement.effectivePast');
+    expect(help().classList).toContain('arrangement-date-help--warning');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('places an effective-date API rejection beside the picker instead of in the global alert', async () => {
+    admin.createMovie.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 400,
+      error: { arrangement_effective_from: ['New arrangements must take effect now or in the future.'] },
+    })));
+    create();
+    fillRequired();
+    pick('#f-thumbnail', thumb);
+    pick('#f-video', videoFile);
+    await settle();
+    c.form.controls.arrangement_effective_from.setValue('2030-01-01T10:00');
+    c.save();
+    fixture.detectChanges();
+    expect(c.saveError()).toBeNull();
+    expect(el().querySelector('.save-error')).toBeNull();
+    expect(el().querySelector('.arrangement-date-help--warning')?.textContent).toContain('productionArrangement.effectivePast');
   });
 
   it('preserves existing agreements on ordinary metadata edits', () => {

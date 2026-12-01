@@ -47,13 +47,17 @@
         </div>
         <div class="field">
           <label for="f-producer">{{ 'admin.movieForm.producer' | translate }}</label>
-          <select id="f-producer" formControlName="producer" aria-describedby="f-producer-hint">
-            <option value="">{{ 'admin.movieForm.selectProducer' | translate }}</option>
+          <select id="f-producer" formControlName="producer" aria-describedby="f-producer-hint" [attr.aria-busy]="producersLoading()">
+            <option value="">{{ (producersLoading() ? 'marketplace.common.loading' : 'admin.movieForm.selectProducer') | translate }}</option>
             @for (p of producers(); track p.id) {
               <option [value]="p.id">{{ p.name }}@if (p.studio_name) { ({{ p.studio_name }}) }</option>
             }
           </select>
           <span id="f-producer-hint" class="hint">{{ 'admin.movieForm.producerHint' | translate }}</span>
+          @if (producersLoadFailed()) {
+            <p class="field-error" role="alert">{{ 'marketplace.errors.loadFailed' | translate }}</p>
+            <button type="button" (click)="loadProducerOptions()">{{ 'marketplace.common.retry' | translate }}</button>
+          }
         </div>
       </div>
     </section>
@@ -84,8 +88,17 @@
       @if (arrangement() !== 'preserve') {
         <div class="field">
           <label for="f-arrangement-effective">{{ 'productionArrangement.effective' | translate }}</label>
-          <input id="f-arrangement-effective" type="datetime-local" formControlName="arrangement_effective_from" aria-describedby="arrangement-date-hint" />
-          <span id="arrangement-date-hint" class="hint">{{ 'productionArrangement.effectiveHint' | translate }}</span>
+          <input id="f-arrangement-effective" type="datetime-local" formControlName="arrangement_effective_from"
+                 [min]="minimumArrangementDateTime" aria-describedby="arrangement-date-hint"
+                 [attr.aria-invalid]="form.controls.arrangement_effective_from.hasError('pastDate') || null"
+                 [class.arrangement-date-invalid]="form.controls.arrangement_effective_from.hasError('pastDate')" />
+          <span id="arrangement-date-hint" class="arrangement-date-help text-xs text-zinc-400"
+                [class.arrangement-date-help--warning]="form.controls.arrangement_effective_from.hasError('pastDate')"
+                aria-live="polite">
+            {{ (form.controls.arrangement_effective_from.hasError('pastDate')
+              ? 'productionArrangement.effectivePast'
+              : 'productionArrangement.effectiveHint') | translate }}
+          </span>
         </div>
         @if (productionTerms()?.arrangement === 'custom') {
           <label class="custom-agreement-warning" for="f-replace-agreement">

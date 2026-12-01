@@ -373,4 +373,18 @@ $muted:   #888;
 .custom-agreement-warning { display: flex; align-items: flex-start; gap: .75rem; margin-top: 1rem; padding: 1rem; border: 1px solid #c3a25066; border-radius: .75rem; color: #e8d6a8; font-size: .875rem; line-height: 1.5; }
 .custom-agreement-warning input { accent-color: #c3a250; margin-top: .25rem; }
 
+.arrangement-date-help {
+  color: #a1a1aa;
+  font-size: .75rem;
+  line-height: 1.5;
+  transition: color .15s ease;
+}
+
+.arrangement-date-help--warning { color: #c3a250; }
+
+.field input.arrangement-date-invalid {
+  border-color: #c3a250;
+  box-shadow: 0 0 0 1px rgb(195 162 80 / .35);
+}
+
 .btn.gold:hover:not(:disabled) { background: #ab893c; border-color: #ab893c; opacity: 1; }

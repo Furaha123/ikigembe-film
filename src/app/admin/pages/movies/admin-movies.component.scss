@@ -92,6 +92,7 @@ $muted: #888;
   th { font-size: .6875rem; letter-spacing: .025em; }
   td { font-size: .8125rem; }
   th:first-child { width: 16%; }
+  .film-status-heading { width: 160px; }
   th:last-child, .film-actions-cell { width: 64px; box-sizing: border-box; text-align: right; }
   .film-actions-cell { display: table-cell; vertical-align: middle; }
 }

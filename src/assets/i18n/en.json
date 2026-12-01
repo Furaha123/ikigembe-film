@@ -45,7 +45,7 @@
   },
   "filmActions": {
     "menuLabel": "Actions for {{title}}",
-    "view": "View details",
+    "view": "Full movie details",
     "earnings": "Manage payout / earnings"
   },
   "payoutUi": {
@@ -167,8 +167,8 @@
     "performance": {
       "title": "Your Content Performance",
       "seeAll": "See All Content",
-      "viewDetails": "View Details",
-      "close": "Close"
+      "viewDetails": "Quick performance",
+      "close": "Hide performance"
     },
     "transactions": {
       "title": "Recent Transactions",
@@ -2626,7 +2626,7 @@
     },
     "payouts": {
       "title": "Producer payouts",
-      "subtitle": "One payout per producer each month, prepared when the month closes. Approve each one, or the whole month.",
+      "subtitle": "Monitor and audit on-demand producer withdrawals processed via Mobile Money.",
       "provider": {
         "manual": {
           "title": "Manual payouts",
@@ -4067,7 +4067,8 @@
     "hint": "Choose who produced the film, regardless of who uploads it. Keep the producer assignment in either case.",
     "latestEffective": "Latest agreement effective from:",
     "effective": "New split effective from (Kigali time)",
-    "effectiveHint": "Leave blank for now. Changes affect future sales only and require a signed producer contract valid on this date.",
+    "effectiveHint": "New revenue splits will take effect immediately or starting on a future date.",
+    "effectivePast": "Choose a future date, or leave this blank to take effect immediately.",
     "confirmReplacement": "I explicitly agree to replace the custom split and its other beneficiaries for future sales. Past earnings will remain unchanged.",
     "producerRequired": "Assign a producer/director account before selecting a production arrangement.",
     "confirmRequired": "Explicitly confirm replacing the custom agreement before saving."

@@ -33,6 +33,7 @@ import { LifecycleStatus } from '../../shared/utils/film-status';
 import { environment } from '../../../environments/environment';
 
 const BASE = environment.apiUrl;
+export type ProducerOption = Pick<ProducerItem, 'id' | 'name' | 'studio_name'>;
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
@@ -58,6 +59,13 @@ export class AdminService {
   // Producers
   getProducers(): Observable<ProducerItem[]> {
     return this.http.get<ProducerItem[]>(`${BASE}/admin/dashboard/producers/`);
+  }
+
+  /** Names for the film picker, without calculating financial reports. */
+  getProducerOptions(): Observable<ProducerOption[]> {
+    return this.http.get<ProducerOption[]>(`${BASE}/admin/dashboard/producers/`, {
+      params: { lookup: '1' },
+    });
   }
 
   /** Lifts a suspension. Producers aren't approved by admins: they complete their profile and sign the agreement. */

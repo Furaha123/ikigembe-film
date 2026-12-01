@@ -17,6 +17,13 @@ describe('AdminService — financial requests', () => {
   });
   afterEach(() => http.verify());
 
+  it('uses the lightweight producer lookup for film selection', () => {
+    service.getProducerOptions().subscribe();
+    const req = http.expectOne(r => r.url === `${environment.apiUrl}/admin/dashboard/producers/`);
+    expect(req.request.params.get('lookup')).toBe('1');
+    req.flush([]);
+  });
+
   it('encodes withdrawal search and status filters independently of pagination', () => {
     service.getWithdrawals(2, ' Jean & Studio ', 'Pending').subscribe();
     const req = http.expectOne(r => r.url === `${environment.apiUrl}/admin/dashboard/withdrawals/`);

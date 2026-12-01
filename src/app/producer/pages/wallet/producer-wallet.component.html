@@ -82,7 +82,7 @@
   @if (mode !== 'dashboard') {
   @if (payouts(); as p) {
     <!-- Payout details -->
-    <section class="form-card payout-destination bg-[#18181b] border border-[#27272a] rounded-2xl p-6 max-w-xl mx-auto" aria-labelledby="pw-account">
+    <section class="form-card payout-destination bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden p-6 max-w-xl mx-auto" aria-labelledby="pw-account">
       <h2 class="form-title" id="pw-account">{{ 'wallet.payouts.accountTitle' | translate }}</h2>
       <p class="form-sub">{{ 'wallet.payouts.accountSubtitle' | translate }}</p>
 
@@ -127,7 +127,7 @@
             </div>
           </div>
 
-          <div class="destination-grid grid grid-cols-1 min-[481px]:grid-cols-2 gap-x-4 gap-y-3.5">
+          <div class="destination-grid grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="field">
             <label for="pw-country">{{ 'wallet.payouts.form.country' | translate }}</label>
             <select id="pw-country" formControlName="country" autocomplete="country">
@@ -164,11 +164,13 @@
             </div>
             <div class="field">
               <label for="pw-momo-network">{{ 'wallet.payouts.form.network' | translate }}</label>
-              <input id="pw-momo-network" type="text" formControlName="mobile_network" list="pw-networks" placeholder="MTN" />
-              <datalist id="pw-networks">
-                <option value="MTN"></option><option value="Airtel"></option><option value="M-Pesa"></option>
-                <option value="Orange Money"></option><option value="Vodacom"></option>
-              </datalist>
+              <select id="pw-momo-network" formControlName="mobile_network">
+                <option value="" disabled>{{ 'wallet.payouts.form.network' | translate }}</option>
+                @if (form.controls.mobile_network.value && !mobileNetworks.includes($any(form.controls.mobile_network.value))) {
+                  <option [value]="form.controls.mobile_network.value">{{ form.controls.mobile_network.value }}</option>
+                }
+                @for (network of mobileNetworks; track network) { <option [value]="network">{{ network }}</option> }
+              </select>
             </div>
           }
           </div>
@@ -177,9 +179,16 @@
             @if (account()) {
               <button type="button" class="submit-btn secondary" (click)="cancelEdit()">{{ 'admin.payments.cancel' | translate }}</button>
             }
-            <button type="submit" class="withdrawal-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium" [disabled]="isSaving()" [attr.aria-busy]="isSaving()">
-              @if (isSaving()) { <span class="spinner"></span> }
-              {{ 'wallet.payouts.form.save' | translate }}
+            <button type="submit" class="payout-save-button bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950 font-medium py-2.5 px-5 rounded-xl transition-colors shadow-lg" [disabled]="isSaving()" [attr.aria-busy]="isSaving()">
+              @if (isSaving()) {
+                <span class="spinner"></span>
+              } @else {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
+                  <path d="M17 21v-8H7v8M7 3v5h8"/>
+                </svg>
+              }
+              <span>{{ 'wallet.payouts.form.save' | translate }}</span>
             </button>
           </div>
         </form>

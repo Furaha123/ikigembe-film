@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -79,4 +79,19 @@ describe('AdminWithdrawalsComponent', () => {
     expect(fixture.componentInstance.counts()['all']).toBe(26);
     expect(fixture.componentInstance.totalResults()).toBe(25);
   });
+  it('refreshes live statuses without replacing the table with a skeleton and stops on destroy', fakeAsync(() => {
+    const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.openDetail(c.withdrawals()[1]);
+    api.getWithdrawals.and.returnValue(of({ results: [{ ...c.withdrawals()[1], status: 'Completed' }], total_results: 1, total_pages: 1 }));
+    tick(10000);
+    expect(api.getWithdrawals).toHaveBeenCalledTimes(2);
+    expect(c.isLoading()).toBeFalse();
+    expect(c.detailItem()?.status).toBe('Completed');
+    fixture.destroy();
+    tick(10000);
+    expect(api.getWithdrawals).toHaveBeenCalledTimes(2);
+  }));
+
 });

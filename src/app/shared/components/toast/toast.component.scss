@@ -1,0 +1,35 @@
+:host { position: relative; z-index: 50; }
+.toast-stack {
+  position: fixed; bottom: max(1.5rem, env(safe-area-inset-bottom)); right: max(1.5rem, env(safe-area-inset-right)); z-index: 50;
+  display: flex; flex-direction: column; gap: .75rem; width: min(380px, calc(100vw - 3rem)); pointer-events: none;
+}
+.toast {
+  --toast-accent: #4ade80;
+  position: relative; display: flex; align-items: center; gap: .75rem;
+  box-sizing: border-box; min-width: min(280px, 100%); padding: 1rem; overflow: hidden;
+  background: #18181b; border: 1px solid #27272a; border-radius: .75rem;
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / .5); pointer-events: auto;
+  animation: toast-enter .2s ease-out both;
+  &--info { --toast-accent: #c3a250; }
+  &--error { --toast-accent: #f87171; }
+  &--leaving { animation: toast-exit .2s ease-in both; pointer-events: none; }
+}
+.toast__icon { width: 22px; height: 22px; flex-shrink: 0; color: var(--toast-accent); }
+.toast__message { flex: 1; min-width: 0; margin: 0; color: #f4f4f5; font-size: .875rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.toast__close {
+  display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; padding: 6px;
+  background: transparent; border: 0; border-radius: .5rem; color: #a1a1aa; cursor: pointer;
+  transition: color .15s, background-color .15s;
+  svg { width: 20px; height: 20px; }
+  &:hover { color: #f4f4f5; background: #27272a; }
+  &:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+}
+.toast__progress { position: absolute; bottom: 0; left: 0; height: 2px; width: 100%; background: var(--toast-accent); opacity: .65; transform-origin: left; animation: toast-progress linear forwards; }
+@keyframes toast-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-exit { to { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-progress { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast--leaving { animation: none; }
+  .toast__progress { animation: none; }
+  .toast__close { transition: none; }
+}

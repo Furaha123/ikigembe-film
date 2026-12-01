@@ -69,7 +69,7 @@
               <th>{{ 'admin.movies.colGenre' | translate }}</th>
               <th>{{ 'admin.movies.colDuration' | translate }}</th>
               <th>{{ 'admin.movies.colSubmitted' | translate }}</th>
-              <th>{{ 'admin.movies.colStatus' | translate }}</th>
+              <th class="film-status-heading">{{ 'admin.movies.colStatus' | translate }}</th>
               <th class="film-actions-heading">{{ 'admin.movies.colActions' | translate }}</th>
             </tr>
           </thead>
@@ -83,7 +83,7 @@
                 <td class="muted">{{ formatDuration(s.duration_minutes ?? 0) }}</td>
                 <td class="muted">{{ s.submission_date | date:'d MMM yyyy' }}</td>
                 <td>
-                  <app-film-status-badge class="film-status-wrap" [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
+                  <app-film-status-badge class="film-status-wrap flex flex-col items-start gap-1 min-w-0 max-w-full" [compact]="true" [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
                 </td>
                 <td class="film-actions-cell" (click)="$event.stopPropagation()">
                   <app-action-menu [menuId]="'submission-actions-' + s.id"

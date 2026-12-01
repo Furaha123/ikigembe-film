@@ -39,9 +39,25 @@
   .casting-card__meta { padding-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .casting-card { transition: none; } }
-.casting-confirm { background: #18181b; color: #e4e4e7; border: 1px solid #27272a; border-radius: 1rem; padding: 1.5rem; box-sizing: border-box; width: min(440px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
-.casting-confirm::backdrop { background: #09090bcc; backdrop-filter: blur(4px); }
+.casting-confirm-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  box-sizing: border-box; width: 100%; height: 100%; height: 100dvh;
+  max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0;
+  background: rgb(0 0 0 / .6); backdrop-filter: blur(4px);
+  // Only open dialogs participate in layout; preserve the native hidden state.
+  &:not([open]) { display: none; }
+  &[open] { display: flex; align-items: center; justify-content: center; }
+  &::backdrop { background: transparent; }
+}
+.casting-confirm { background: #18181b; color: #e4e4e7; border: 1px solid #27272a; border-radius: 1rem; padding: 1.5rem; box-sizing: border-box; width: 100%; max-width: 24rem; max-height: 100%; overflow-y: auto; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .5); }
 .casting-confirm h2 { margin: 0 0 .75rem; color: #fafafa; font-size: 1.2rem; }
 .casting-confirm p { font-size: .875rem; line-height: 1.65; color: #a1a1aa; }
 .casting-confirm .casting-confirm__project { color: #c3a250; overflow-wrap: anywhere; }
-.casting-confirm__actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+.casting-confirm__actions {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem;
+  button { border: 0; font: inherit; font-weight: 500; padding: .5rem 1rem; border-radius: .75rem; cursor: pointer; transition: background-color .15s ease; }
+  button:focus-visible { outline: 2px solid #e4e4e7; outline-offset: 3px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+}
+.casting-confirm__cancel { background: #27272a; color: #e4e4e7; &:hover:not(:disabled) { background: #3f3f46; } }
+.casting-confirm__delete { background: #dc2626; color: #fff; &:hover:not(:disabled) { background: #b91c1c; } }

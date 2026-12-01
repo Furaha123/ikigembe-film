@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
@@ -11,6 +11,7 @@ import {
   CastingPublicationState, castingDisplayStatus, castingPublicationClass, castingPublicationState,
 } from '../../../shared/utils/marketplace-status';
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
+import { ToastService } from '../../../shared/services/toast.service';
 
 export type CastingFilter = 'all' | 'draft' | 'published' | 'closed';
 
@@ -36,7 +37,9 @@ export function castingFilterOf(state: CastingPublicationState): Exclude<Casting
 })
 export class ProducerCastingComponent implements OnInit {
   private readonly casting = inject(CastingService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   @ViewChild('actionDialog') private actionDialog?: ElementRef<HTMLDialogElement>;
 
   readonly filters: CastingFilter[] = ['all', 'published', 'draft', 'closed'];
@@ -52,7 +55,6 @@ export class ProducerCastingComponent implements OnInit {
   confirmation = signal<{ call: CastingCall; type: 'close' | 'delete' } | null>(null);
   closingId   = signal<number | null>(null);
   actionError = signal<string | null>(null);
-  actionNotice = signal<string | null>(null);
 
   readonly visible = computed(() => {
     const f = this.filter();
@@ -104,6 +106,8 @@ export class ProducerCastingComponent implements OnInit {
       case 'refresh': this.load(); break;
       case 'close': case 'delete':
         this.confirmation.set({ call: c, type: action.id });
+        // Render the Cancel button before showModal selects its initial focus target.
+        this.changeDetector.detectChanges();
         this.actionDialog?.nativeElement.showModal();
         break;
     }
@@ -121,14 +125,13 @@ export class ProducerCastingComponent implements OnInit {
     if (action.type === 'close') { this.closeCall(action.call); return; }
     if (!this.canDelete(action.call)) return;
     this.actionError.set(null);
-    this.actionNotice.set(null);
     this.closingId.set(action.call.id);
     this.casting.deleteCall(action.call.id).subscribe({
       next: () => {
         this.closingId.set(null);
         this.cancelConfirmation();
         this.calls.update(calls => calls.filter(c => c.id !== action.call.id));
-        this.actionNotice.set('castingActions.deleted');
+        this.toast.success('castingActions.deleted');
       },
       error: (err: unknown) => {
         this.closingId.set(null);
@@ -213,13 +216,12 @@ export class ProducerCastingComponent implements OnInit {
   closeCall(c: CastingCall): void {
     if (this.closingId()) return;
     this.actionError.set(null);
-    this.actionNotice.set(null);
     this.closingId.set(c.id);
     this.casting.closeCall(c.id).subscribe({
       next: () => {
         this.closingId.set(null);
         this.cancelConfirmation();
-        this.actionNotice.set('marketplace.producerCasting.closedNotice');
+        this.toast.success('marketplace.producerCasting.closedNotice');
         this.load();
       },
       error: (err: unknown) => {

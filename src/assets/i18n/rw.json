@@ -45,7 +45,7 @@
   },
   "filmActions": {
     "menuLabel": "Ibikorwa kuri {{title}}",
-    "view": "Reba ibisobanuro",
+    "view": "Reba Ibisobanuro birambuye bya filime",
     "earnings": "Gucunga ubwishyu / amafaranga winjije"
   },
   "payoutUi": {
@@ -166,9 +166,9 @@
     "earningsOverview": "Incamake y'Amafaranga Yinjiye",
     "performance": {
       "title": "Imikorere y'Ibiri Gusesengura",
-      "seeAll": "Reba Ibiri Byose",
-      "viewDetails": "Reba Ibisobanuro",
-      "close": "Funga"
+      "seeAll": "Reba Ibirimo Byose",
+      "viewDetails": "Imbonerahamwe y'imikorere",
+      "close": "Hisha imikorere"
     },
     "transactions": {
       "title": "Ibikorwa Bishya",
@@ -2626,7 +2626,7 @@
     },
     "payouts": {
       "title": "Producer payouts",
-      "subtitle": "One payout per producer each month, prepared when the month closes. Approve each one, or the whole month.",
+      "subtitle": "Kurikirana kandi ugenzure amafaranga abatunganya filime babikuza igihe bayakeneye binyuze kuri Mobile Money.",
       "provider": {
         "manual": {
           "title": "Manual payouts",
@@ -4067,7 +4067,8 @@
     "hint": "Hitamo uwatunganyije filime, utitaye ku wayishyizeho. Producer agumaho muri ubwo buryo bwombi.",
     "latestEffective": "Amasezerano aheruka atangira:",
     "effective": "Igihe igabana rishya ritangirira (isaha ya Kigali)",
-    "effectiveHint": "Hasige ubusa kugira ngo bitangire ubu. Bireba ubwishyu bushya gusa kandi bisaba amasezerano ya producer yemewe kuri iyo tariki.",
+    "effectiveHint": "Igabana rishya ry'amafaranga ritangira ako kanya cyangwa ku itariki yo mu gihe kizaza.",
+    "effectivePast": "Hitamo itariki yo mu gihe kizaza, cyangwa usige aha ubusa kugira ngo ritangire ako kanya.",
     "confirmReplacement": "Nemeye gusimbuza igabana ryihariye n’abandi bagenerwabikorwa ku bwishyu buzaza. Amafaranga ya kera ntazahinduka.",
     "producerRequired": "Banza ugenere filime producer / umuyobozi.",
     "confirmRequired": "Banza wemeze ko ushaka gusimbuza amasezerano yihariye."

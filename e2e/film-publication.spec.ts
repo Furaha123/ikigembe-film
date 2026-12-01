@@ -11,7 +11,23 @@ test('an admin filters films by publication status; the API refuses to publish a
   await expect(row).toHaveCount(1);
   await expect(page.locator('tbody tr', { hasText: FILMS.released })).toHaveCount(0);
   await expect(row.locator('app-film-status-badge')).toContainText('Scheduled');
-  await expect(row.locator('app-film-status-badge')).toContainText('(Kigali time)');
+  await expect(row.locator('.film-status')).toHaveText('Scheduled');
+  await expect(row.locator('.film-status__date')).toHaveAttribute('title', /\(Kigali time\)/);
+  const pill = await row.locator('.film-status').boundingBox();
+  const metadata = await row.locator('.film-status__date').boundingBox();
+  expect(metadata!.y).toBeGreaterThanOrEqual(pill!.y + pill!.height);
+  await expect(row.locator('.film-status')).toHaveCSS('color', 'rgb(195, 162, 80)');
+  await expect(row.locator('.film-status__date')).toHaveCSS('white-space', 'nowrap');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await row.locator('.film-status').scrollIntoViewIfNeeded();
+    const cell = await row.locator('td').nth(6).boundingBox();
+    const date = await row.locator('.film-status__date').boundingBox();
+    expect(date!.x + date!.width).toBeLessThanOrEqual(cell!.x + cell!.width);
+    expect((await row.boundingBox())!.height).toBeLessThan(80);
+    await page.screenshot({ path: `test-results/film-status-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await row.getByRole('button', { name: /Actions for/ }).click();
   await expect(row.getByRole('menuitem', { name: 'Reschedule…' })).toBeVisible();
   await expect(row.getByRole('menuitem', { name: 'Unpublish…' })).toBeVisible();

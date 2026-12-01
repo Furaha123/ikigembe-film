@@ -212,24 +212,6 @@ export class AdminFinanceService {
     return this.http.get<AdminPayouts>(`${BASE}/payouts/`, { params });
   }
 
-  /** Approve and send through the payout provider (demo or DPO). */
-  sendPayout(id: number): Observable<AdminPayout> {
-    return this.http.post<AdminPayout>(`${BASE}/payouts/${id}/send/`, {});
-  }
-
-  sendAllPayouts(period: string): Observable<{ sent: number; skipped: { id: number; error: string }[] }> {
-    return this.http.post<{ sent: number; skipped: { id: number; error: string }[] }>(`${BASE}/payouts/send-all/`, { period });
-  }
-
-  /** Record a transfer made outside the platform (no money is moved by this call). */
-  markPayoutPaid(id: number, reference: string): Observable<AdminPayout> {
-    return this.http.post<AdminPayout>(`${BASE}/payouts/${id}/mark-paid/`, { reference });
-  }
-
-  refreshPayout(id: number): Observable<AdminPayout> {
-    return this.http.post<AdminPayout>(`${BASE}/payouts/${id}/refresh/`, {});
-  }
-
   reports(month?: string): Observable<{ results: MonthlyReportSummary[] }> {
     const params = month ? new HttpParams().set('month', month) : undefined;
     return this.http.get<{ results: MonthlyReportSummary[] }>(`${BASE}/reports/`, { params });
