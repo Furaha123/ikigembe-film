@@ -1054,19 +1054,19 @@
       "leaveConfirm": "You have unsaved changes. Leave this page anyway?"
     },
     "hub": {
-      "title": "Actors Casting",
-      "subtitle": "Find casting calls, show producers what you can do, or find actors for your project.",
-      "browseTitle": "Browse casting announcements",
-      "browseText": "See open casting calls from producers and apply with your talent videos.",
-      "browseAction": "Browse casting calls",
-      "talentTitle": "Register as an actor / Show your talent",
-      "talentText": "Create your actor profile, become a member and upload talent videos so producers can discover you.",
-      "talentAction": "Show your talent",
-      "talentViewersOnly": "Talent profiles are for viewer accounts. Producer accounts post castings and search the actor directory instead.",
-      "producerTitle": "Producers",
-      "producerText": "Post casting announcements or choose a yearly plan to search actors for your next project.",
-      "producerUpgrade": "Posting castings and searching actors needs a producer account.",
-      "signIn": "Sign in to continue"
+      "title": "Gushaka abakinnyi",
+      "subtitle": "Shaka umwanya wo gukina, ereka abatunganya filime impano yawe, cyangwa ushake abakinnyi ba filime yawe.",
+      "browseTitle": "Shaka umwanya wo gukina",
+      "browseText": "Reba amatangazo akiriho maze usabe umwanya wo gukina ukoresheje videwo zigaragaza impano yawe.",
+      "browseAction": "Reba amatangazo yo gushaka abakinnyi",
+      "talentTitle": "Kora umwirondoro wawe nk'umukinnyi",
+      "talentText": "Kora umwirondoro wawe, ube umunyamuryango, hanyuma ushyireho videwo zereka abatunganya filime ibyo ushoboye.",
+      "talentAction": "Erekana impano yawe",
+      "talentViewersOnly": "Umwirondoro w'umukinnyi ugenewe abafite konti y'ureba filime. Abatunganya filime bashobora gushyiraho amatangazo no gushaka abakinnyi.",
+      "producerTitle": "Shaka abakinnyi ba filime yawe",
+      "producerText": "Tangaza ko ushaka abakinnyi cyangwa uhitemo ifatabuguzi ry'umwaka kugira ngo ubashakire ku rutonde rw'abakinnyi.",
+      "producerUpgrade": "Ukeneye konti y'utunganya filime kugira ngo utangaze ko ushaka abakinnyi cyangwa ubashake ku rutonde.",
+      "signIn": "Injira kugira ngo ukomeze"
     },
     "apply": {
       "stepForm": "Application",

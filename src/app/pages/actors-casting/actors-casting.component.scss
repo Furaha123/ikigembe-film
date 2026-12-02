@@ -1,0 +1,212 @@
+@use '../../shared/styles/brand' as brand;
+
+.casting-hub {
+  max-width: 1100px;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+  padding-bottom: clamp(3rem, 7vw, 6rem);
+}
+
+.casting-hero {
+  position: relative;
+  min-height: 170px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border: 1px solid rgb(var(--ik-gold-rgb) / 0.25);
+  border-radius: var(--ik-radius-card);
+  background:
+    radial-gradient(ellipse at 92% 5%, rgb(var(--ik-gold-rgb) / 0.17), transparent 65%),
+    var(--ik-surface);
+
+  &::before {
+    content: '';
+    width: 2.5rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--ik-gold);
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--ik-text);
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 48ch;
+    margin: 0;
+    color: #e5e5e5;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+}
+
+.casting-paths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.85rem, 2vw, 1.25rem);
+
+  &--single {
+    grid-template-columns: minmax(0, 36rem);
+  }
+
+  @media (max-width: 830px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.casting-path {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: clamp(1rem, 2vw, 1.4rem);
+  border: 1px solid var(--ik-border-strong);
+  border-radius: var(--ik-radius-card);
+  background: var(--ik-surface);
+
+  &--featured {
+    border-color: rgb(var(--ik-gold-rgb) / 0.55);
+    background: linear-gradient(155deg, rgb(var(--ik-gold-rgb) / 0.12), transparent 68%), var(--ik-surface);
+  }
+
+  &:focus-within {
+    border-color: var(--ik-gold);
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--ik-text);
+    font-size: clamp(1.125rem, 1.8vw, 1.3rem);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ik-text-muted);
+    line-height: 1.6;
+  }
+}
+
+.casting-path__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.65rem;
+
+  .casting-path__note {
+    width: 100%;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--ik-border-strong);
+    font-size: 0.875rem;
+  }
+
+  .mk-btn {
+    max-width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .mk-btn:not(.mk-btn--ghost) {
+    @include brand.primary-action;
+    font-weight: 600;
+  }
+
+  .mk-btn--ghost {
+    border-color: rgb(var(--ik-gold-rgb) / 0.45);
+    color: var(--ik-focus);
+
+    &:hover {
+      border-color: var(--ik-gold);
+      background: rgb(var(--ik-gold-rgb) / 0.12);
+    }
+  }
+}
+
+.casting-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.15rem;
+  border: 1px solid rgb(var(--ik-gold-rgb) / 0.32);
+  border-radius: 12px;
+  background: rgb(var(--ik-gold-rgb) / 0.1);
+  color: var(--ik-focus);
+
+  i {
+    display: block;
+    position: relative;
+    box-sizing: border-box;
+  }
+}
+
+.casting-icon__search {
+  width: 15px;
+  height: 15px;
+  margin: 0 4px 4px 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 2px;
+    top: 10px;
+    left: 10px;
+    background: currentColor;
+    transform: rotate(45deg);
+    transform-origin: left center;
+  }
+}
+
+.casting-icon__profile {
+  width: 20px;
+  height: 10px;
+  margin-top: 11px;
+  border: 2px solid currentColor;
+  border-radius: 10px 10px 3px 3px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    bottom: 9px;
+    left: 50%;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    box-sizing: border-box;
+    transform: translateX(-50%);
+  }
+}
+
+.casting-icon__film {
+  width: 22px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 2px;
+    background: repeating-linear-gradient(to bottom, currentColor 0 3px, transparent 3px 5px);
+  }
+
+  &::before { left: 2px; }
+  &::after { right: 2px; }
+}

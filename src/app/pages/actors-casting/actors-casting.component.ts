@@ -17,59 +17,68 @@ import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
   selector: 'app-actors-casting',
   standalone: true,
   imports: [RouterLink, TranslatePipe, HeaderComponent, FooterComponent],
-  styleUrls: ['../../shared/styles/marketplace-page.scss'],
+  styleUrls: ['../../shared/styles/marketplace-page.scss', './actors-casting.component.scss'],
   template: `
     <app-header [userImg]="''" />
 
-    <main class="mk-page">
-      <div class="mk-header">
-        <div>
-          <h1>{{ 'marketplace.hub.title' | translate }}</h1>
-          <p>{{ 'marketplace.hub.subtitle' | translate }}</p>
-        </div>
-      </div>
+    <main class="mk-page casting-hub">
+      <header class="casting-hero">
+        <h1>{{ 'marketplace.hub.title' | translate }}</h1>
+        <p>{{ 'marketplace.hub.subtitle' | translate }}</p>
+      </header>
 
       @if (access.inactiveNotice(); as notice) {
         <p class="mk-banner" role="status">{{ 'marketplace.access.' + notice | translate }}</p>
       }
 
-      <div class="mk-choices">
+      <div class="casting-paths" [class.casting-paths--single]="!showActorPaths()">
         @if (showActorPaths()) {
-          <article class="mk-choice">
+          <article class="casting-path casting-path--featured">
+            <span class="casting-icon" aria-hidden="true"><i class="casting-icon__search"></i></span>
             <h2>{{ 'marketplace.hub.browseTitle' | translate }}</h2>
             <p>{{ 'marketplace.hub.browseText' | translate }}</p>
-            <a routerLink="/casting" class="mk-btn">{{ 'marketplace.hub.browseAction' | translate }}</a>
+            <div class="casting-path__actions">
+              <a routerLink="/casting" class="mk-btn">
+                {{ 'marketplace.hub.browseAction' | translate }} <span aria-hidden="true">→</span>
+              </a>
+            </div>
           </article>
 
-          <article class="mk-choice">
+          <article class="casting-path">
+            <span class="casting-icon" aria-hidden="true"><i class="casting-icon__profile"></i></span>
             <h2>{{ 'marketplace.hub.talentTitle' | translate }}</h2>
             <p>{{ 'marketplace.hub.talentText' | translate }}</p>
-            @if (signedIn() && !access.can('submit-talent')) {
-              <p class="mk-muted">{{ 'marketplace.hub.talentViewersOnly' | translate }}</p>
-            } @else {
-              <a [routerLink]="talentRoute" class="mk-btn">{{ 'marketplace.hub.talentAction' | translate }}</a>
-            }
+            <div class="casting-path__actions">
+              @if (signedIn() && !access.can('submit-talent')) {
+                <p class="casting-path__note">{{ 'marketplace.hub.talentViewersOnly' | translate }}</p>
+              } @else {
+                <a [routerLink]="talentRoute" class="mk-btn mk-btn--ghost">
+                  {{ 'marketplace.hub.talentAction' | translate }} <span aria-hidden="true">→</span>
+                </a>
+              }
+            </div>
           </article>
         }
 
-        <article class="mk-choice">
+        <article class="casting-path">
+          <span class="casting-icon" aria-hidden="true"><i class="casting-icon__film"></i></span>
           <h2>{{ 'marketplace.hub.producerTitle' | translate }}</h2>
           <p>{{ 'marketplace.hub.producerText' | translate }}</p>
-          @if (access.can('post-casting')) {
-            <div class="mk-row">
+          <div class="casting-path__actions">
+            @if (access.can('post-casting')) {
               <a routerLink="/producer/casting/new" class="mk-btn">{{ 'marketplace.nav.postCasting' | translate }}</a>
               <a routerLink="/producer/actors" class="mk-btn mk-btn--ghost">{{ 'marketplace.nav.findActors' | translate }}</a>
-            </div>
-          } @else if (access.can('moderation')) {
-            <a routerLink="/admin/marketplace" class="mk-btn">{{ 'admin.nav.marketplace' | translate }}</a>
-          } @else if (signedIn()) {
-            <p class="mk-muted">{{ 'marketplace.hub.producerUpgrade' | translate }}</p>
-            @if (isViewer()) {
-              <a routerLink="/profile" class="mk-btn mk-btn--ghost">{{ 'header.becomeProducer' | translate }}</a>
+            } @else if (access.can('moderation')) {
+              <a routerLink="/admin/marketplace" class="mk-btn">{{ 'admin.nav.marketplace' | translate }}</a>
+            } @else if (signedIn()) {
+              <p class="casting-path__note">{{ 'marketplace.hub.producerUpgrade' | translate }}</p>
+              @if (isViewer()) {
+                <a routerLink="/profile" class="mk-btn mk-btn--ghost">{{ 'header.becomeProducer' | translate }}</a>
+              }
+            } @else {
+              <a routerLink="/login" [queryParams]="signInParams" class="mk-btn mk-btn--ghost">{{ 'marketplace.hub.signIn' | translate }}</a>
             }
-          } @else {
-            <a routerLink="/login" [queryParams]="signInParams" class="mk-btn mk-btn--ghost">{{ 'marketplace.hub.signIn' | translate }}</a>
-          }
+          </div>
         </article>
       </div>
     </main>
