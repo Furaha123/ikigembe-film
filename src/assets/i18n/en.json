@@ -2242,6 +2242,14 @@
       "loading": "Loading…",
       "empty": "No payments match these filters.",
       "totalResults": "{{n}} results",
+      "summary": {
+        "label": "Payments summary",
+        "total": "Total",
+        "real": "Real Money",
+        "simulated": "Simulated (Demo)",
+        "fees": "Provider Fees",
+        "unknownFees": "Payments with unknown fee"
+      },
       "paid": "Paid",
       "refunded": "Refunded",
       "net": "Net",

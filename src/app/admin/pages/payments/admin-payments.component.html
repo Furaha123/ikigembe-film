@@ -81,22 +81,53 @@
     }
   </div>
 
-  @if (data(); as d) {
-    <div class="totals" aria-live="polite">
-      <span>{{ 'admin.payments.totalResults' | translate: { n: d.total_results } }}</span>
-      <span>{{ 'admin.payments.paid' | translate }}: <strong>RWF {{ d.totals.paid | number }}</strong></span>
-      <span>{{ 'admin.payments.refunded' | translate }}: <strong>RWF {{ d.totals.refunded | number }}</strong></span>
-      <span>{{ 'admin.payments.net' | translate }}: <strong>RWF {{ d.totals.net | number }}</strong></span>
-      @if (d.totals.provider_fees; as pf) {
-        <span class="totals-source">{{ 'admin.fees.totalsLine' | translate: { actual: (pf.actual | number), estimated: (pf.estimated | number), unknown: pf.unknown_payments } }}</span>
-      }
-      @if (d.totals.simulated?.paid) {
-        <span class="totals-source">{{ 'admin.payments.totals.real' | translate: { paid: (d.totals.real?.paid ?? 0 | number), refunded: (d.totals.real?.refunded ?? 0 | number), net: (d.totals.real?.net ?? 0 | number) } }}</span>
-        <span class="totals-source totals-source--sim"><strong>{{ 'payment.simulated' | translate }}</strong>
-          {{ 'admin.payments.totals.simulated' | translate: { paid: (d.totals.simulated?.paid ?? 0 | number), refunded: (d.totals.simulated?.refunded ?? 0 | number), net: (d.totals.simulated?.net ?? 0 | number) } }}</span>
-      }
-    </div>
-  }
+  @let ledgerSummary = summary();
+  @let currency = ledgerSummary?.totals?.currency ?? 'RWF';
+  @let fees = ledgerSummary?.totals?.provider_fees;
+  <section class="summary-grid" [attr.aria-label]="'admin.payments.summary.label' | translate"
+    [attr.aria-busy]="loading()" aria-live="polite">
+    @for (card of moneyCards(); track card.key) {
+      <article class="summary-card" [class.summary-card--total]="card.key === 'total'">
+        <div class="summary-heading">
+          <h2>{{ ('admin.payments.summary.' + card.key) | translate }}</h2>
+          @if (card.key === 'total' && ledgerSummary) {
+            <span class="summary-count">{{ 'admin.payments.totalResults' | translate: { n: (ledgerSummary.total_results | number) } }}</span>
+          }
+        </div>
+        <dl>
+          <div class="summary-primary">
+            <dt>{{ 'admin.payments.net' | translate }}</dt>
+            <dd>{{ card.amounts ? currency + ' ' + (card.amounts.net | number) : '—' }}</dd>
+          </div>
+          <div class="summary-line">
+            <dt>{{ 'admin.payments.paid' | translate }}</dt>
+            <dd>{{ card.amounts ? currency + ' ' + (card.amounts.paid | number) : '—' }}</dd>
+          </div>
+          <div class="summary-line">
+            <dt>{{ 'admin.payments.refunded' | translate }}</dt>
+            <dd>{{ card.amounts ? currency + ' ' + (card.amounts.refunded | number) : '—' }}</dd>
+          </div>
+        </dl>
+      </article>
+    }
+    <article class="summary-card">
+      <div class="summary-heading"><h2>{{ 'admin.payments.summary.fees' | translate }}</h2></div>
+      <dl>
+        <div class="summary-primary">
+          <dt>{{ 'admin.fees.basis.actual' | translate }}</dt>
+          <dd>{{ fees ? currency + ' ' + (fees.actual | number) : '—' }}</dd>
+        </div>
+        <div class="summary-line">
+          <dt>{{ 'admin.fees.basis.estimated' | translate }}</dt>
+          <dd>{{ fees ? currency + ' ' + (fees.estimated | number) : '—' }}</dd>
+        </div>
+        <div class="summary-line">
+          <dt>{{ 'admin.payments.summary.unknownFees' | translate }}</dt>
+          <dd>{{ fees ? (fees.unknown_payments | number) : '—' }}</dd>
+        </div>
+      </dl>
+    </article>
+  </section>
 
   @if (loading() && !data()) {
     <div class="table-skeleton" aria-hidden="true">@for (i of [1,2,3,4,5]; track i) { <div class="row-skeleton"></div> }</div>

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { AdminPaymentsComponent, filtersFromParams } from './admin-payments.component';
 import { PaymentDetailDrawerComponent } from './payment-detail-drawer.component';
 import { AdminPaymentsService, LedgerPage, PaymentDetail, toParams } from '../../services/admin-payments.service';
@@ -50,6 +50,35 @@ describe('AdminPaymentsComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent!;
     expect(text).toContain('Film: Umurage');
     expect(text).toContain('1,000');
+  });
+
+  it('renders all four summaries from the latest filtered response', () => {
+    const older = new Subject<LedgerPage>();
+    const latest = new Subject<LedgerPage>();
+    api.ledger.and.returnValues(older, latest);
+    const component = fixture.componentInstance;
+    component.load();
+    component.filters = { q: 'Aline', date_from: '2026-10-01' };
+    component.load();
+    fixture.detectChanges();
+
+    const cards = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.summary-card'));
+    expect(cards()[0].textContent).not.toContain('1,000');
+    expect(api.ledger).toHaveBeenCalledWith(jasmine.objectContaining({ q: 'Aline', date_from: '2026-10-01' }));
+
+    latest.next({ ...PAGE, total_results: 55, totals: {
+      paid: 194900, refunded: 0, net: 194900, currency: 'RWF',
+      real: { paid: 7400, refunded: 0, net: 7400 },
+      simulated: { paid: 187500, refunded: 0, net: 187500 },
+      provider_fees: { actual: 0, estimated: 0, known_total: 0, unknown_payments: 3 },
+    } });
+    older.next(PAGE);
+    fixture.detectChanges();
+
+    expect(cards().map(card => card.querySelector('dd')?.textContent?.trim())).toEqual([
+      'RWF 194,900', 'RWF 7,400', 'RWF 187,500', 'RWF 0',
+    ]);
+    expect(cards()[3].querySelector('.summary-line:last-child dd')?.textContent?.trim()).toBe('3');
   });
 });
 

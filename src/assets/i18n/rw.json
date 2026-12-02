@@ -2242,6 +2242,14 @@
       "loading": "Loading…",
       "empty": "No payments match these filters.",
       "totalResults": "{{n}} results",
+      "summary": {
+        "label": "Incamake y’ubwishyu",
+        "total": "Igiteranyo",
+        "real": "Amafaranga nyayo",
+        "simulated": "Ubwishyu bw’igerageza",
+        "fees": "Amafaranga ya serivisi yo kwishyura",
+        "unknownFees": "Ubwishyu amafaranga ya serivisi atazwi"
+      },
       "paid": "Paid",
       "refunded": "Refunded",
       "net": "Net",

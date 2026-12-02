@@ -1,4 +1,6 @@
-import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -51,6 +53,8 @@ export class AdminPaymentsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private ledgerRequest?: Subscription;
 
   readonly purposes = PURPOSES;
   readonly statuses = STATUSES;
@@ -62,19 +66,31 @@ export class AdminPaymentsComponent implements OnInit {
   exporting = signal(false);
   selectedId = signal<number | null>(null);
 
+  readonly summary = computed(() => this.loading() ? null : this.data());
+  readonly moneyCards = computed(() => {
+    const totals = this.summary()?.totals;
+    return [
+      { key: 'total', amounts: totals },
+      { key: 'real', amounts: totals?.real },
+      { key: 'simulated', amounts: totals?.simulated },
+    ];
+  });
+
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.filters = filtersFromParams(params);
       this.load();
     });
   }
 
   load(): void {
+    this.ledgerRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.payments.ledger({ ...this.filters, page_size: 25 }).subscribe({
+    this.ledgerRequest = this.payments.ledger({ ...this.filters, page_size: 25 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.data.set(page); this.loading.set(false); },
       error: (err: unknown) => {
+        this.data.set(null);
         this.loading.set(false);
         this.error.set(apiErrorMessage(err) ?? this.translate.instant('admin.payments.loadFailed'));
       },
