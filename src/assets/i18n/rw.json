@@ -518,9 +518,47 @@
     }
   },
   "contracts": {
+    "reader": {
+      "noEarlierAgreements": "Nta masezerano wasinye mbere.",
+      "history": "Amasezerano yashyizweho umukono",
+      "historyError": "Amasezerano yashyizweho umukono ntiyashoboye kugaragara.",
+      "empty": "Nta masezerano urashyiraho umukono.",
+      "view": "Reba amasezerano wasinye",
+      "title": "Amasezerano y’umuproducer yashyizweho umukono",
+      "reference": "Amasezerano #{{id}} · Verisiyo {{version}}",
+      "versionLabel": "Verisiyo {{version}}",
+      "recordId": "Nimero y’amasezerano",
+      "backDashboard": "Subira ku kibaho",
+      "backContracts": "Subira ku masezerano",
+      "print": "Capa / Bika nka PDF",
+      "signer": "Uwashyizeho umukono",
+      "unrecorded": "Ntiyanditswe",
+      "effectiveFrom": "Atangira gukurikizwa",
+      "effectiveUntil": "Arangira",
+      "termsVersion": "Verisiyo y’ingingo z’amasezerano",
+      "bodyUnavailable": "Ingingo z’amasezerano yashyizweho umukono ntizashoboye kwemezwa. Amakuru aboneka yerekeye umukono n’amasezerano agaragara hejuru.",
+      "bodyUnavailableTitle": "Inyandiko y’umwimerere yashyizweho umukono ntiboneka",
+      "selectVersion": "Verisiyo y’amasezerano",
+      "signingLanguage": "Ururimi amasezerano yasinywemo",
+      "languages": {
+        "en": "Icyongereza",
+        "rw": "Ikinyarwanda",
+        "fr": "Igifaransa"
+      },
+      "loadError": "Aya masezerano yashyizweho umukono ntiyashoboye gufunguka.",
+      "status": {
+        "active": "Akurikizwa",
+        "expired": "Yarangiye",
+        "superseded": "Yasimbuwe",
+        "terminated": "Yahagaritswe"
+      }
+    },
     "dashboard": {
       "title": "Amasezerano yo Gusangira",
       "subtitle": "Amasezerano yawe yo gukwirakwiza filime kuri Ikigembe.",
+      "currentAgreement": "Amasezerano akurikizwa",
+      "noActiveAgreement": "Nta masezerano akurikizwa ufite ubu. Amasezerano wasinye mbere ari hepfo.",
+      "loadError": "Amasezerano akurikizwa ntiyashoboye kugaragara.",
       "loading": "Gushaka imimerere y'amasezerano…",
       "statusActive": "Amasezerano Akorwa",
       "statusExpiring": "Ashira Vuba",

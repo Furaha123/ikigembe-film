@@ -8,6 +8,7 @@ $text:   #e5e5e5;
 
 .widget {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   background: #161616;

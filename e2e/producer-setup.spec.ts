@@ -65,6 +65,55 @@ test('a viewer becomes a producer, completes the profile once, signs the agreeme
   // 5. Setup is done: the banner is gone and upload is open, without reloading.
   await page.getByRole('link', { name: 'Return to Dashboard' }).click();
   await expect(page.getByText(SETUP_BANNER)).toHaveCount(0);
+  await page.getByRole('link', { name: 'View signed agreement' }).click();
+  await expect(page).toHaveURL(/\/producer\/contracts\/signed\/\d+/);
+  const agreement = page.getByRole('article', { name: 'Producer Distribution Agreement' });
+  await expect(agreement.getByText(ACCOUNTS.maker.name, { exact: true })).toBeVisible();
+  await expect(agreement.getByText('Original signing language')).toBeVisible();
+  await expect(agreement.getByText('English', { exact: true })).toBeVisible();
+  await expect(agreement.getByRole('heading', { name: '3. Revenue Sharing' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.producer-topbar')).toBeHidden();
+  await expect(agreement.getByRole('heading', { name: '7. Renewal Terms' })).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('link', { name: 'Back to dashboard' }).click();
+
+  // Add a legacy entry to the live history response to exercise in-reader version switching.
+  const legacy = { id: 99999, version: 1, status: 'expired', signed_at: '2020-09-01T08:00:00Z' };
+  await page.route('**/api/contracts/', async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: [...await response.json(), legacy] });
+  });
+  await page.route(`**/api/contracts/${legacy.id}/`, route => route.fulfill({
+    json: {
+      ...legacy,
+      signed_name: ACCOUNTS.maker.name,
+      signing_language: '',
+      effective_from: legacy.signed_at,
+      effective_until: '2022-09-01T08:00:00Z',
+      terms_version: null,
+      body_available: false,
+      agreement: null,
+    },
+  }));
+  await page.goto('/producer/contracts');
+  const currentAgreement = page.getByRole('region', { name: 'Current agreement' });
+  const signedAgreements = page.getByRole('region', { name: 'Signed agreements' });
+  await expect(signedAgreements.getByRole('link', { name: /View signed agreement/ })).toHaveCount(1);
+  await expect(signedAgreements.getByText('Expired', { exact: true })).toBeVisible();
+  await currentAgreement.getByRole('link', { name: 'View signed agreement' }).click();
+  await expect(agreement).toBeVisible();
+  const selector = page.getByLabel('Agreement version', { exact: true });
+  const activeId = await selector.inputValue();
+  await selector.selectOption(String(legacy.id));
+  await expect(page).toHaveURL(new RegExp(`/producer/contracts/signed/${legacy.id}$`));
+  await expect(page.getByRole('heading', { name: 'Original signed text unavailable' })).toBeVisible();
+  await expect(page.getByRole('article').getByText(ACCOUNTS.maker.name, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '3. Revenue Sharing' })).toHaveCount(0);
+  await selector.selectOption(activeId);
+  await expect(agreement).toBeVisible();
+  await page.getByRole('link', { name: 'Back to contracts' }).click();
+  await expect(page).toHaveURL(/\/producer\/contracts$/);
   await page.locator('a.topbar-upload-btn').click();
   await expect(page).toHaveURL(/\/producer\/upload/);
 });

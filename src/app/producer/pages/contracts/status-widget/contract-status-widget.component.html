@@ -1,4 +1,5 @@
-@if (state() !== 'none') {
+@let signedContractId = status().contract_id ?? status().latest_contract_id;
+@if (state() !== 'none' || signedContractId) {
   <div class="widget" [class]="'widget--' + state()">
 
     @if (state() === 'active') {
@@ -23,5 +24,11 @@
       <a routerLink="/producer/contracts/start" class="widget-action">{{ 'contracts.widget.renewNow' | translate }}</a>
     }
 
+    @if (signedContractId) {
+      <a [routerLink]="['/producer/contracts/signed', signedContractId]" [queryParams]="{ from: 'dashboard' }"
+        class="inline-flex items-center rounded-lg bg-[#c3a250] px-3 py-2 text-sm font-semibold text-zinc-950 hover:bg-[#ab893c]">
+        {{ 'contracts.reader.view' | translate }}
+      </a>
+    }
   </div>
 }

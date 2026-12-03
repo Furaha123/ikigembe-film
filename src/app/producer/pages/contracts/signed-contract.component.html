@@ -1,0 +1,130 @@
+<div class="agreement-reader">
+  <nav class="reader-toolbar">
+    <a [routerLink]="fromDashboard() ? '/producer/dashboard' : '/producer/contracts'" class="reader-back">
+      <span aria-hidden="true">←</span>
+      {{ (fromDashboard() ? 'contracts.reader.backDashboard' : 'contracts.reader.backContracts') | translate }}
+    </a>
+    @if (reader().state === 'ready') {
+      <button type="button" (click)="print()" class="reader-print">
+        {{ 'contracts.reader.print' | translate }}
+      </button>
+    }
+  </nav>
+
+  @if (history(); as versions) {
+    @if (versions.length) {
+      <div class="agreement-version-picker">
+        <label for="agreement-version" class="version-label">
+          {{ 'contracts.reader.selectVersion' | translate }}
+        </label>
+        <select id="agreement-version" #versionSelect (change)="selectVersion(versionSelect.value)"
+          class="version-select">
+          <option value="" disabled [selected]="selectedId() === ''">{{ 'contracts.reader.selectVersion' | translate }}</option>
+          @for (version of versions; track version.id) {
+            <option [value]="version.id" [selected]="selectedId() === version.id.toString()">
+              {{ 'contracts.reader.reference' | translate: version }} · {{ version.signed_at | date:'d MMM y' }} · {{ 'contracts.reader.status.' + version.status | translate }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+  }
+
+  @let result = reader();
+  @if (result.state === 'ready') {
+    @let contract = result.contract;
+    @let agreement = contract.agreement;
+    <article class="signed-agreement" aria-labelledby="agreement-title">
+      <header class="agreement-header">
+        <span class="agreement-badge"
+          [class.is-active]="contract.status === 'active'"
+          [class.is-ended]="contract.status === 'expired' || contract.status === 'superseded'"
+          [class.is-terminated]="contract.status === 'terminated'">
+          {{ 'contracts.reader.status.' + contract.status | translate }}
+        </span>
+        <h1 id="agreement-title" class="agreement-title" [attr.lang]="agreement?.language">
+          {{ agreement?.title || ('contracts.reader.title' | translate) }}
+        </h1>
+        <dl class="agreement-metadata">
+          <div>
+            <dt class="metadata-label">{{ 'contracts.reader.signer' | translate }}</dt>
+            <dd class="metadata-value">{{ contract.signed_name || ('contracts.reader.unrecorded' | translate) }}</dd>
+          </div>
+          <div>
+            <dt class="metadata-label">{{ 'contracts.dashboard.signedOn' | translate }}</dt>
+            <dd class="metadata-value"><time [attr.datetime]="contract.signed_at">{{ contract.signed_at | date:'d MMM y, HH:mm z' }}</time></dd>
+          </div>
+          <div>
+            <dt class="metadata-label">{{ 'contracts.reader.selectVersion' | translate }}</dt>
+            <dd class="metadata-value">{{ contract.version }}</dd>
+          </div>
+          <div>
+            <dt class="metadata-label">{{ 'contracts.reader.signingLanguage' | translate }}</dt>
+            <dd class="metadata-value">
+              @switch (contract.signing_language) {
+                @case ('en') { {{ 'contracts.reader.languages.en' | translate }} }
+                @case ('rw') { {{ 'contracts.reader.languages.rw' | translate }} }
+                @case ('fr') { {{ 'contracts.reader.languages.fr' | translate }} }
+                @default { {{ contract.signing_language || ('contracts.reader.unrecorded' | translate) }} }
+              }
+            </dd>
+          </div>
+          <div>
+            <dt class="metadata-label">{{ 'contracts.reader.effectiveFrom' | translate }}</dt>
+            <dd class="metadata-value">{{ contract.effective_from | date:'d MMM y' }}</dd>
+          </div>
+          <div>
+            <dt class="metadata-label">{{ 'contracts.reader.effectiveUntil' | translate }}</dt>
+            <dd class="metadata-value">{{ contract.effective_until | date:'d MMM y' }}</dd>
+          </div>
+          <div>
+            <dt class="metadata-label">{{ 'contracts.reader.recordId' | translate }}</dt>
+            <dd class="metadata-value">#{{ contract.id }}</dd>
+          </div>
+          @if (contract.terms_version !== null) {
+            <div>
+              <dt class="metadata-label">{{ 'contracts.reader.termsVersion' | translate }}</dt>
+              <dd class="metadata-value">{{ contract.terms_version }}</dd>
+            </div>
+          }
+        </dl>
+      </header>
+
+      @if (contract.body_available && agreement) {
+        <div class="agreement-clauses" [attr.lang]="agreement.language">
+          @for (section of agreement.sections; track $index) {
+            <section class="agreement-clause">
+              <h2 class="clause-heading">{{ section.title }}</h2>
+              <div class="clause-body">
+                @for (paragraph of section.body.split('\n\n'); track $index) {
+                  @let lines = ('\n' + paragraph).split('\n• ');
+                  @if (lines[0].trim()) {
+                    <p class="clause-paragraph">{{ lines[0] }}</p>
+                  }
+                  @if (lines.length > 1) {
+                    <ul class="clause-list">
+                      @for (item of lines.slice(1); track $index) {
+                        <li class="clause-paragraph">{{ item }}</li>
+                      }
+                    </ul>
+                  }
+                }
+              </div>
+            </section>
+          }
+        </div>
+      } @else {
+        <div class="agreement-notice-wrap">
+          <aside class="agreement-notice">
+            <h2 class="notice-title">{{ 'contracts.reader.bodyUnavailableTitle' | translate }}</h2>
+            <p class="notice-copy">{{ 'contracts.reader.bodyUnavailable' | translate }}</p>
+          </aside>
+        </div>
+      }
+    </article>
+  } @else if (result.state === 'loading') {
+    <p class="reader-feedback" role="status">{{ 'contracts.dashboard.loading' | translate }}</p>
+  } @else {
+    <p class="reader-feedback is-error" role="alert">{{ 'contracts.reader.loadError' | translate }}</p>
+  }
+</div>

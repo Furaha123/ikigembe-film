@@ -11,6 +11,7 @@ export type IdentityDocumentType = 'national_id' | 'passport';
 export interface ContractStatus {
   has_active_contract: boolean;
   contract_id: number | null;
+  latest_contract_id?: number | null;
   signed_at: string | null;
   expires_at: string | null;
   days_remaining: number | null;
@@ -27,11 +28,24 @@ export interface Agreement {
   sha256: string;
 }
 
-export interface ProducerContract {
+export interface SignedContractSummary {
   id: number;
   version: number;
-  status: 'active' | 'expired';
+  status: 'active' | 'expired' | 'superseded' | 'terminated';
   signed_at: string;
+}
+
+export interface SignedContractDetail extends SignedContractSummary {
+  signed_name: string;
+  signing_language: string;
+  body_available: boolean;
+  effective_from: string;
+  effective_until: string;
+  terms_version: number | null;
+  agreement: Agreement | null;
+}
+
+export interface ProducerContract extends SignedContractSummary {
   expires_at: string;
   /** Older contracts only (drawn on screen or an uploaded photo). */
   signature_photo_url: string | null;
@@ -65,6 +79,14 @@ export class ContractService {
 
   getAgreement(language: ContractLanguage): Observable<Agreement> {
     return this.http.get<Agreement>(`${BASE}/contracts/agreement/`, { params: { language } });
+  }
+
+  getSignedContracts(): Observable<SignedContractSummary[]> {
+    return this.http.get<SignedContractSummary[]>(`${BASE}/contracts/`);
+  }
+
+  getSignedContract(id: string): Observable<SignedContractDetail> {
+    return this.http.get<SignedContractDetail>(`${BASE}/contracts/${encodeURIComponent(id)}/`);
   }
 
   /** Errors are `{ error, field }`; `field` names the step to fix (identity_document, signed_name, terms_version…). */

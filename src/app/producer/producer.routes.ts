@@ -59,6 +59,10 @@ export const producerRoutes: Routes = [
         loadComponent: () => import('./pages/contracts/producer-contracts.component').then(m => m.ProducerContractsComponent),
       },
       {
+        path: 'contracts/signed/:id',
+        loadComponent: () => import('./pages/contracts/signed-contract.component').then(m => m.SignedContractComponent),
+      },
+      {
         path: 'casting',
         canActivate: [marketplaceGuard],
         data: marketplaceRoute('my-casting-calls'),

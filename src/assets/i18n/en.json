@@ -518,9 +518,47 @@
     }
   },
   "contracts": {
+    "reader": {
+      "history": "Signed agreements",
+      "noEarlierAgreements": "No earlier signed agreements.",
+      "historyError": "Could not load signed agreements.",
+      "empty": "You haven’t signed an agreement yet.",
+      "view": "View signed agreement",
+      "title": "Signed producer agreement",
+      "reference": "Contract #{{id}} · Version {{version}}",
+      "versionLabel": "Version {{version}}",
+      "recordId": "Contract ID",
+      "backDashboard": "Back to dashboard",
+      "backContracts": "Back to contracts",
+      "print": "Print / Save as PDF",
+      "signer": "Signed by",
+      "unrecorded": "Not recorded",
+      "effectiveFrom": "Effective from",
+      "effectiveUntil": "Effective until",
+      "termsVersion": "Agreement terms version",
+      "bodyUnavailable": "The signed wording could not be verified for this contract. The available signature and contract details are shown above.",
+      "bodyUnavailableTitle": "Original signed text unavailable",
+      "selectVersion": "Agreement version",
+      "signingLanguage": "Original signing language",
+      "languages": {
+        "en": "English",
+        "rw": "Kinyarwanda",
+        "fr": "French"
+      },
+      "loadError": "Could not open this signed agreement.",
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "superseded": "Superseded",
+        "terminated": "Terminated"
+      }
+    },
     "dashboard": {
       "title": "Distribution Agreement",
       "subtitle": "Your legal agreement to distribute films on Ikigembe.",
+      "currentAgreement": "Current agreement",
+      "noActiveAgreement": "You have no active agreement. Your earlier signed agreements are available below.",
+      "loadError": "Could not load the current agreement.",
       "loading": "Loading contract status…",
       "statusActive": "Agreement Active",
       "statusExpiring": "Expiring Soon",
