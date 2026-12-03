@@ -45,9 +45,10 @@ $gold: brand.$gold;
 .banner-backdrop {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center top;
-  background-repeat: no-repeat;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
   animation: scaleIn 1s ease-out forwards;
 }
 

@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, catchError, forkJoin, of } from 'rxjs';
+import { Observable, catchError, merge, of, tap, Subscription } from 'rxjs';
 import { HeaderComponent } from '../../core/components/header/header.component';
 import { FooterComponent } from '../../core/components/footer/footer.component';
 import { BannerComponent } from '../../core/components/banner/banner.component';
@@ -52,6 +52,7 @@ export class HomeComponent implements OnInit {
   /** Admin preview: show the page as a guest (true) or as a signed-in viewer (false). */
   readonly previewAsGuest = input(true);
 
+  private requests?: Subscription;
   loading = signal(true);
   failed = signal(false);
   /** The automatic featured film (`/movies/featured/`), used when no film is configured. */
@@ -103,32 +104,36 @@ export class HomeComponent implements OnInit {
   }
 
   load(): void {
+    this.requests?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
     let errors = 0;
     const page = (req: Observable<CatalogPage>) => req.pipe(catchError(() => { errors++; return of(EMPTY); }));
-    forkJoin({
-      featured: this.movies.getFeatured().pipe(
-        catchError(() => { errors++; return of({ result: null as IVideoContent | null }); }),
+    this.requests = merge(
+      this.movies.getFeatured().pipe(
+        catchError(() => { errors++; return of({ result: null }); }),
+        tap(({ result }) => this.featured.set(result)),
       ),
-      latest: page(this.movies.getCatalog({ sort: 'newest', page_size: 12 })),
-      soon: page(this.movies.getCatalog({ availability: 'coming_soon', page_size: 12 })),
-      popular: page(this.movies.getCatalog({ sort: 'most_watched', page_size: 12 })),
-      // Genres are a shortcut only: a failure just hides the row and doesn't count as an outage.
-      genres: this.movies.getGenres().pipe(catchError(() => of({ results: [], languages: [] }))),
-      // Never fails: a missing/broken configuration gives today's layout.
-      config: this.isPreview() ? of(null) : this.homepage.getPublished(),
-    }).subscribe(({ featured, latest, soon, popular, genres, config }) => {
-      if (config) this.config.set(config);
-      this.featured.set(featured.result);
-      this.latest.set(latest.results);
-      this.comingSoon.set(soon.results);
-      this.popular.set(popular.results);
-      this.genres.set(genres.results.filter(g => g.count > 0).slice(0, 12));
-      // Only a total outage is an error; a partly empty catalog is just shown as it is.
+      page(this.movies.getCatalog({ sort: 'newest', page_size: 12 }))
+        .pipe(tap(({ results }) => this.latest.set(results))),
+      page(this.movies.getCatalog({ availability: 'coming_soon', page_size: 12 }))
+        .pipe(tap(({ results }) => this.comingSoon.set(results))),
+      page(this.movies.getCatalog({ sort: 'most_watched', page_size: 12 }))
+        .pipe(tap(({ results }) => this.popular.set(results))),
+      this.movies.getGenres().pipe(
+        catchError(() => of({ results: [], languages: [] })),
+        tap(({ results }) => this.genres.set(results.filter(g => g.count > 0).slice(0, 12))),
+      ),
+      this.isPreview() ? of(null) : this.homepage.getPublished()
+        .pipe(tap(config => { if (config) this.config.set(config); })),
+    ).subscribe({ complete: () => {
       this.failed.set(errors === 4);
       this.loading.set(false);
-    });
+    } });
+  }
+
+  ngOnDestroy(): void {
+    this.requests?.unsubscribe();
   }
 
   get isEmpty(): boolean {

@@ -5,14 +5,14 @@ import { Chart } from 'chart.js';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { AdminDashboardComponent } from './admin-dashboard.component';
 import { AdminService } from '../../services/admin.service';
-import { AdminFinanceService, AdminPayouts } from '../../services/admin-finance.service';
+import { AdminFinanceService } from '../../services/admin-finance.service';
 import { TransactionHistory } from '../../models/admin.interface';
 
 describe('Admin dashboard payout summary', () => {
   let finance: jasmine.SpyObj<AdminFinanceService>;
 
   beforeEach(() => {
-    finance = jasmine.createSpyObj('AdminFinanceService', ['payouts']);
+    finance = jasmine.createSpyObj('AdminFinanceService', ['pendingPayoutCount']);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -28,7 +28,7 @@ describe('Admin dashboard payout summary', () => {
   });
 
   it('shows the payout count independently of legacy withdrawal requests', () => {
-    finance.payouts.and.returnValue(of({ summary: { pending: { count: 3, amount: 1000 } } } as AdminPayouts));
+    finance.pendingPayoutCount.and.returnValue(of({ pending_count: 3 }));
     const fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.componentInstance.ngOnInit();
     expect(fixture.componentInstance.pendingCount()).toBe(3);
@@ -36,7 +36,7 @@ describe('Admin dashboard payout summary', () => {
   });
 
   it('keeps a failed summary unknown instead of showing zero pending payouts', () => {
-    finance.payouts.and.returnValue(throwError(() => new Error('Unavailable')));
+    finance.pendingPayoutCount.and.returnValue(throwError(() => new Error('Unavailable')));
     const fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.componentInstance.ngOnInit();
     expect(fixture.componentInstance.pendingCount()).toBeNull();
@@ -46,7 +46,7 @@ describe('Admin dashboard payout summary', () => {
     const response = new Subject<unknown>();
     const admin = TestBed.inject(AdminService);
     spyOn(admin, 'getRevenueTrend').and.returnValue(response as ReturnType<AdminService['getRevenueTrend']>);
-    finance.payouts.and.returnValue(EMPTY);
+    finance.pendingPayoutCount.and.returnValue(EMPTY);
     const fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('canvas')).toBeNull();

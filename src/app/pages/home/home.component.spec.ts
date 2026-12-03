@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HomeComponent } from './home.component';
@@ -116,6 +116,19 @@ describe('HomeComponent configuration', () => {
       ],
     });
     TestBed.overrideComponent(HomeComponent, { set: { template: '', imports: [] } });
+  });
+
+  it('publishes the featured film before genres finish loading', () => {
+    const genres = new Subject<{ results: []; languages: [] }>();
+    movies.getGenres.and.returnValue(genres);
+    const component = create().componentInstance;
+
+    expect(component.heroFilm()?.id).toBe(1);
+    expect(component.loading()).toBeTrue();
+
+    genres.next({ results: [], languages: [] });
+    genres.complete();
+    expect(component.loading()).toBeFalse();
   });
 
   it('uses today\'s layout and the automatic featured film when nothing is published', () => {

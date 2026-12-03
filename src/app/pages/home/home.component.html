@@ -2,7 +2,7 @@
   <app-header [userImg]="''" />
 }
 <main [class.home-preview]="isPreview()" [attr.inert]="isPreview() ? '' : null">
-  @if (loading()) {
+  @if (loading() && !guest() && !heroFilm() && isEmpty) {
     <div class="home-state" role="status">
       <div class="loader-ring" aria-hidden="true"></div>
       <p>{{ 'browse.loading' | translate }}</p>
@@ -18,7 +18,7 @@
     @if (guest()) {
       <section class="home-hero" aria-labelledby="home-hero-title">
         @if (heroBackground(); as bg) {
-          <div class="home-hero__bg" [style.background-image]="'url(' + bg + ')'" aria-hidden="true"></div>
+          <img class="home-hero__bg" [src]="bg" fetchpriority="high" alt="" />
         }
         <div class="home-hero__shade" aria-hidden="true"></div>
         <div class="home-hero__body">
@@ -76,7 +76,7 @@
       }
     }
 
-    @if (isEmpty) {
+    @if (!loading() && isEmpty) {
       <p class="home-empty">{{ 'home.empty' | translate }}</p>
     }
 

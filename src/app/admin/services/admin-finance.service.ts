@@ -205,6 +205,12 @@ export class AdminFinanceService {
     return this.http.get<{ results: Statement[] }>(`${BASE}/statements/`, { params });
   }
 
+  pendingPayoutCount(): Observable<{ pending_count: number }> {
+    return this.http.get<{ pending_count: number }>(`${BASE}/payouts/`, {
+      params: { summary_only: '1' },
+    });
+  }
+
   payouts(period?: string, status?: PayoutStatus): Observable<AdminPayouts> {
     let params = new HttpParams();
     if (period) params = params.set('period', period);

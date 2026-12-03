@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataSaverService } from '../../services/data-saver.service';
@@ -29,7 +29,20 @@ export class BannerComponent {
 
   // ── Computed ────────────────────────────────────────
   isMuted  = signal(true);
-  hasVideo = computed(() => !!this.trailerUrl() && !this.dataSaver.isActive());
+  private readonly reducedMotion = signal(false);
+  hasVideo = computed(() => !!this.trailerUrl() && !this.dataSaver.isActive() && !this.reducedMotion());
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof matchMedia !== 'function') return;
+      const preference = matchMedia('(prefers-reduced-motion: reduce)');
+      const update = () => this.reducedMotion.set(preference.matches);
+      update();
+      preference.addEventListener('change', update);
+      destroyRef.onDestroy(() => preference.removeEventListener('change', update));
+    });
+  }
 
   releaseYear = computed(() => this.releaseDate()?.substring(0, 4) ?? '');
 

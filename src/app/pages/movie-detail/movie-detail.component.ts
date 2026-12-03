@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SeoService } from '../../core/services/seo.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, forkJoin, map, of, Subscription } from 'rxjs';
 import { MovieService, toPlaybackSource } from '../../shared/services/movie.service';
 import { WatchProgressService } from '../../shared/services/watch-progress.service';
 import { MovieDetailResponse, PlaybackProgress, PlaybackSource } from '../../shared/models/movie-api.interface';
@@ -81,55 +81,60 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  private movieRequests = new Subscription();
+
   private loadMovie(id: number) {
+    this.movieRequests.unsubscribe();
+    this.movieRequests = new Subscription();
+    this.similarMovies.set([]);
+    this.moreFromProducer.set([]);
     this.currentId = id;
     this.resetPlayer();
     this.streamError.set(null);
     this.movie.set(null);
     this.loadState.set('loading');
     this.pendingPayment.set(!!this.paymentService.pendingDeposit(`movie:${id}`));
-    forkJoin({
-      details: this.movieService.getMovieDetails(id),
-      // Secondary data must not take the page down with it.
-      similar: this.movieService.getRelatedMovies(id).pipe(catchError(() => of({ results: [] as IVideoContent[] }))),
-    }).subscribe({
+    this.movieRequests.add(this.movieService.getRelatedMovies(id).subscribe({
+      next: related => this.similarMovies.set(related.results?.slice(0, 6) || []),
+      error: () => { /* Recommendations are optional. */ },
+    }));
+    this.movieRequests.add(this.movieService.getMovieDetails(id).subscribe({
       error: (err: unknown) => {
         if (this.currentId !== id) return;
         this.loadState.set(err instanceof HttpErrorResponse && err.status === 404 ? 'not_found' : 'error');
       },
-      next: ({ details, similar }) => {
-      this.loadState.set('ready');
-      this.movie.set(details);
-      this.similarMovies.set(similar.results?.slice(0, 6) || []);
-      this.moreFromProducer.set([]);
-      this.videoSrc.set(details.trailer_url || '');
-      // The server's has_purchased is authoritative (it turns false once a view is used);
-      // the local hint only covers a backend that doesn't send it.
-      this.purchased.set(details.has_purchased ?? this.paymentService.hasPurchased(id));
-      if (this.startPlaybackRequested) {
-        this.startPlaybackRequested = false;
-        if (this.purchased()) this.startStream();
-      }
-      this.seo.set({
-        title: details.title,
-        description: details.overview || this.translate.instant('movieDetailPage.seoDescription', { title: details.title }),
-        image: details.thumbnail_url ?? undefined,
-        type: 'video.movie',
-        // Film pages are public; private data (entitlement, links) is never part of the page metadata.
-        noIndex: details.release_state === 'unavailable',
-      });
-      this.seo.setMovieJsonLd(details);
-
-      const producerId = details.producer_profile?.id;
-      if (producerId) {
-        this.movieService.getMoviesByProducer(producerId).subscribe({
-          next: (res) => this.moreFromProducer.set(
-            res.results.filter((m: IVideoContent) => m.id !== id).slice(0, 8)
-          ),
-          error: () => { /* the "more from this producer" row stays hidden */ },
+      next: (details) => {
+        this.loadState.set('ready');
+        this.movie.set(details);
+        this.videoSrc.set(details.trailer_url || '');
+        // The server's has_purchased is authoritative (it turns false once a view is used);
+        // the local hint only covers a backend that doesn't send it.
+        this.purchased.set(details.has_purchased ?? this.paymentService.hasPurchased(id));
+        if (this.startPlaybackRequested) {
+          this.startPlaybackRequested = false;
+          if (this.purchased()) this.startStream();
+        }
+        this.seo.set({
+          title: details.title,
+          description: details.overview || this.translate.instant('movieDetailPage.seoDescription', { title: details.title }),
+          image: details.thumbnail_url ?? undefined,
+          type: 'video.movie',
+          // Film pages are public; private data (entitlement, links) is never part of the page metadata.
+          noIndex: details.release_state === 'unavailable',
         });
-      }
-    }});
+        this.seo.setMovieJsonLd(details);
+
+        const producerId = details.producer_profile?.id;
+        if (producerId) {
+          this.movieRequests.add(this.movieService.getMoviesByProducer(producerId).subscribe({
+            next: (res) => this.moreFromProducer.set(
+              res.results.filter((m: IVideoContent) => m.id !== id).slice(0, 8)
+            ),
+            error: () => { /* the "more from this producer" row stays hidden */ },
+          }));
+        }
+      },
+    }));
   }
 
   retryLoad() {
@@ -249,7 +254,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.router.navigate(['/movie', id]);
   }
 
-  ngOnDestroy() { this.seo.removeJsonLd(); }
+  ngOnDestroy() {
+    this.movieRequests.unsubscribe();
+    this.seo.removeJsonLd();
+  }
 
   goBack() {
     this.router.navigate(['/browse']);

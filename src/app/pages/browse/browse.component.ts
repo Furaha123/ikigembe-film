@@ -1,8 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnInit, DestroyRef, inject } from '@angular/core';
 import { SeoService } from '../../core/services/seo.service';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { forkJoin, of, catchError } from 'rxjs';
+import { merge, of, catchError, tap, Observable } from 'rxjs';
 import { BannerComponent } from '../../core/components/banner/banner.component';
 import { AdSlotComponent } from '../../shared/components/ad-slot/ad-slot.component';
 import { FooterComponent } from '../../core/components/footer/footer.component';
@@ -39,7 +40,6 @@ export class BrowseComponent implements OnInit {
   popularMovies: IVideoContent[] = [];
   nowPlayingMovies: IVideoContent[] = [];
   upcomingMovies: IVideoContent[] = [];
-  topRatedMovies: IVideoContent[] = [];
   isLoading = true;
 
   get isEmpty(): boolean {
@@ -47,31 +47,32 @@ export class BrowseComponent implements OnInit {
       !this.movies.length &&
       !this.popularMovies.length &&
       !this.nowPlayingMovies.length &&
-      !this.upcomingMovies.length &&
-      !this.topRatedMovies.length;
+      !this.upcomingMovies.length;
   }
 
-  sources = [
-    this.movieService.getMovies().pipe(catchError(() => of({ results: [] }))),
-    this.movieService.getPopularMovies().pipe(catchError(() => of({ results: [] }))),
-    this.movieService.getNowPlayingMovies().pipe(catchError(() => of({ results: [] }))),
-    this.movieService.getUpcomingMovies().pipe(catchError(() => of({ results: [] }))),
-    this.movieService.getTopRated().pipe(catchError(() => of({ results: [] })))
-  ];
+  private readonly destroyRef = inject(DestroyRef);
+  private bannerSourceLoaded = false;
 
   ngOnInit(): void {
     this.seo.setTranslated({ titleKey: 'browse.seoTitle', descriptionKey: 'browse.seoDescription', noIndex: true });
-    forkJoin(this.sources).subscribe(res => {
-      const [movies, popular, nowPlaying, upcoming, topRated] = res;
-      this.movies = movies.results as IVideoContent[];
-      this.popularMovies = popular.results as IVideoContent[];
-      this.nowPlayingMovies = nowPlaying.results as IVideoContent[];
-      this.upcomingMovies = upcoming.results as IVideoContent[];
-      this.topRatedMovies = topRated.results as IVideoContent[];
-      this.isLoading = false;
+    const row = (
+      request: Observable<{ results: IVideoContent[] }>,
+      render: (films: IVideoContent[]) => void,
+    ) => request.pipe(catchError(() => of({ results: [] })), tap(({ results }) => render(results)));
 
-      this.pickRandomBanner();
-    });
+    merge(
+      row(this.movieService.getMovies(), films => {
+        this.movies = films;
+        if (this.bannerSourceLoaded && !this.bannerId) this.pickRandomBanner();
+      }),
+      row(this.movieService.getNowPlayingMovies(), films => {
+        this.nowPlayingMovies = films;
+        this.bannerSourceLoaded = true;
+        this.pickRandomBanner();
+      }),
+      row(this.movieService.getPopularMovies(), films => { this.popularMovies = films; }),
+      row(this.movieService.getUpcomingMovies(), films => { this.upcomingMovies = films; }),
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ complete: () => { this.isLoading = false; } });
   }
 
   private pickRandomBanner() {

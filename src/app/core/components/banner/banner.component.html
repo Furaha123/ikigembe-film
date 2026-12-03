@@ -1,16 +1,18 @@
 <!-- ── Background layer ──────────────────────────────── -->
-@if (hasVideo()) {
-  <video
-    class="banner-video"
-    autoplay loop playsinline preload="auto"
-    [muted]="isMuted()"
-    [src]="trailerUrl()"
-    [attr.poster]="bannerBackdropUrl() || null">
-  </video>
+@if (bannerBackdropUrl()) {
+  <img class="banner-backdrop" [src]="bannerBackdropUrl()" fetchpriority="high" alt="" />
 }
 
-@if (!hasVideo() && bannerBackdropUrl()) {
-  <div class="banner-backdrop" [style.background-image]="'url(' + bannerBackdropUrl() + ')'"></div>
+@defer (on idle) {
+  @if (hasVideo()) {
+    <video
+      class="banner-video"
+      autoplay loop playsinline preload="auto"
+      [muted]="isMuted()"
+      [src]="trailerUrl()"
+      [attr.poster]="bannerBackdropUrl() || null">
+    </video>
+  }
 }
 
 <!-- ── Gradient layers ────────────────────────────────── -->

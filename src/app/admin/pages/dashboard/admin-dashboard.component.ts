@@ -111,8 +111,8 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     this.loadOverview();
     this.loadTrend();
     this.loadTransactions();
-    this.subs.push(this.financeService.payouts().subscribe({
-      next: data => { this.pendingCount.set(data.summary.pending.count); this.loadingPayouts.set(false); },
+    this.subs.push(this.financeService.pendingPayoutCount().subscribe({
+      next: data => { this.pendingCount.set(data.pending_count); this.loadingPayouts.set(false); },
       error: () => this.loadingPayouts.set(false),
     }));
   }
