@@ -35,6 +35,8 @@ export interface RegisterResponse {
 }
 
 export interface LoginUser {
+  permissions?: string[];
+  groups?: string[];
   id?: number;
   email?: string;
   first_name?: string;

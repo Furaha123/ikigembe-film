@@ -1,4 +1,6 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { ADMIN_WITHDRAWAL_APPROVAL, ADMIN_WITHDRAWAL_REVIEW } from '../../../core/access/admin-access';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -21,6 +23,7 @@ describe('AdminWithdrawalsComponent', () => {
   });
 
   it('offers review actions only for pending requests', () => {
+    TestBed.inject(AdminPermissionState).permissions.set([ADMIN_WITHDRAWAL_APPROVAL, ADMIN_WITHDRAWAL_REVIEW]);
     const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
     fixture.componentRef.setInput('embedded', true);
     fixture.detectChanges();

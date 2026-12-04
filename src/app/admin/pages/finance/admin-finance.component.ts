@@ -1,3 +1,5 @@
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { ProviderFeeRulesComponent } from './provider-fee-rules.component';
 import { Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -22,6 +24,8 @@ const PARTIES: AllocationParty[] = ['tax', 'operations', 'producer', 'partner', 
   styleUrls: ['../payments/admin-payments.component.scss', './admin-finance.component.scss'],
 })
 export class AdminFinanceComponent implements OnInit {
+  private readonly auth = inject(AdminPermissionState);
+  canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly api = inject(AdminFinanceService);
   private readonly translate = inject(TranslateService);
   private readonly platformId = inject(PLATFORM_ID);

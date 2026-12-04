@@ -11,6 +11,7 @@
     </div>
   </div>
 
+    @if (canMutate()) {
     <form class="report-toolbar" (ngSubmit)="generate()" [attr.aria-label]="'admin.monthlyReports.generate' | translate">
       <div class="report-month">
         <span id="report-month-label">{{ 'admin.finance.month' | translate }}</span>
@@ -21,6 +22,7 @@
         {{ (generating() ? 'admin.monthlyReports.generating' : 'admin.monthlyReports.generate') | translate }}
       </button>
     </form>
+    }
 
   <div aria-live="polite">
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }

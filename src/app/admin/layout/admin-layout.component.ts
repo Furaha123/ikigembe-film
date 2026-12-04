@@ -1,10 +1,11 @@
-import { Component, HostListener, inject, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AdminService } from '../services/admin.service';
+import { ADMIN_FULL, adminLanding, canOpenAdminRoute } from '../../core/access/admin-access';
 import { TranslatePipe } from '@ngx-translate/core';
 
 interface NavItem {
@@ -50,7 +51,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     { initialValue: this.router.url },
   );
 
-  readonly navItems: NavItem[] = [
+  private readonly allNavItems: NavItem[] = [
     {
       labelKey: 'admin.nav.dashboard',
       path: '/admin/dashboard',
@@ -126,7 +127,28 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     },
   ];
 
+  readonly navItems = computed(() => {
+    const permissions = this.authService.adminPermissions();
+    const items = this.allNavItems.filter(item => canOpenAdminRoute(item.path, permissions));
+    if (canOpenAdminRoute('/admin/access', permissions)) {
+      items.push({ labelKey: 'admin.access.title', path: '/admin/access', icon: 'users', activePaths: ['/admin/access'] });
+    }
+    return items;
+  });
+
+  constructor() {
+    effect(() => {
+      if (!isPlatformBrowser(this.platformId)) return;
+      const url = this.currentUrl();
+      const permissions = this.authService.adminPermissions();
+      if (url.startsWith('/admin/') && !canOpenAdminRoute(url, permissions)) {
+        void this.router.navigateByUrl(adminLanding(permissions), { replaceUrl: true });
+      }
+    });
+  }
+
   ngOnInit(): void {
+    if (!this.authService.hasPermission(ADMIN_FULL)) return;
     this.overviewSub = this.adminService.getOverview().subscribe({
       next: (d) => this.pendingSubmissions.set(d.pending_submissions ?? 0),
       error: () => { /* the badge is optional: keep the last count */ },

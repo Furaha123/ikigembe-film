@@ -1,11 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
   DashboardOverview,
   ViewerItem,
   ViewerDetail,
+  AdminUserFilters,
+  AdminUserPage,
+  AdminUserRow,
+  CreateAdminPayload,
   ProducerItem,
   ProducerReport,
   MoviePurchaseList,
@@ -46,6 +50,43 @@ export class AdminService {
   // Viewers (users)
   getViewers(): Observable<ViewerItem[]> {
     return this.http.get<ViewerItem[]>(`${BASE}/admin/dashboard/viewers/`);
+  }
+
+  getUsers(filters: AdminUserFilters, page: number, pageSize: number): Observable<AdminUserPage> {
+    const params = this.userFilterParams(filters).set('page', page).set('page_size', pageSize);
+    return this.http.get<AdminUserPage>(`${BASE}/admin/dashboard/users/`, { params });
+  }
+
+  exportUsers(filters: AdminUserFilters): Observable<Blob> {
+    const params = this.userFilterParams(filters).set('export', 'csv');
+    return this.http.get(`${BASE}/admin/dashboard/users/`, { params, responseType: 'blob' });
+  }
+
+
+  getAdminAuthorization(id: number) {
+    const users = BASE + '/admin/dashboard/users/';
+    return forkJoin({
+      options: this.http.get<{ grantable_groups: string[] }>(users + 'delegation/'),
+      authorization: this.http.get<{ groups: string[] }>(users + id + '/authorization/'),
+    }).pipe(map(({ options, authorization }) => ({
+      choices: options.grantable_groups, groups: authorization.groups,
+    })));
+  }
+
+  setAdminGroups(id: number, groups: string[]) {
+    return this.http.put<{ groups: string[] }>(BASE + '/admin/dashboard/users/' + id + '/authorization/', { groups });
+  }
+
+  createAdmin(payload: CreateAdminPayload): Observable<AdminUserRow> {
+    return this.http.post<AdminUserRow>(`${BASE}/admin/dashboard/users/create-admin/`, payload);
+  }
+
+  private userFilterParams(filters: AdminUserFilters): HttpParams {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value.trim()) params = params.set(key, value.trim());
+    }
+    return params;
   }
 
   suspendUser(id: number): Observable<unknown> {

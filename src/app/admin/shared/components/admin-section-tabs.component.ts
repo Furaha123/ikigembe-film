@@ -1,5 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { canOpenAdminRoute } from '../../../core/access/admin-access';
 import { TranslatePipe } from '@ngx-translate/core';
 
 export interface AdminSectionTab {
@@ -20,7 +22,7 @@ export interface AdminSectionTab {
   imports: [RouterLink, RouterLinkActive, TranslatePipe],
   template: `
     <nav class="ast-bar" [attr.aria-label]="ariaLabel | translate">
-      @for (tab of tabs; track tab.path) {
+      @for (tab of visibleTabs; track tab.path) {
         <a class="ast-tab"
            [routerLink]="tab.path"
            routerLinkActive="ast-tab--active"
@@ -96,4 +98,9 @@ export interface AdminSectionTab {
 export class AdminSectionTabsComponent {
   @Input() tabs: AdminSectionTab[] = [];
   @Input() ariaLabel = 'admin.layout.sectionTabs';
+  private readonly auth = inject(AdminPermissionState);
+
+  get visibleTabs(): AdminSectionTab[] {
+    return this.tabs.filter(tab => canOpenAdminRoute(tab.path, this.auth.permissions()));
+  }
 }

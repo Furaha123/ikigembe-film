@@ -11,6 +11,7 @@
       <h1>{{ 'admin.finance.title' | translate }}</h1>
       <p>{{ 'admin.finance.subtitle' | translate }}</p>
     </div>
+    @if (canMutate()) {
     <form class="header-actions" (ngSubmit)="openMonth()">
       <label class="field">
         <span>{{ 'admin.finance.month' | translate }}</span>
@@ -18,6 +19,7 @@
       </label>
       <button type="submit" class="btn">{{ 'admin.finance.openMonth' | translate }}</button>
     </form>
+    }
   </div>
 
   <nav class="filters" [attr.aria-label]="'payoutUi.queueType' | translate">
@@ -62,7 +64,7 @@
           <div class="drawer-actions">
             @if (p.status === 'closed') {
               <button type="button" class="btn ghost" (click)="downloadCsv()">{{ 'admin.finance.exportCsv' | translate }}</button>
-            } @else if (!(p.issues?.length)) {
+            } @else if (canMutate() && !(p.issues?.length)) {
               @if (confirmClose()) {
                 <span class="warn">{{ 'admin.finance.confirmClose' | translate }}</span>
                 <button type="button" class="btn ghost" (click)="confirmClose.set(false)">{{ 'admin.payments.cancel' | translate }}</button>

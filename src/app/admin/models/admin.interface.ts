@@ -27,6 +27,39 @@ export interface DashboardOverview {
   financials: DashboardFinancials;
 }
 
+export type AdminUserRole = 'Viewer' | 'Producer' | 'Admin';
+export type AdminUserStatus = 'active' | 'pending_approval' | 'suspended';
+export type AdminAuthMethod = 'OAuth' | 'Basic';
+
+export interface AdminUserRow {
+  id: number;
+  name: string;
+  date_joined: string;
+  role: AdminUserRole;
+  status: AdminUserStatus;
+  auth_method: AdminAuthMethod;
+}
+
+export interface AdminUserFilters {
+  search: string;
+  role: AdminUserRole | '';
+  status: AdminUserStatus | '';
+  auth_method: AdminAuthMethod | '';
+}
+
+export interface AdminUserPage {
+  count: number;
+  results: AdminUserRow[];
+  can_create_admin: boolean;
+}
+
+export interface CreateAdminPayload {
+  full_name: string;
+  email: string;
+  password: string;
+  confirm_admin: boolean;
+}
+
 export interface ViewerItem {
   id: number;
   name: string;

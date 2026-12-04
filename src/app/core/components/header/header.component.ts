@@ -10,6 +10,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, Subscription } from 'rxjs';
 import { distinctUntilChanged, switchMap, catchError, of, filter, timer, map } from 'rxjs';
+import { ADMIN_FULL, adminLanding } from '../../access/admin-access';
 import { AuthService } from '../../services/auth.service';
 import { MarketplaceAccessService } from '../../access/marketplace-access.service';
 import { MovieService } from '../../../shared/services/movie.service';
@@ -38,14 +39,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
   readonly isLoggedIn     = this.authService.isLoggedIn;
 
   readonly initials       = this.authService.initials;
-  readonly isAdmin        = this.authService.isAdmin;
+  readonly isAdmin        = computed(() => adminLanding(this.authService.adminPermissions()) !== '/browse');
   readonly userRole       = this.authService.userRole;
   readonly dashboardRoute = computed(() =>
-    this.authService.isAdmin() ? '/admin/dashboard' : '/producer/dashboard'
+    this.isAdmin() ? adminLanding(this.authService.adminPermissions()) : '/producer/dashboard'
   );
   // Producers and admins keep their settings inside their dashboard, which has its own navigation.
   readonly settingsRoute = computed(() =>
-    this.authService.isAdmin() ? '/admin/settings'
+    this.isAdmin() ? (this.authService.hasPermission(ADMIN_FULL) ? '/admin/settings' : this.dashboardRoute())
       : this.authService.userRole() === 'Producer' ? '/producer/settings'
       : '/profile'
   );

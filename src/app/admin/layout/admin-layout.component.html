@@ -12,7 +12,7 @@
     </div>
 
     <nav class="sidebar-nav" [attr.aria-label]="'admin.layout.sidebarNav' | translate">
-      @for (item of navItems; track item.path) {
+      @for (item of navItems(); track item.path) {
         <a [routerLink]="item.path"
            class="nav-item"
            [class.active]="isNavActive(item.activePaths)"

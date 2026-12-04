@@ -56,18 +56,18 @@
       </div>
 
       <div class="drawer-actions">
-        @if (d.status === 'Pending') {
+        @if (canMutate() && d.status === 'Pending') {
           <button type="button" class="btn" (click)="recheck()" [disabled]="busy()">{{ 'admin.payments.recheck' | translate }}</button>
         }
-        @if ((d.status === 'Completed' || d.status === 'Refunded') && !feeOpen()) {
+        @if (canMutate() && (d.status === 'Completed' || d.status === 'Refunded') && !feeOpen()) {
           <button type="button" class="btn" (click)="feeOpen.set(true)">{{ 'admin.fees.recordActual' | translate }}</button>
         }
-        @if (d.status === 'Completed' && d.refundable_amount > 0 && d.refund_state !== 'in_progress' && !refundOpen()) {
+        @if (canMutate() && d.status === 'Completed' && d.refundable_amount > 0 && d.refund_state !== 'in_progress' && !refundOpen()) {
           <button type="button" class="btn danger" (click)="refundOpen.set(true)">{{ 'admin.payments.refundAction' | translate }}</button>
         }
       </div>
 
-      @if (feeOpen()) {
+      @if (canMutate() && feeOpen()) {
         <form class="refund-form" (ngSubmit)="submitFee()">
           <h3>{{ 'admin.fees.recordActual' | translate }}</h3>
           <p class="muted">{{ 'admin.fees.recordHint' | translate }}</p>
@@ -91,7 +91,7 @@
         </form>
       }
 
-      @if (refundOpen()) {
+      @if (canMutate() && refundOpen()) {
         <form class="refund-form" (ngSubmit)="submitRefund()">
           <h3>{{ 'admin.payments.refundAction' | translate }}</h3>
           <p class="muted">{{ 'admin.payments.refundHelp' | translate }}</p>
@@ -143,7 +143,7 @@
               <p>{{ r.reason }}</p>
               @if (r.reference) { <p class="muted">{{ 'admin.payments.transferRef' | translate }}: {{ r.reference }}</p> }
               @if (r.failure_reason) { <p class="error">{{ r.failure_reason }}</p> }
-              @if (r.method === 'manual' && (r.status === 'requested' || r.status === 'processing')) {
+              @if (canMutate() && r.method === 'manual' && (r.status === 'requested' || r.status === 'processing')) {
                 @if (resolving()?.refund?.id === r.id) {
                   <label class="field">
                     <span>{{ (resolving()!.action === 'complete' ? 'admin.payments.transferRef' : 'admin.payments.reason') | translate }}</span>

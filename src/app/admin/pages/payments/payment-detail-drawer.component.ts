@@ -1,3 +1,5 @@
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +20,8 @@ import { ModalBackdropDirective } from '../../../shared/directives/modal-backdro
   styleUrl: './admin-payments.component.scss',
 })
 export class PaymentDetailDrawerComponent implements OnChanges {
+  private readonly auth = inject(AdminPermissionState);
+  canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly payments = inject(AdminPaymentsService);
   private readonly translate = inject(TranslateService);
 

@@ -1,3 +1,5 @@
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -40,6 +42,7 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
         @if (saved()) { <p class="success" role="status">{{ 'admin.fees.ruleSaved' | translate }}</p> }
       </div>
 
+      @if (canMutate()) {
       <form (ngSubmit)="save()" class="fee-rule-form" aria-describedby="fee-rules-hint">
         <div class="fee-field">
           <label for="fr-gateway">{{ 'admin.fees.gateway' | translate }}</label>
@@ -71,6 +74,7 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
           </button>
         </div>
       </form>
+      }
 
       <div class="rule-history">
       @if (rules().length === 0) {
@@ -106,6 +110,8 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
   styleUrl: './provider-fee-rules.component.scss',
 })
 export class ProviderFeeRulesComponent implements OnInit {
+  private readonly auth = inject(AdminPermissionState);
+  canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly http = inject(HttpClient);
 
   rules = signal<FeeRule[]>([]);

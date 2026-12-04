@@ -205,6 +205,29 @@ describe('authInterceptor + AuthService tokens', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('rechecks effective admin permissions after a 403 without retrying the mutation', async () => {
+    setUp();
+    const login = firstValueFrom(auth.login('finance@example.com', 'pw'));
+    backend.expectOne(api + '/auth/login/').flush({
+      access: 'access-1',
+      user: { role: 'Admin', permissions: ['users.approve_withdrawal'], groups: ['Payout Approver'] },
+    });
+    await login;
+
+    let denied: number | undefined;
+    const approvalPath = api + '/admin/dashboard/withdrawals/1/approve/';
+    http.post(approvalPath, {}).subscribe({ error: error => { denied = error.status; } });
+    backend.expectOne(approvalPath).flush({}, { status: 403, statusText: 'Forbidden' });
+
+    const profile = backend.expectOne(api + '/auth/me/');
+    expect(authHeader(profile)).toBe('Bearer access-1');
+    profile.flush({ role: 'Admin', permissions: [], groups: [] });
+    expect(denied).toBe(403);
+    expect(auth.hasPermission('users.approve_withdrawal')).toBeFalse();
+    expect(auth.userGroups()).toEqual([]);
+    backend.expectNone(approvalPath);
+  });
+
   it('logout asks the API to revoke the cookie and clears the local session', async () => {
     setUp();
     await signIn();

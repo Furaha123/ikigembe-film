@@ -1,0 +1,43 @@
+<dialog #dialog
+  class="create-dialog"
+  aria-labelledby="create-admin-title" aria-describedby="create-admin-description"
+  (cancel)="onCancel($event)" (close)="resetPassword()">
+  <header>
+    <h2 id="create-admin-title">{{ 'admin.users.createAdmin' | translate }}</h2>
+    <p id="create-admin-description">{{ 'admin.users.createDescription' | translate }}</p>
+  </header>
+  <form #form="ngForm" (ngSubmit)="form.valid && submit()">
+    <fieldset [disabled]="saving()">
+      <label>
+        {{ 'admin.users.fullName' | translate }}
+        <input name="full_name" required maxlength="301" autocomplete="off" autofocus [(ngModel)]="fields.full_name">
+      </label>
+      <label>
+        {{ 'admin.users.email' | translate }}
+        <input name="email" type="email" email required maxlength="254" autocomplete="off" [(ngModel)]="fields.email">
+      </label>
+      <label>
+        {{ 'admin.users.initialPassword' | translate }}
+        <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" [(ngModel)]="fields.password">
+        <small>{{ 'admin.users.passwordHint' | translate }}</small>
+      </label>
+      <label class="confirm-role">
+        <input name="confirm_admin" type="checkbox" required [(ngModel)]="fields.confirm_admin">
+        {{ 'admin.users.confirmAdminRole' | translate }}
+      </label>
+    </fieldset>
+    @if (failed()) {
+      <p role="alert" class="form-error">
+        {{ error() || ('admin.users.createFailed' | translate) }}
+      </p>
+    }
+    <div class="dialog-actions">
+      <button type="button" (click)="cancel()" [disabled]="saving()">
+        {{ 'admin.users.cancel' | translate }}
+      </button>
+      <button type="submit" [disabled]="saving() || form.invalid">
+        {{ (saving() ? 'admin.users.creatingAdmin' : 'admin.users.createAdmin') | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

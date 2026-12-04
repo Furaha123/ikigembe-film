@@ -13,7 +13,7 @@ export const adminRoutes: Routes = [
   {
     path: '',
     component: AdminLayoutComponent,
-    canActivate: [adminGuard],
+    canActivateChild: [adminGuard],
     children: [
       {
         path: 'dashboard',
@@ -22,6 +22,10 @@ export const adminRoutes: Routes = [
       {
         path: 'users',
         loadComponent: () => import('./pages/users/admin-users.component').then(m => m.AdminUsersComponent),
+      },
+      {
+        path: 'access',
+        loadComponent: () => import('./pages/access/admin-access.component').then(m => m.AdminAccessComponent),
       },
       {
         path: 'payments',

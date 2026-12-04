@@ -1,3 +1,5 @@
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { ADMIN_WITHDRAWAL_REVIEW, ADMIN_WITHDRAWAL_APPROVAL } from '../../../core/access/admin-access';
 import { Component, inject, input, OnInit, OnDestroy, signal, computed, PLATFORM_ID } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -18,6 +20,12 @@ type StatusFilter = 'all' | 'Pending' | 'Approved' | 'Processing' | 'Completed' 
   styleUrl: './admin-withdrawals.component.scss'
 })
 export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
+  private readonly auth = inject(AdminPermissionState);
+
+  canAct(action: 'approve' | 'reject' | 'complete'): boolean {
+    return this.auth.hasPermission(action === 'reject' ? ADMIN_WITHDRAWAL_REVIEW : ADMIN_WITHDRAWAL_APPROVAL);
+  }
+
   readonly embedded = input(false);
   private readonly adminService = inject(AdminService);
 

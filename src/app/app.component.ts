@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { afterNextRender, Component, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AnalyticsService } from './core/services/analytics.service';
+import { AuthService } from './core/services/auth.service';
 import { LanguageService } from './core/services/language.service';
 import { SeoService } from './core/services/seo.service';
 import { DOCUMENT } from '@angular/common';
@@ -36,5 +37,9 @@ export class AppComponent {
     inject(LanguageService);
     inject(SeoService);
     inject(AnalyticsService).start(inject(Router));
+    const auth = inject(AuthService);
+    afterNextRender(() => {
+      if (auth.isLoggedIn() && auth.isAdmin()) auth.syncProfile().subscribe();
+    });
   }
 }

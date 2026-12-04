@@ -97,12 +97,12 @@
               <td class="actions">
                 <button class="action-btn neutral" (click)="openDetail(w)">{{ 'admin.withdrawalsPage.details' | translate }}</button>
                 @if (w.status === 'Pending') {
-                  <button class="action-btn success" (click)="openConfirm(w.id, 'approve')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button>
-                  <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button>
+                  @if (canAct('approve')) { <button class="action-btn success" (click)="openConfirm(w.id, 'approve')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button> }
+                  @if (canAct('reject')) { <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button> }
                 }
                 @if (w.status === 'Approved') {
-                  <button class="action-btn gold" (click)="openConfirm(w.id, 'complete')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.markPaid' | translate }}</button>
-                  <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button>
+                  @if (canAct('complete')) { <button class="action-btn gold" (click)="openConfirm(w.id, 'complete')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.markPaid' | translate }}</button> }
+                  @if (canAct('reject')) { <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button> }
                 }
               </td>
             </tr>
@@ -199,12 +199,12 @@
         @if (detailItem()!.status === 'Pending' || detailItem()!.status === 'Approved') {
           <div class="modal-actions">
             @if (detailItem()!.status === 'Pending') {
-              <button class="action-btn success" (click)="openConfirm(detailItem()!.id, 'approve'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button>
+              @if (canAct('approve')) { <button class="action-btn success" (click)="openConfirm(detailItem()!.id, 'approve'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button> }
             }
             @if (detailItem()!.status === 'Approved') {
-              <button class="action-btn gold" (click)="openConfirm(detailItem()!.id, 'complete'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.markAsPaid' | translate }}</button>
+              @if (canAct('complete')) { <button class="action-btn gold" (click)="openConfirm(detailItem()!.id, 'complete'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.markAsPaid' | translate }}</button> }
             }
-            <button class="action-btn danger" (click)="openConfirm(detailItem()!.id, 'reject'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button>
+            @if (canAct('reject')) { <button class="action-btn danger" (click)="openConfirm(detailItem()!.id, 'reject'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button> }
           </div>
         }
       </div>
@@ -214,7 +214,7 @@
 }
 
 <!-- Confirm action modal -->
-@if (confirmAction()) {
+@if (confirmAction() && canAct(confirmAction()!.type)) {
   <div class="overlay" appModalBackdrop (dismiss)="cancelConfirm()" >
     <dialog open class="confirm-modal" tabindex="-1">
       <div class="modal-icon" [class.success]="confirmAction()!.type === 'approve'" [class.gold]="confirmAction()!.type === 'complete'" [class.danger]="confirmAction()!.type === 'reject'">

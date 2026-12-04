@@ -28,7 +28,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return auth.ensureAccessToken().pipe(
     switchMap((token) => next(token ? withBearer(req, token) : req).pipe(
       catchError((error: unknown) => {
-        if (token && isEmailUnverified(error)) auth.markEmailUnverified();
         if (!token || !(error instanceof HttpErrorResponse) || error.status !== 401) {
           return throwError(() => error);
         }
@@ -38,5 +37,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         );
       }),
     )),
+    catchError((error: unknown) => {
+      if (auth.isLoggedIn() && error instanceof HttpErrorResponse && error.status === 403) {
+        if (isEmailUnverified(error)) auth.markEmailUnverified();
+        if (req.url.split('?', 1)[0] !== `${auth.baseUrl}/auth/me/`
+            && (auth.isAdmin() || req.url.startsWith(`${auth.baseUrl}/admin/`))) {
+          auth.refreshProfile().subscribe();
+        }
+      }
+      return throwError(() => error);
+    }),
   );
 };

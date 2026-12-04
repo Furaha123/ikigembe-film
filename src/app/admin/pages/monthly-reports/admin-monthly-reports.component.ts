@@ -1,3 +1,5 @@
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +22,8 @@ import { AdminPlanBadgeComponent } from '../../shared/components/plan-badge.comp
   styleUrls: ['../payments/admin-payments.component.scss', './monthly-export.scss', './admin-monthly-reports.component.scss'],
 })
 export class AdminMonthlyReportsComponent implements OnInit {
+  private readonly auth = inject(AdminPermissionState);
+  canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly api = inject(AdminFinanceService);
   private readonly translate = inject(TranslateService);
   private readonly platformId = inject(PLATFORM_ID);

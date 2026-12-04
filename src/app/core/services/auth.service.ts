@@ -8,6 +8,7 @@ import { RegisterPayload, RegisterResponse, LoginResponse, GoogleAuthPayload, Lo
 import { environment } from '../../../environments/environment';
 import { RETURN_URL_PARAM, safeReturnUrl } from '../../shared/utils/safe-redirect';
 import { toAccountStatus } from '../access/marketplace-access';
+import { AdminPermissionState } from '../access/admin-permission-state';
 import { clearAllDrafts } from '../../shared/services/draft-store.service';
 
 export interface UserProfile {
@@ -19,6 +20,8 @@ export interface UserProfile {
   role: string;
   is_active: boolean;
   is_staff: boolean;
+  permissions?: string[];
+  groups?: string[];
   date_joined: string;
   account_status?: string;
   is_verified?: boolean;
@@ -100,6 +103,16 @@ export class AuthService {
   private refreshInFlight: Observable<string> | null = null;
   /** `/auth/me/` once per session, so role and account status are current (see syncProfile). */
   private profileSync: Observable<void> | null = null;
+  private profileRequest: Observable<void> | null = null;
+  private sessionGeneration = 0;
+  private readonly permissions = inject(AdminPermissionState).permissions;
+  private readonly groups = signal<readonly string[]>([]);
+  readonly adminPermissions = this.permissions.asReadonly();
+  readonly userGroups = this.groups.asReadonly();
+
+  hasPermission(permission: string): boolean {
+    return this.permissions().includes(permission);
+  }
 
   readonly isLoggedIn = signal<boolean>(
     isPlatformBrowser(this.platformId)
@@ -107,7 +120,7 @@ export class AuthService {
       : false
   );
 
-  readonly isAdmin = signal<boolean>(
+  private readonly isStaff = signal<boolean>(
     isPlatformBrowser(this.platformId) ? localStorage.getItem(IS_STAFF_KEY) === '1' : false
   );
 
@@ -122,6 +135,8 @@ export class AuthService {
   readonly userRole = signal<string>(
     isPlatformBrowser(this.platformId) ? (localStorage.getItem(ROLE_KEY) ?? 'Viewer') : 'Viewer'
   );
+
+  readonly isAdmin = computed(() => this.isStaff() || this.userRole() === 'Admin');
 
   readonly accountStatus = signal<AccountStatus>(
     isPlatformBrowser(this.platformId)
@@ -237,7 +252,12 @@ export class AuthService {
       this.isLoggedIn.set(true);
     }
 
+    this.sessionGeneration++;
+    this.profileRequest = null;
+    this.profileSync = null;
     const u: LoginUser | undefined = res?.user;
+    this.permissions.set(u?.permissions ?? []);
+    this.groups.set(u?.groups ?? []);
     const name = [u?.first_name ?? res?.first_name, u?.last_name ?? res?.last_name].filter(Boolean).join(' ');
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(NAME_KEY, name);
@@ -260,7 +280,7 @@ export class AuthService {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(IS_STAFF_KEY, isStaff ? '1' : '0');
     }
-    this.isAdmin.set(isStaff);
+    this.isStaff.set(isStaff);
 
     const role = u?.role ?? roleClaim(token) ?? 'Viewer';
     if (isPlatformBrowser(this.platformId)) {
@@ -295,29 +315,40 @@ export class AuthService {
    */
   syncProfile(): Observable<void> {
     if (!isPlatformBrowser(this.platformId) || !this.isLoggedIn()) return of(undefined);
-    if (!this.profileSync) {
-      this.profileSync = this.getMe().pipe(
-        tap(profile => this.applyProfile(profile)),
-        map(() => undefined),
-        catchError(() => {
-          this.profileSync = null; // try again next time
-          return of(undefined);
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
-    }
-    return this.profileSync;
+    if (this.profileRequest) return this.profileRequest;
+    if (this.profileSync) return this.profileSync;
+    const generation = this.sessionGeneration;
+    this.profileRequest = this.getMe().pipe(
+      tap(profile => {
+        if (generation === this.sessionGeneration) {
+          this.applyProfile(profile);
+          this.profileSync = of(undefined);
+        }
+      }),
+      map(() => undefined),
+      catchError(() => {
+        if (generation === this.sessionGeneration) this.permissions.set([]);
+        return of(undefined);
+      }),
+      finalize(() => {
+        if (generation === this.sessionGeneration) this.profileRequest = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    return this.profileRequest;
   }
 
   private applyProfile(profile: UserProfile) {
     if (!this.isLoggedIn()) return;
+    this.permissions.set(profile.permissions ?? []);
+    this.groups.set(profile.groups ?? []);
     if (profile.role) {
       localStorage.setItem(ROLE_KEY, profile.role);
       this.userRole.set(profile.role);
     }
     if (typeof profile.is_staff === 'boolean') {
       localStorage.setItem(IS_STAFF_KEY, profile.is_staff ? '1' : '0');
-      this.isAdmin.set(profile.is_staff);
+      this.isStaff.set(profile.is_staff);
     }
     if (profile.account_status) {
       this.setAccountStatus(toAccountStatus(profile.account_status), profile.suspension_reason || undefined);
@@ -546,6 +577,10 @@ export class AuthService {
   }
 
   private clearSession() {
+    this.sessionGeneration++;
+    this.profileRequest = null;
+    this.permissions.set([]);
+    this.groups.set([]);
     this.accessToken = null;
     this.profileSync = null;
     if (isPlatformBrowser(this.platformId)) {
@@ -564,7 +599,7 @@ export class AuthService {
       clearAllDrafts();
     }
     this.isLoggedIn.set(false);
-    this.isAdmin.set(false);
+    this.isStaff.set(false);
     this.userRole.set('Viewer');
     this.userName.set('');
     this.userEmail.set('');
