@@ -1,0 +1,69 @@
+.talent-video-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.talent-video-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #27272a;
+  border-radius: .75rem;
+  background: #18181b;
+  transition: border-color .15s;
+
+  &:hover { border-color: #52525b; }
+  &:focus-within { border-color: #c3a250; }
+}
+
+.talent-video-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .625rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+
+  h3, p { margin: 0; }
+  h3 { font-size: 1rem; line-height: 1.4; }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+.talent-video-meta, .talent-video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.talent-video-actions {
+  margin-top: auto;
+  padding-top: .375rem;
+
+  &:empty { display: none; }
+}
+
+.talent-video-primary {
+  background: #c3a250;
+  color: #09090b;
+
+  &:hover { background: #ab893c; }
+}

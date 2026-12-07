@@ -51,12 +51,19 @@
 
   <div aria-live="polite">
     @if (data(); as d) {
-      @if (!loading()) { <p class="films-count">{{ 'films.count' | translate: { n: d.total_results } }}</p> }
+      @if (!loading()) { <p class="films-count">{{ 'films.count' | translate: { n: d.count ?? d.total_results } }}</p> }
     }
   </div>
 
-  @if (loading() && !data()) {
-    <div class="films-grid" aria-hidden="true">@for (i of [1,2,3,4,5,6,7,8]; track i) { <div class="film-card film-card--skeleton"></div> }</div>
+  @if (loading()) {
+    <div class="films-grid" aria-hidden="true">
+      @for (i of placeholders; track i) {
+        <div class="film-card film-card--skeleton">
+          <span class="film-card__media"></span>
+          <span class="film-card__info"><span></span><span></span></span>
+        </div>
+      }
+    </div>
     <p class="sr-only" role="status">{{ 'browse.loading' | translate }}</p>
   } @else if (failed()) {
     <div class="films-state" role="alert">
@@ -67,41 +74,60 @@
     @let d = data()!;
     @if (d.results.length === 0) {
       <div class="films-state">
-        <p>{{ (hasFilters ? 'films.noMatch' : 'films.empty') | translate }}</p>
-        @if (hasFilters) { <button type="button" class="films-btn films-btn--ghost" (click)="clear()">{{ 'films.clear' | translate }}</button> }
+        <p>{{ (hasAppliedFilters ? 'films.noMatch' : 'films.empty') | translate }}</p>
+        @if (hasAppliedFilters) { <button type="button" class="films-btn films-btn--ghost" (click)="clear()">{{ 'films.clear' | translate }}</button> }
       </div>
     } @else {
-      <ul class="films-grid" [class.is-loading]="loading()">
+      <ul class="films-grid">
         @for (m of d.results; track m.id) {
           <li>
             <a class="film-card" [routerLink]="['/movie', m.id]">
-              @if (m.thumbnail_url) {
-                <img [src]="m.thumbnail_url" [alt]="m.title" loading="lazy" width="200" height="300" />
-              } @else {
-                <span class="film-card__ph" aria-hidden="true">{{ m.title }}</span>
-              }
-              <span class="film-card__info">
-                <span class="film-card__title">{{ m.title }}</span>
-                <span class="film-card__meta">
-                  @if (m.release_state === 'coming_soon') {
-                    <span class="film-card__soon">{{ 'viewer.detail.comingSoon' | translate }}</span>
-                  } @else if (m.release_date) {
-                    {{ m.release_date | slice:0:4 }}
-                  }
-                  · RWF {{ m.price | number }}
+              <span class="film-card__media">
+                @if (m.thumbnail_url) {
+                  <img [src]="m.thumbnail_url" alt="" loading="lazy" decoding="async" (error)="poster.hidden = true" #poster />
+                }
+                <span class="film-card__gradient" aria-hidden="true"></span>
+                @if (+m.price === 0 || m.has_free_preview) {
+                  <span class="film-card__badge film-card__badge--free">{{ 'films.free' | translate }}</span>
+                } @else if (m.has_purchased) {
+                  <span class="film-card__badge film-card__badge--owned">{{ 'films.owned' | translate }}</span>
+                }
+                <span class="film-card__play" aria-hidden="true"></span>
+                <span class="film-card__info">
+                  <span class="film-card__title">{{ m.title }}</span>
+                  <span class="film-card__meta">
+                    @if (m.release_state === 'coming_soon') {
+                      <span class="film-card__soon">{{ 'viewer.detail.comingSoon' | translate }}</span>
+                    }
+                    @if (m.release_date) {
+                      <span>{{ m.release_date | slice:0:4 }}</span>
+                    }
+                    @if (+m.rating > 0) {
+                      <span><span class="film-card__price" aria-hidden="true">★</span> {{ m.rating | number:'1.1-1' }}</span>
+                    }
+                    @if (+m.price > 0 && !m.has_purchased) {
+                      <span class="film-card__price">RWF {{ m.price | number }}</span>
+                    }
+                  </span>
                 </span>
               </span>
             </a>
           </li>
         }
       </ul>
-      @if (d.total_pages > 1) {
-        <nav class="films-pager" [attr.aria-label]="'admin.payments.pagination' | translate">
-          <button type="button" class="films-btn films-btn--ghost" [disabled]="d.page <= 1" (click)="apply(d.page - 1)">{{ 'admin.payments.prev' | translate }}</button>
-          <span>{{ d.page }} / {{ d.total_pages }}</span>
-          <button type="button" class="films-btn films-btn--ghost" [disabled]="d.page >= d.total_pages" (click)="apply(d.page + 1)">{{ 'admin.payments.next' | translate }}</button>
-        </nav>
-      }
+    }
+  }
+  @if (data(); as page) {
+    @if (page.total_pages > 1) {
+      <nav class="films-pager" [attr.aria-label]="'films.pagination' | translate">
+        <button type="button" class="films-btn films-btn--ghost"
+          [attr.aria-disabled]="loading() || !(page.previous === undefined ? page.page > 1 : page.previous)"
+          (click)="goToPage(page.page - 1)">{{ 'carousel.previous' | translate }}</button>
+        <span aria-current="page" aria-live="polite">{{ 'films.pageOf' | translate: { page: page.page, total: page.total_pages } }}</span>
+        <button type="button" class="films-btn films-btn--ghost"
+          [attr.aria-disabled]="loading() || !(page.next === undefined ? page.page < page.total_pages : page.next)"
+          (click)="goToPage(page.page + 1)">{{ 'carousel.next' | translate }}</button>
+      </nav>
     }
   }
 </main>

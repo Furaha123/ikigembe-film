@@ -2,7 +2,7 @@ import { Component, inject, OnInit, PLATFORM_ID, signal, computed } from '@angul
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, UserProfile, NotificationPreferences } from '../../core/services/auth.service';
 import { PaymentService, PaymentHistoryItem, PaymentReceipt } from '../../core/services/payment.service';
 import { apiErrorMessage } from '../../shared/utils/api-error';
@@ -25,7 +25,6 @@ export class ProfileComponent implements OnInit {
   private readonly authService    = inject(AuthService);
   private readonly paymentService = inject(PaymentService);
   private readonly fb             = inject(FormBuilder);
-  private readonly router         = inject(Router);
   private readonly translate      = inject(TranslateService);
   private readonly platformId     = inject(PLATFORM_ID);
 
@@ -70,10 +69,6 @@ export class ProfileComponent implements OnInit {
   isSavingPassword = signal(false);
   passwordSuccess = signal(false);
   passwordErrors = signal<{ current?: string; new?: string; confirm?: string; general?: string }>({});
-
-  isUpgrading       = signal(false);
-  upgradeError      = signal<string | null>(null);
-  showUpgradeConfirm = signal(false);
 
   passwordForm = this.fb.group({
     current_password: ['', Validators.required],
@@ -194,23 +189,6 @@ export class ProfileComponent implements OnInit {
         if (body.new_password)     errors.new     = Array.isArray(body.new_password) ? body.new_password[0] : body.new_password;
         if (!Object.keys(errors).length) errors.general = body.detail ?? body.error ?? this.translate.instant('profile.password.genericError');
         this.passwordErrors.set(errors);
-      },
-    });
-  }
-
-  upgradeToProducer(): void {
-    if (this.isUpgrading()) return;
-    this.isUpgrading.set(true);
-    this.upgradeError.set(null);
-    this.authService.upgradeToProducer().subscribe({
-      next: () => {
-        this.isUpgrading.set(false);
-        this.router.navigate(['/producer/onboarding']);
-      },
-      error: (err) => {
-        this.isUpgrading.set(false);
-        const msg = err?.error?.error ?? err?.error?.detail ?? this.translate.instant('profile.upgrade.failed');
-        this.upgradeError.set(msg);
       },
     });
   }

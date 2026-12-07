@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
@@ -15,7 +16,7 @@ import { PaymentService } from '../../services/payment.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (demo()) {
-      <p class="demo-banner" role="note">
+      <p #banner class="demo-banner" role="note">
         <strong>{{ 'demoBanner.label' | translate }}</strong>
         <span>{{ 'demoBanner.text' | translate }}</span>
       </p>
@@ -32,4 +33,23 @@ import { PaymentService } from '../../services/payment.service';
 })
 export class DemoBannerComponent {
   readonly demo = toSignal(inject(PaymentService).getConfig().pipe(map(c => !!c.demo)), { initialValue: false });
+  private readonly banner = viewChild<ElementRef<HTMLElement>>('banner');
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    effect(onCleanup => {
+      const banner = this.banner()?.nativeElement;
+      if (!banner || typeof ResizeObserver === 'undefined') return;
+      const style = this.document.documentElement.style;
+      const property = '--ik-demo-banner-height';
+      const update = () => style.setProperty(property, `${banner.getBoundingClientRect().height}px`);
+      const observer = new ResizeObserver(update);
+      update();
+      observer.observe(banner);
+      onCleanup(() => {
+        observer.disconnect();
+        style.removeProperty(property);
+      });
+    });
+  }
 }

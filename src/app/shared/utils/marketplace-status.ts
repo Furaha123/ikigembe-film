@@ -1,7 +1,8 @@
 import { ActorVideoStatus, ApplicationStatus, CastingCall, CastingCallStatus } from '../models/marketplace.interface';
 
 export function castingDisplayStatus(call: CastingCall, now = Date.now()): CastingCallStatus {
-  return call.status === 'published' && !(new Date(call.deadline_at).getTime() > now) ? 'closed' : call.status;
+  return call.status === 'published' && (call.is_open === false || !(new Date(call.deadline_at).getTime() > now))
+    ? 'closed' : call.status;
 }
 
 export function castingIsOpen(call: CastingCall, now = Date.now()): boolean {

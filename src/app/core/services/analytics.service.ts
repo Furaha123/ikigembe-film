@@ -37,6 +37,7 @@ export class AnalyticsService {
   private readonly injector = inject(Injector);
   private queue: QueuedEvent[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private browserVisitor?: string;
   private readonly enabled = isPlatformBrowser(this.platformId)
     && (globalThis.navigator as Navigator & { doNotTrack?: string })?.doNotTrack !== '1';
 
@@ -85,15 +86,16 @@ export class AnalyticsService {
 
   /** A random, non-identifying id for this browser (not a secret, not linked to the account). */
   private visitorId(): string {
+    if (this.browserVisitor) return this.browserVisitor;
+    let id: string = crypto.randomUUID();
     try {
-      let id = localStorage.getItem(VISITOR_KEY);
-      if (!id) {
-        id = crypto.randomUUID();
+      const stored = localStorage.getItem(VISITOR_KEY);
+      if (stored && /^[A-Za-z0-9-]{8,64}$/.test(stored) && stored !== 'no-storage-visitor') {
+        id = stored;
+      } else {
         localStorage.setItem(VISITOR_KEY, id);
       }
-      return id;
-    } catch {
-      return 'no-storage-visitor';
-    }
+    } catch { /* use a per-page identifier when storage is blocked */ }
+    return this.browserVisitor = id;
   }
 }

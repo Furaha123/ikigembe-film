@@ -1,3 +1,4 @@
+import { TalentVideoPreviewComponent } from '../../../../shared/components/talent-video-preview.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,9 +14,9 @@ import { ModalBackdropDirective } from '../../../../shared/directives/modal-back
 @Component({
   selector: 'app-producer-actor-detail',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, ReportButtonComponent],
+  imports: [TalentVideoPreviewComponent, ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, ReportButtonComponent],
   templateUrl: './producer-actor-detail.component.html',
-  styleUrls: ['../../../../shared/styles/marketplace-page.scss', './producer-actor-detail.component.scss'],
+  styleUrls: ['../../../../shared/styles/marketplace-page.scss', '../../../../shared/styles/talent-video-grid.scss', './producer-actor-detail.component.scss'],
 })
 export class ProducerActorDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

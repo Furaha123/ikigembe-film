@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Chart } from 'chart.js';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { AdminDashboardComponent } from './admin-dashboard.component';
@@ -42,6 +42,33 @@ describe('Admin dashboard payout summary', () => {
     expect(fixture.componentInstance.pendingCount()).toBeNull();
     expect(fixture.componentInstance.loadingPayouts()).toBeFalse();
   });
+
+  it('renders recorded watching time, visitors and confirmed plan payments', async () => {
+    finance.pendingPayoutCount.and.returnValue(EMPTY);
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { admin: { dashboard: { stats: {
+      watchingTime: 'Total Watching Time', hourMinute: '{{hours}} h {{minutes}} min',
+      webVisitors: 'Web Visitors', subscriptions: 'Subscriptions',
+    } } } });
+    translate.use('en');
+    const admin = TestBed.inject(AdminService);
+    spyOn(admin, 'getOverview').and.returnValue(of({
+      total_viewers: 0, total_producers: 0, total_movies: 0, total_views: 0, pending_submissions: 0,
+      total_watch_seconds: 3720, web_visitors: 0, subscriptions_confirmed: 5,
+      financials: { total_revenue: 0, producer_revenue: 0, platform_commission: 0,
+        revenue_today: 0, revenue_this_month: 0, total_paid_to_producers: 0, total_profit: 0 },
+    }));
+    const fixture = TestBed.createComponent(AdminDashboardComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.scard'));
+    const valueFor = (label: string) => cards.find(card => card.querySelector('.scard__label')?.textContent?.trim() === label)
+      ?.querySelector('.scard__value')?.textContent?.trim();
+    expect(valueFor('Total Watching Time')).toBe('1 h 2 min');
+    expect(valueFor('Web Visitors')).toBe('0');
+    expect(valueFor('Subscriptions')).toBe('5');
+  });
+
   it('renders revenue after async data arrives without a metric click, then switches metrics', async () => {
     const response = new Subject<unknown>();
     const admin = TestBed.inject(AdminService);

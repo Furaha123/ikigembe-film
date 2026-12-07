@@ -43,6 +43,7 @@ export type ProducerOption = Pick<ProducerItem, 'id' | 'name' | 'studio_name'>;
 export class AdminService {
   private readonly http = inject(HttpClient);
 
+  /** Platform totals, including recorded playback and unique browsers over the last 30 days. */
   getOverview(): Observable<DashboardOverview> {
     return this.http.get<DashboardOverview>(`${BASE}/admin/dashboard/overview/`);
   }

@@ -19,19 +19,19 @@ import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
   imports: [RouterLink, TranslatePipe, HeaderComponent, FooterComponent],
   styleUrls: ['../../shared/styles/marketplace-page.scss', './actors-casting.component.scss'],
   template: `
-    <app-header [userImg]="''" />
+    <app-header #header [userImg]="''" />
 
     <main class="mk-page casting-hub">
       <header class="casting-hero">
-        <h1>{{ 'marketplace.hub.title' | translate }}</h1>
-        <p>{{ 'marketplace.hub.subtitle' | translate }}</p>
+        <h1>{{ 'home.actorsCasting.title' | translate }}</h1>
+        <p>{{ 'home.actorsCasting.text' | translate }}</p>
       </header>
 
       @if (access.inactiveNotice(); as notice) {
         <p class="mk-banner" role="status">{{ 'marketplace.access.' + notice | translate }}</p>
       }
 
-      <div class="casting-paths" [class.casting-paths--single]="!showActorPaths()">
+      <div class="casting-paths">
         @if (showActorPaths()) {
           <article class="casting-path casting-path--featured">
             <span class="casting-icon" aria-hidden="true"><i class="casting-icon__search"></i></span>
@@ -73,7 +73,8 @@ import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
             } @else if (signedIn()) {
               <p class="casting-path__note">{{ 'marketplace.hub.producerUpgrade' | translate }}</p>
               @if (isViewer()) {
-                <a routerLink="/profile" class="mk-btn mk-btn--ghost">{{ 'header.becomeProducer' | translate }}</a>
+                <button #upgradeButton type="button" class="mk-btn mk-btn--ghost" aria-haspopup="dialog"
+                  (click)="header.openProducerUpgrade(upgradeButton)">{{ 'header.becomeProducer' | translate }}</button>
               }
             } @else {
               <a routerLink="/login" [queryParams]="signInParams" class="mk-btn mk-btn--ghost">{{ 'marketplace.hub.signIn' | translate }}</a>

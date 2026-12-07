@@ -19,11 +19,13 @@
         }
       }
       @if (isLoggedIn() && userRole() === 'Viewer') {
-        <li><a routerLink="/profile" class="producer-cta">{{ 'header.becomeProducer' | translate }}</a></li>
+        <li><button #desktopUpgrade type="button" class="producer-cta" aria-haspopup="dialog"
+          (click)="openProducerUpgrade(desktopUpgrade)">{{ 'header.becomeProducer' | translate }}</button></li>
       }
     </ul>
   </div>
   <div class="right">
+    <app-language-switcher />
 
     <!-- ── Dashboard shortcut (admin/producer only) ── -->
     @if (isAdmin() || userRole() === 'Producer') {
@@ -188,14 +190,6 @@
             </svg>
             {{ 'header.profileSettings' | translate }}
           </a>
-          <button class="dropdown-item" type="button" (click)="toggleLanguage()"
-                  [attr.aria-label]="'header.switchLanguage' | translate: { lang: lang.currentLang() === 'en' ? 'Kinyarwanda' : 'English' }">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20"/>
-            </svg>
-            <!-- The item switches language, so it names the language you'd switch to. -->
-            {{ lang.currentLang() === 'en' ? 'Kinyarwanda' : 'English' }}
-          </button>
           <hr class="dropdown-divider">
           <button class="dropdown-item logout" (click)="logout()" [disabled]="isLoggingOut()">
             @if (isLoggingOut()) {
@@ -214,11 +208,7 @@
       }
     </div>
     } @else {
-      <!-- Guests: language, sign in and one primary action; creator links live in the footer. -->
-      <button class="lang-btn" type="button" (click)="toggleLanguage()"
-              [attr.aria-label]="'header.switchLanguage' | translate: { lang: lang.currentLang() === 'en' ? 'Kinyarwanda' : 'English' }">
-        {{ lang.currentLang() === 'en' ? 'RW' : 'EN' }}
-      </button>
+      <!-- Guest account actions. -->
       <a class="sign-in-link" routerLink="/login" [queryParams]="signInParams()">{{ 'header.signIn' | translate }}</a>
       <a class="get-started-btn" routerLink="/register">{{ 'header.getStarted' | translate }}</a>
     }
@@ -235,7 +225,8 @@
           }
         }
         @if (isLoggedIn() && userRole() === 'Viewer') {
-          <li><a routerLink="/profile" class="producer-cta" (click)="closeMobileMenu()">{{ 'header.becomeProducer' | translate }}</a></li>
+          <li><button type="button" class="producer-cta" aria-haspopup="dialog"
+            (click)="openProducerUpgrade(mobileToggle)">{{ 'header.becomeProducer' | translate }}</button></li>
         }
         @if (!isLoggedIn()) {
           <li><a routerLink="/register" class="producer-cta" (click)="closeMobileMenu()">{{ 'header.getStarted' | translate }}</a></li>
@@ -244,3 +235,4 @@
     </nav>
   }
 </header>
+<app-producer-upgrade-dialog />

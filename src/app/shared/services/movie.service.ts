@@ -60,12 +60,14 @@ export class MovieService {
   }
 
   /** Public catalog: search, genre, language, year, availability, sort; server-side paging (≤ 48). */
-  getCatalog(filters: CatalogFilters) {
+  getCatalog(filters: CatalogFilters): Observable<CatalogPage> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) {
       if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
     }
-    return this.http.get<CatalogPage>(`${this.baseUrl}/catalog/`, { params });
+    return this.http.get<CatalogPage>(`${this.baseUrl}/catalog/`, { params }).pipe(
+      map(page => ({ ...page, count: page.count ?? page.total_results })),
+    );
   }
 
   getGenres() {
@@ -91,8 +93,11 @@ export class MovieService {
     return this.http.get<{ result: IVideoContent | null }>(`${this.baseUrl}/featured/`);
   }
 
-  getProducers() {
-    return this.http.get<ProducersListResponse>(`${this.baseUrl}/producers/`);
+  /** Public producers in descending total movie views. */
+  getProducers(search = ''): Observable<ProducersListResponse> {
+    const query = search.trim();
+    const params = query ? new HttpParams().set('search', query) : new HttpParams();
+    return this.http.get<ProducersListResponse>(`${this.baseUrl}/producers/`, { params });
   }
 
   getMoviesByProducer(id: number, page = 1) {

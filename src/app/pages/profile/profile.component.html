@@ -220,30 +220,6 @@
     </form>
   </section>
 
-  @if (userRole() === 'Viewer') {
-    <section class="card">
-      <h2 class="card-title">{{ 'profile.upgrade.title' | translate }}</h2>
-      <p class="card-desc">{{ 'profile.upgrade.subtitle' | translate }}</p>
-
-      @if (!showUpgradeConfirm()) {
-        <div class="card-actions">
-          <button class="btn gold" (click)="showUpgradeConfirm.set(true)">{{ 'profile.upgrade.cta' | translate }}</button>
-        </div>
-      } @else {
-        <p class="upgrade-note">{{ 'profile.upgrade.note' | translate }}</p>
-        @if (upgradeError()) {
-          <div class="error-msg">{{ upgradeError() }}</div>
-        }
-        <div class="edit-actions">
-          <button class="btn" (click)="showUpgradeConfirm.set(false)" [disabled]="isUpgrading()">{{ 'profile.common.cancel' | translate }}</button>
-          <button class="btn gold" (click)="upgradeToProducer()" [disabled]="isUpgrading()">
-            {{ (isUpgrading() ? 'profile.upgrade.upgrading' : 'profile.upgrade.confirm') | translate }}
-          </button>
-        </div>
-      }
-    </section>
-  }
-
   }
   @if (userRole() === 'Producer' && billingTab()) {
     <h1>{{ 'finance.billing' | translate }}</h1>

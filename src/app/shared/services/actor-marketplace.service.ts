@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ActorProfile, ActorProfilePayload, ActorVideo, ActorVideoCreatePayload, ApplyPayload,
-  CastingApplication, CastingCall, CastingCallPage, MembershipStatus, ServicePurchaseAccepted, ServiceQuote,
+  CastingApplication, CastingAvailabilityFilter, CastingCall, CastingCallPage, MembershipStatus, ServicePurchaseAccepted, ServiceQuote,
 } from '../models/marketplace.interface';
 import { MultipartUploadApi } from '../models/upload.interface';
 import { MarketplaceAccessService } from '../../core/access/marketplace-access.service';
@@ -79,12 +79,15 @@ export class ActorMarketplaceService {
     };
   }
 
-  getCastingCalls(page = 1, search?: string, gender?: string, location?: string, producer?: string): Observable<CastingCallPage> {
+  getCastingCalls(
+    page = 1, search?: string, gender?: string, location?: string, producer?: string, status?: CastingAvailabilityFilter,
+  ): Observable<CastingCallPage> {
     let params = new HttpParams().set('page', page);
     if (search?.trim())    params = params.set('search', search.trim());
     if (gender?.trim())    params = params.set('gender', gender.trim());
     if (location?.trim())  params = params.set('location', location.trim());
     if (producer?.trim()) params = params.set('producer', producer.trim());
+    if (status)           params = params.set('status', status);
     return this.access.request('casting-calls', () => this.http.get<CastingCallPage>(`${BASE}/casting-calls/`, { params }));
   }
 

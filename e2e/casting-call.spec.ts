@@ -46,7 +46,7 @@ test('without the Full plan a casting call is published as soon as its per-call 
   await expect(viewer.getByRole('heading', { name: 'Casting calls' })).toBeVisible();
   const card = viewer.locator('article.cc-card', { hasText: TITLE });
   await expect(card).toBeVisible();
-  await expect(card.locator('.cc-status')).toHaveText('Published');
+  await expect(card.locator('.cc-status')).toHaveText('Open');
 
   // 3. Admins can't approve or reject — only take a call down afterwards.
   const admin = await browser.newPage();

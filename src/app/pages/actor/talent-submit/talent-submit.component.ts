@@ -56,7 +56,7 @@ interface ChosenVideo {
     HeaderComponent, FooterComponent, MarketplaceNavComponent, WizardStepsComponent, ActorProfileFormComponent,
   ],
   templateUrl: './talent-submit.component.html',
-  styleUrls: ['../../../shared/styles/marketplace-page.scss'],
+  styleUrls: ['../../../shared/styles/marketplace-page.scss', './talent-submit.component.scss'],
 })
 export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);

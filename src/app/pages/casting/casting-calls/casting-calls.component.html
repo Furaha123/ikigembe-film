@@ -53,6 +53,16 @@
     </div>
   </form>
 
+  <div class="mb-4 flex flex-wrap gap-2" role="group"
+       [attr.aria-label]="'marketplace.casting.availability.label' | translate">
+    @for (option of availabilityOptions; track option) {
+      <button type="button" class="cc-filter-pill" [attr.aria-pressed]="availability() === option"
+              (click)="changeAvailability(option)">
+        {{ 'marketplace.casting.availability.' + option | translate }}
+      </button>
+    }
+  </div>
+
   <!-- Status / count -->
   <div aria-live="polite">
     @if (loading()) {
@@ -67,7 +77,7 @@
         @if (searchValue()) {
           {{ 'marketplace.casting.noResults' | translate: { q: searchValue() } }}
         } @else {
-          {{ 'marketplace.casting.empty' | translate }}
+          {{ 'marketplace.casting.availability.empty.' + availability() | translate }}
         }
       </p>
     } @else {
@@ -82,48 +92,56 @@
   </div>
 
   <!-- Grid -->
-  <div class="cc-grid">
-    @for (c of calls(); track c.id) {
-      <article class="cc-card">
-        <a class="cc-card__link" [routerLink]="['/casting', c.id]"
-           [attr.aria-label]="('marketplace.casting.viewDetails' | translate) + ': ' + c.title">
-          <div class="cc-card__media">
-            @if (c.poster_url && !brokenPosters().has(c.id)) {
-              <img [src]="c.poster_url" [alt]="c.title" class="cc-card__poster" loading="lazy"
-                   width="240" height="360" (error)="posterFailed(c.id)" />
-            } @else {
-              <div class="cc-card__placeholder" aria-hidden="true"><span>{{ c.title }}</span></div>
-            }
-            <span class="cc-status cc-status--{{ displayStatus(c) }}">
-              {{ 'marketplace.castingStatus.' + displayStatus(c) | translate }}
-            </span>
-            <span class="cc-card__deadline">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 14.24L11 13V7h1.5v5.25l4.5 2.67-1.01 1.74-.76-.42z"/>
-              </svg>
-              {{ 'marketplace.casting.deadline' | translate }} · {{ c.deadline_at | date:'mediumDate' }}
-            </span>
-          </div>
-          <div class="cc-card__body">
-            <h2 class="cc-card__title">{{ c.title }}</h2>
-            <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" />
-          </div>
-        </a>
-      </article>
-    }
-  </div>
+  @if (!loading() && !error() && calls().length) {
+    <div class="cc-grid">
+      @for (c of calls(); track c.id) {
+        @let open = isOpen(c);
+        <article class="cc-card" [class.cc-card--closed]="!open">
+          <a class="cc-card__link" [routerLink]="['/casting', c.id]"
+             [attr.aria-label]="((open ? 'home.castingPosters.apply' : 'marketplace.casting.viewDetails') | translate)
+               + ': ' + c.title + (open ? '' : ' · ' + ('marketplace.casting.applicationsClosed' | translate))">
+            <div class="cc-card__media">
+              @if (c.poster_url && !brokenPosters().has(c.id)) {
+                <img [src]="c.poster_url" [alt]="c.title" class="cc-card__poster" loading="lazy"
+                     width="240" height="360" (error)="posterFailed(c.id)" />
+              } @else {
+                <div class="cc-card__placeholder" aria-hidden="true"><span>{{ c.title }}</span></div>
+              }
+              <span class="cc-status" [class.cc-status--open]="open">
+                {{ (open ? 'marketplace.casting.availability.open' : 'marketplace.castingStatus.closed') | translate }}
+              </span>
+              <span class="cc-card__deadline">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 14.24L11 13V7h1.5v5.25l4.5 2.67-1.01 1.74-.76-.42z"/>
+                </svg>
+                {{ 'marketplace.casting.deadline' | translate }} · {{ c.deadline_at | date:'mediumDate' }}
+              </span>
+            </div>
+            <div class="cc-card__body">
+              <h2 class="cc-card__title">{{ c.title }}</h2>
+              <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" />
+              <span class="cc-card__action" [class.cc-card__action--open]="open">
+                {{ (open ? 'home.castingPosters.apply' : 'marketplace.casting.applicationsClosed') | translate }}
+                @if (open) { <span aria-hidden="true">→</span> }
+              </span>
+            </div>
+          </a>
+        </article>
+      }
+    </div>
 
-  <!-- Pagination -->
-  @if (totalPages() > 1) {
-    <nav class="mk-pager" [attr.aria-label]="'marketplace.common.pagination' | translate">
-      <button type="button" class="mk-btn mk-btn--ghost"
-              [disabled]="page() <= 1"
-              (click)="changePage(page() - 1)">{{ 'marketplace.common.prev' | translate }}</button>
-      <span class="mk-muted">{{ page() }} / {{ totalPages() }}</span>
-      <button type="button" class="mk-btn mk-btn--ghost"
-              [disabled]="page() >= totalPages()"
-              (click)="changePage(page() + 1)">{{ 'marketplace.common.next' | translate }}</button>
-    </nav>
+    <!-- Pagination -->
+    @if (totalPages() > 1) {
+      <nav class="mk-pager" [attr.aria-label]="'marketplace.common.pagination' | translate">
+        <button type="button" class="mk-btn mk-btn--ghost"
+                [disabled]="page() <= 1"
+                (click)="changePage(page() - 1)">{{ 'marketplace.common.prev' | translate }}</button>
+        <span class="mk-muted">{{ page() }} / {{ totalPages() }}</span>
+        <button type="button" class="mk-btn mk-btn--ghost"
+                [disabled]="page() >= totalPages()"
+                (click)="changePage(page() + 1)">{{ 'marketplace.common.next' | translate }}</button>
+      </nav>
+    }
   }
 </main>
 

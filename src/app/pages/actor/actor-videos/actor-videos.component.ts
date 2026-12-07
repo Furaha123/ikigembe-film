@@ -1,3 +1,4 @@
+import { TalentVideoPreviewComponent } from '../../../shared/components/talent-video-preview.component';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -11,7 +12,7 @@ import { ActorMarketplaceService } from '../../../shared/services/actor-marketpl
 import { MultipartUploadService, UploadAbortedError } from '../../../shared/services/multipart-upload.service';
 import { extensionList, hasAllowedExtension } from '../../../shared/models/upload.constants';
 import {
-  TALENT_VIDEO_ACCEPT, TALENT_VIDEO_EXTENSIONS, TALENT_VIDEO_MAX_BYTES, formatDuration, formatFileSize,
+  TALENT_VIDEO_ACCEPT, TALENT_VIDEO_EXTENSIONS, TALENT_VIDEO_MAX_BYTES, formatFileSize,
 } from '../../../shared/utils/talent-video';
 import { uploadErrorMessage } from '../../../shared/utils/upload-error';
 import { ActorVideo } from '../../../shared/models/marketplace.interface';
@@ -28,12 +29,12 @@ export interface VideoUploadState {
 @Component({
   selector: 'app-actor-videos',
   standalone: true,
-  imports: [ModalBackdropDirective, 
+  imports: [TalentVideoPreviewComponent, ModalBackdropDirective,
     CommonModule, RouterLink, TranslatePipe,
     HeaderComponent, FooterComponent, MarketplaceNavComponent, VideoPlayerComponent,
   ],
   templateUrl: './actor-videos.component.html',
-  styleUrls: ['../../../shared/styles/marketplace-page.scss'],
+  styleUrls: ['../../../shared/styles/marketplace-page.scss', '../../../shared/styles/talent-video-grid.scss'],
 })
 export class ActorVideosComponent implements OnInit, OnDestroy {
   private readonly marketplace = inject(ActorMarketplaceService);
@@ -41,7 +42,6 @@ export class ActorVideosComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService);
 
   readonly videoAccept = TALENT_VIDEO_ACCEPT;
-  readonly formatDuration = formatDuration;
   readonly formatFileSize = formatFileSize;
 
   /** Video awaiting the delete confirmation. */

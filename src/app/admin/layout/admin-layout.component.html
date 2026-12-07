@@ -103,6 +103,7 @@
         </svg>
       </button>
       <div class="topbar-right">
+        <app-language-switcher />
         <div class="topbar-user-menu">
           <button class="topbar-trigger" aria-controls="admin-account-actions" [attr.aria-expanded]="showUserDropdown()" (click)="toggleUserDropdown($event)" type="button">
             <div class="topbar-avatar">{{ initials() }}</div>

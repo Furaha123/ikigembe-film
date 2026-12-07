@@ -26,6 +26,11 @@ import { TranslatePipe } from '@ngx-translate/core';
     .producer-identity--compact { padding: 0; border: 0; background: transparent; }
     .producer-identity--compact .producer-identity__avatar { width: 32px; height: 32px; border-radius: 8px; }
     .producer-identity--compact .producer-identity__label { display: none; }
+    .producer-identity--compact .producer-identity__copy > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   `,
 })
 export class ProducerIdentityComponent {

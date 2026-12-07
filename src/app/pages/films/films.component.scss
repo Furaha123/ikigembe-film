@@ -1,7 +1,8 @@
 @use '../../shared/styles/brand' as brand;
-:host { display: block; background: #0a0a0a; min-height: 100vh; color: #ddd; }
+@use '../../shared/styles/movie-card' as movie-card;
+:host { display: block; background: var(--ik-bg); min-height: 100vh; color: #ddd; }
 
-.films-page { max-width: 1280px; margin: 0 auto; padding: 6rem 4% 3rem; }
+.films-page { margin: 0 auto; padding: 6rem 3.5rem 3rem; }
 
 .films-head {
   margin-bottom: 1.25rem;
@@ -16,9 +17,9 @@
   align-items: flex-end;
   padding: 1rem;
   margin-bottom: 1rem;
-  border: 1px solid #222;
-  border-radius: 10px;
-  background: #121212;
+  border: 1px solid #27272a;
+  border-radius: .75rem;
+  background: #18181b;
 }
 
 .ff {
@@ -45,6 +46,7 @@
 .ff-actions { display: flex; gap: .5rem; }
 
 .films-btn {
+  min-height: 44px;
   padding: .55rem 1rem;
   border-radius: 8px;
   border: 1.5px solid brand.$gold;
@@ -54,7 +56,7 @@
   cursor: pointer;
 
   &--ghost { background: transparent; color: brand.$gold; }
-  &:disabled { opacity: .5; cursor: not-allowed; }
+  &[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
   &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }
 
@@ -62,49 +64,148 @@
 
 .films-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 5px;
   padding: 0;
   margin: 0;
   list-style: none;
 
-  &.is-loading { opacity: .6; }
+  > li { min-width: 0; }
+  @media (min-width: 900px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 1200px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (min-width: 1500px) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 .film-card {
-  display: flex;
-  flex-direction: column;
-  gap: .4rem;
+  @include movie-card.shell;
+  @include movie-card.hover;
   color: inherit;
   text-decoration: none;
+  &:focus-visible { outline: 2px solid brand.$gold; outline-offset: 2px; }
 
-  img, .film-card__ph {
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border-radius: 8px;
-    background: #1a1a1a;
+  &--skeleton {
+    height: auto;
+    animation: pulse 1.4s ease-in-out infinite;
+
+    &:hover { transform: none; box-shadow: none; }
+    .film-card__info > span {
+      width: 60%;
+      align-self: center;
+      height: .6rem;
+      border-radius: .25rem;
+      background: #3f3f46;
+    }
+    .film-card__info > span:last-child { width: 35%; }
   }
-
-  .film-card__ph { display: flex; align-items: center; justify-content: center; padding: .5rem; text-align: center; }
-  &:hover img, &:focus-visible img { outline: 2px solid brand.$gold; }
-
-  &--skeleton { aspect-ratio: 2 / 3; border-radius: 8px; background: #181818; animation: pulse 1.4s ease-in-out infinite; }
 }
 
-.film-card__info { display: flex; flex-direction: column; gap: .15rem; }
-.film-card__title { font-weight: 600; color: #fff; font-size: .9rem; }
-.film-card__meta { font-size: .75rem; color: #999; }
-.film-card__soon { color: brand.$gold; font-weight: 700; text-transform: uppercase; font-size: .65rem; }
+.film-card__media {
+  @include movie-card.media;
+  background: linear-gradient(135deg, #1a1a20, #111116);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #202024;
+    transition: transform .35s ease-out;
+  }
+
+  .film-card:hover & img { transform: scale(1.06); }
+}
+
+.film-card__gradient { @include movie-card.gradient; }
+
+.film-card__badge {
+  @include movie-card.single-line;
+  position: absolute;
+  top: .5rem;
+  left: .5rem;
+  padding: .15rem .45rem;
+  border: 1px solid;
+  border-radius: 5px;
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+
+  &--free { background: rgba(brand.$gold, .25); border-color: rgba(brand.$gold, .4); color: #e8c87a; }
+  &--owned { background: rgb(74 222 128 / 20%); border-color: rgb(74 222 128 / 35%); color: #4ade80; }
+}
+
+.film-card__play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(brand.$gold, .9);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.8);
+  transition: opacity .2s ease, transform .2s ease;
+
+  &::before {
+    content: '';
+    margin-left: 3px;
+    border-block: 8px solid transparent;
+    border-left: 12px solid #000;
+  }
+
+  .film-card:is(:hover, :focus-visible) & {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  @media (max-width: 599px) { width: 44px; height: 44px; }
+}
+
+.film-card__info {
+  @include movie-card.info;
+  position: absolute;
+  inset: auto 0 0;
+}
+.film-card__title { @include movie-card.title; }
+.film-card__meta {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: .68rem;
+  line-height: 1rem;
+  color: #94a3b8;
+}
+.film-card__price { color: brand.$gold; font-weight: 600; font-size: .65rem; }
+.film-card__soon {
+  @include movie-card.single-line;
+  padding: .05rem .4rem;
+  border-radius: 4px;
+  background: rgba(brand.$gold, .9);
+  color: #000;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: .65rem;
+}
 
 .films-state { padding: 3rem 1rem; text-align: center; color: #aaa; display: flex; flex-direction: column; align-items: center; gap: .75rem; }
 
-.films-pager { display: flex; gap: .75rem; justify-content: center; align-items: center; margin-top: 1.5rem; }
+.films-pager { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; align-items: center; margin-top: 1.5rem; }
 
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   .films-page { padding: 5rem 16px 2rem; }
   .ff { min-width: calc(50% - .5rem); }
-  .films-grid { grid-template-columns: repeat(2, 1fr); }
+  .films-grid { column-gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-card, .film-card__media img, .film-card__play { transition: none; }
+  .film-card--skeleton { animation: none; }
 }

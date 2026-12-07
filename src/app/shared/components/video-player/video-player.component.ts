@@ -73,6 +73,9 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
   private fallbackUsed = false;
   private refreshSub: Subscription | null = null;
   private resumeAt = 0;
+  private watchSessionId?: string;
+  private watchedSeconds = 0;
+  private lastWatchSample?: { position: number; at: number };
 
   // Playback state
   playing     = signal(false);
@@ -164,13 +167,45 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
   private emitProgress(reason: PlaybackProgressReason): void {
     if (!this.active || !this.videoRef?.nativeElement) return;
     const v = this.videoRef.nativeElement;
-    this.progressUpdate.emit({ position: v.currentTime, duration: v.duration, reason });
+    this.sampleWatchTime(v, reason === 'pause' || reason === 'ended');
+    const progress: PlaybackProgress = { position: v.currentTime, duration: v.duration, reason };
+    const seconds = Math.floor(this.watchedSeconds);
+    if (seconds > 0 && this.watchSessionId) progress.watchSession = { id: this.watchSessionId, seconds };
+    this.progressUpdate.emit(progress);
+  }
+
+  private sampleWatchTime(video: HTMLVideoElement, finishing = false): void {
+    if (!this.active || video.seeking || (video.paused && !finishing) || video.playbackRate <= 0) {
+      this.lastWatchSample = undefined;
+      return;
+    }
+    const sample = { position: video.currentTime, at: performance.now() };
+    const previous = this.lastWatchSample;
+    this.lastWatchSample = finishing ? undefined : sample;
+    if (!previous) return;
+
+    const elapsed = (sample.at - previous.at) / 1000;
+    const played = (sample.position - previous.position) / video.playbackRate;
+    if (played > 0 && played <= elapsed + 0.25) {
+      this.watchedSeconds += Math.min(played, elapsed);
+      this.watchSessionId ??= this.createWatchSessionId();
+    }
+  }
+
+  private createWatchSessionId(): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
   }
 
   // ── Source attachment ─────────────────────────────────
 
   /** A new source from the parent resets the one-shot refresh/fallback budget. */
   private loadFromInputs(): void {
+    this.watchSessionId = undefined;
+    this.watchedSeconds = 0;
     this.refreshSub?.unsubscribe();
     this.refreshUsed  = false;
     this.fallbackUsed = false;
@@ -184,6 +219,7 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
   private attachSource(source: PlaybackSource | null, useFallback = false): void {
     if (!isPlatformBrowser(this.platformId) || !this.videoRef?.nativeElement) return;
 
+    this.lastWatchSample = undefined;
     this.resetPlayerState();
     this.active = source;
     const tracks = (source?.subtitles ?? []).filter(t => !!t.url);
@@ -456,15 +492,22 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
     });
 
     v.addEventListener('timeupdate', () => {
+      this.sampleWatchTime(v);
       this.currentTime.set(v.currentTime);
       if (v.buffered.length) {
         this.buffered.set((v.buffered.end(v.buffered.length - 1) / v.duration) * 100);
       }
     });
 
+    v.addEventListener('seeking', () => { this.lastWatchSample = undefined; });
+    v.addEventListener('ratechange', () => { this.lastWatchSample = undefined; });
+    v.addEventListener('playing', () => this.sampleWatchTime(v));
     v.addEventListener('play',  () => { this.playing.set(true);  this.startProgressTimer(); });
     for (const evt of ['waiting', 'stalled']) {
-      v.addEventListener(evt, () => { if (this.active && !this.srcError()) this.loading.set(true); });
+      v.addEventListener(evt, () => {
+        this.lastWatchSample = undefined;
+        if (this.active && !this.srcError()) this.loading.set(true);
+      });
     }
     for (const evt of ['canplay', 'playing', 'loadeddata']) {
       v.addEventListener(evt, () => this.loading.set(false));

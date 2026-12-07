@@ -12,9 +12,9 @@ import { FooterComponent } from '../../../core/components/footer/footer.componen
 import { MarketplaceNavComponent } from '../../../shared/components/marketplace-nav/marketplace-nav.component';
 import { ProducerIdentityComponent } from '../../../shared/components/producer-identity/producer-identity.component';
 import { ActorMarketplaceService } from '../../../shared/services/actor-marketplace.service';
-import { CastingCall, CastingProducer } from '../../../shared/models/marketplace.interface';
+import { CastingAvailabilityFilter, CastingCall, CastingProducer } from '../../../shared/models/marketplace.interface';
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
-import { castingDisplayStatus, castingCallStatusClass } from '../../../shared/utils/marketplace-status';
+import { castingIsOpen } from '../../../shared/utils/marketplace-status';
 
 @Component({
   selector: 'app-casting-calls',
@@ -24,8 +24,12 @@ import { castingDisplayStatus, castingCallStatusClass } from '../../../shared/ut
   styleUrls: ['../../../shared/styles/marketplace-page.scss', './casting-calls.component.scss'],
 })
 export class CastingCallsComponent implements OnInit {
-  readonly displayStatus = castingDisplayStatus;
-  readonly statusClass = castingCallStatusClass;
+  readonly availabilityOptions: readonly CastingAvailabilityFilter[] = ['all', 'open', 'expired'];
+  readonly availability = signal<CastingAvailabilityFilter>('all');
+
+  isOpen(call: CastingCall): boolean {
+    return call.is_open ?? castingIsOpen(call);
+  }
 
   private readonly marketplace = inject(ActorMarketplaceService);
   private readonly route = inject(ActivatedRoute);
@@ -57,6 +61,8 @@ export class CastingCallsComponent implements OnInit {
     const initPage     = Number(qp.get('page') ?? '1') || 1;
 
     this.searchValue.set(initSearch);
+    const status = qp.get('status');
+    if (status === 'open' || status === 'expired') this.availability.set(status);
     this.filters.patchValue({ producer: qp.get('producer') ?? '' });
     this.load(initPage, initSearch);
 
@@ -86,9 +92,15 @@ export class CastingCallsComponent implements OnInit {
 
   resetFilters(): void {
     this.filters.reset();
+    this.availability.set('all');
     this.searchValue.set('');
     this.updateUrl(1, '');
     this.load(1, '');
+  }
+
+  changeAvailability(status: CastingAvailabilityFilter): void {
+    this.availability.set(status);
+    this.applyFilters();
   }
 
   posterFailed(id: number): void {
@@ -99,7 +111,10 @@ export class CastingCallsComponent implements OnInit {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.request = this.marketplace.getCastingCalls(page, search || undefined, undefined, undefined, this.filters.controls.producer.value || undefined).subscribe({
+    this.page.set(page);
+    this.request = this.marketplace.getCastingCalls(
+      page, search || undefined, undefined, undefined, this.filters.controls.producer.value || undefined, this.availability(),
+    ).subscribe({
       next: (res) => {
         this.calls.set(res.results);
         this.page.set(res.page);
@@ -122,7 +137,10 @@ export class CastingCallsComponent implements OnInit {
 
   private updateUrl(page: number, search: string): void {
     const f = this.filters.getRawValue();
-    const queryParams: Record<string, string | number | null> = { search: null, gender: null, location: null, producer: null, page: null };
+    const queryParams: Record<string, string | number | null> = {
+      search: null, gender: null, location: null, producer: null, page: null,
+      status: this.availability() === 'all' ? null : this.availability(),
+    };
     if (search)     queryParams['search']   = search;
     if (f.producer) queryParams['producer'] = f.producer;
     if (page > 1)   queryParams['page']     = page;

@@ -18,19 +18,19 @@ profiles so you have two devices.
 
 ## 2. Producer setup (no admin approval)
 
-1. On viewer B's profile, click "Become a Producer". B lands on the producer profile form; there is no way to
+1. On viewer B's profile, click "Become Producer". B lands on the producer profile form; there is no way to
    skip it, and an empty form is refused.
 2. After saving the profile, B is taken to the distribution agreement. Before signing, the dashboard banner
    explains what is missing, and upload, casting, actor search and service purchases are refused.
 3. B signs the agreement. Upload and producer services appear without reloading the page.
-4. As admin, open `/admin/producers`: B shows *Ready*; a producer that hasn't finished shows *Setup incomplete*
+4. As admin, open `/admin/producers`: B shows _Ready_; a producer that hasn't finished shows _Setup incomplete_
    with the missing step. There is no approve or reject action, only suspend and reactivate.
 
 ## 3. Films, price, release
 
 1. As producer B, upload a film (MP4/MOV). Transcoding moves from queued to processing to succeeded
    (`/admin/transcodes`). The price shows Frw 1,000; B cannot edit it.
-2. As admin, approve the film with a release time 20 minutes ahead. The film shows as *Coming soon*. Buying
+2. As admin, approve the film with a release time 20 minutes ahead. The film shows as _Coming soon_. Buying
    works, but playing is refused with "not released", and no view is used.
 3. After the release time, `publish-releases` lists the film and buyers are notified.
 4. As admin, change the price of one film. Old purchases keep the amount they paid.
@@ -41,7 +41,7 @@ profiles so you have two devices.
 2. Play the film in browser 1. Play it in browser 2 with the same account: refused with "watching on another
    device".
 3. Pause, reload, resume in browser 1 within the window: playback continues.
-4. Watch past 90 % (or shorten the window in `/admin/platform-settings`). The view is used: *Buy again* appears
+4. Watch past 90 % (or shorten the window in `/admin/platform-settings`). The view is used: _Buy again_ appears
    and `has_purchased` is false.
 5. Opening the film page never uses a view, and neither does a refused stream.
 6. With `HLS_ENCRYPTION=True`, re-transcode a film and play it:
@@ -56,13 +56,13 @@ profiles so you have two devices.
 
 0. Admin sets the fees in `/admin/marketplace-settings` (defaults: actor membership Frw 5,000/yr, Full plan
    Frw 15,000/yr, View-only plan Frw 10,000/yr, casting call Frw 5,000) and the quotes on the pages follow.
-1. Viewer A creates an actor profile. Without a membership, *Show your talent* and applying to a casting call point
+1. Viewer A creates an actor profile. Without a membership, _Show your talent_ and applying to a casting call point
    to `/actor/membership`; A buys the Frw 5,000 yearly membership there.
 2. Upload (no further fee):
    - a 6-minute file fails the check, and A can retry on the same video;
    - an MP4 under 5 minutes goes processing → live (no admin approval), and A appears in the directory;
    - a second video uploads with no charge.
-3. In `/admin/marketplace` the video is listed as *Live* with only a **Remove** action.
+3. In `/admin/marketplace` the video is listed as _Live_ with only a **Remove** action.
 4. Producer B without a plan gets the directory gate. B buys the View-only plan (Frw 10,000 / 1 year) on My plan and
    opens A's profile, which shows contact details.
 5. B posts a casting call:
@@ -98,7 +98,7 @@ profiles so you have two devices.
    and share, `/refund-policy`, and `/sitemap.xml` (no account or admin URLs).
 2. `curl -A "Googlebot" https://<staging>/movie/<id>` returns a small HTML page with the film's title, OG
    tags and JSON-LD. A normal browser gets the app.
-3. Click *Report* on a film while signed out: you are asked to sign in. Signed in, send a report:
+3. Click _Report_ on a film while signed out: you are asked to sign in. Signed in, send a report:
    - a second report shows "already reported";
    - the admin gets one email, and the report appears in `/admin/abuse-reports`;
    - "action taken" needs a note, and the film is not hidden automatically.

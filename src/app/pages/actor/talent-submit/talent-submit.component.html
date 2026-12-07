@@ -18,37 +18,39 @@
 
     @switch (step()) {
       @case ('welcome') {
-        <section class="mk-card" aria-labelledby="tw-welcome">
-          <h2 id="tw-welcome" #stepHeading tabindex="-1">{{ 'marketplace.talent.welcomeTitle' | translate }}</h2>
-          <p>{{ 'marketplace.talent.welcomeText' | translate }}</p>
-
-          <h3>{{ 'marketplace.talent.guideTitle' | translate }}</h3>
-          <ul class="mk-list">
-            <li>{{ 'marketplace.talent.guideFace' | translate }}</li>
-            <li>{{ 'marketplace.talent.guideSound' | translate }}</li>
-            <li>{{ 'marketplace.talent.guideLight' | translate }}</li>
-            <li>{{ 'marketplace.talent.guideSkills' | translate }}</li>
-            <li>{{ 'marketplace.talent.guideLength' | translate: { max: maxMinutes, types: allowedTypes } }}</li>
-          </ul>
-
-          <h3>{{ 'marketplace.talent.feeTitle' | translate }}</h3>
-          <div aria-live="polite">
-            @if (member() === true) {
-              <p class="mk-success">{{ 'marketplace.talent.memberUntil' | translate: { date: (memberUntil() | date:'mediumDate') } }}</p>
-            } @else if (member() === false) {
-              <div class="mk-banner" role="status">
-                <p style="margin: 0">{{ 'marketplace.talent.membershipNeeded' | translate }}</p>
-                <a routerLink="/actor/membership" class="mk-btn" style="margin-top: .5rem">{{ 'marketplace.membership.become' | translate }}</a>
-              </div>
-            }
+        <section class="mk-card tw-welcome" aria-labelledby="tw-welcome">
+          <div class="tw-welcome__group">
+            <h2 id="tw-welcome" #stepHeading tabindex="-1">{{ 'marketplace.talent.welcomeTitle' | translate }}</h2>
+            <ul class="tw-welcome__tips" role="list">
+              <li>{{ 'marketplace.talent.guideFace' | translate }}</li>
+              <li>{{ 'marketplace.talent.guideSound' | translate }}</li>
+              <li>{{ 'marketplace.talent.guideSkills' | translate }}</li>
+              <li>{{ 'marketplace.talent.guideLength' | translate: { max: maxMinutes, types: allowedTypes } }}</li>
+            </ul>
           </div>
-          <p class="mk-muted">{{ 'marketplace.talent.feeText' | translate }}</p>
-          <p class="mk-muted">{{ 'marketplace.talent.moderationText' | translate }}</p>
-          <p class="mk-muted">{{ 'marketplace.talent.visibilityText' | translate }}</p>
+
+          <div class="tw-welcome__group">
+            <h3>{{ 'marketplace.talent.feeTitle' | translate }}</h3>
+            <div role="status">
+              @if (member() === true) {
+                <p class="tw-welcome__callout tw-welcome__callout--active">
+                  <span class="tw-welcome__indicator" aria-hidden="true"></span>
+                  <span>{{ 'marketplace.talent.memberUntil' | translate: { date: (memberUntil() | date:'mediumDate') } }}</span>
+                </p>
+              } @else if (member() === false) {
+                <div class="tw-welcome__callout">
+                  <p>{{ 'marketplace.talent.membershipNeeded' | translate }}</p>
+                  <a routerLink="/actor/membership" class="mk-btn">{{ 'marketplace.membership.become' | translate }}</a>
+                </div>
+              }
+            </div>
+            <p class="tw-welcome__note">{{ 'marketplace.talent.moderationText' | translate }}</p>
+            <p class="tw-welcome__note">{{ 'marketplace.talent.visibilityText' | translate }}</p>
+          </div>
 
           <div class="mk-actions">
             <a routerLink="/actor/videos" class="mk-btn mk-btn--ghost">{{ 'marketplace.nav.videos' | translate }}</a>
-            <button type="button" class="mk-btn" (click)="start()">{{ 'marketplace.talent.start' | translate }}</button>
+            <button type="button" class="mk-btn tw-welcome__start" (click)="start()">{{ 'marketplace.talent.start' | translate }}</button>
           </div>
         </section>
       }

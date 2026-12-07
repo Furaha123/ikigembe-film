@@ -155,6 +155,7 @@ export interface ActorVideoCreatePayload {
 
 /** draft → (paid) published → closed at the deadline; removed by moderation. pending_review / rejected are legacy. */
 export type CastingCallStatus = 'draft' | 'pending_review' | 'published' | 'rejected' | 'closed' | 'removed';
+export type CastingAvailabilityFilter = 'all' | 'open' | 'expired';
 
 export interface CastingCall {
   id: number;
@@ -166,6 +167,7 @@ export interface CastingCall {
   roles: string[];
   deadline_at: string;
   status: CastingCallStatus;
+  is_open?: boolean;
   published_at: string | null;
   payment_status: ServicePaymentStatus | null;
   /** Reason given with the last rejection (rejected calls). */
@@ -251,6 +253,8 @@ export interface DirectoryVideo {
   description: string;
   /** Signed, expiring URL — never persist it. */
   video_url: string | null;
+  thumbnail_url?: string | null;
+  duration_seconds?: number | null;
   created_at: string;
 }
 

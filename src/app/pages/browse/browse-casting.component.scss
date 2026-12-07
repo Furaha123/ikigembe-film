@@ -1,4 +1,5 @@
 @use '../../shared/styles/brand' as brand;
+@use '../../shared/styles/movie-card' as movie-card;
 
 :host { display: block; }
 .casting { padding: 2.5rem 4% 1rem; }
@@ -9,10 +10,13 @@
 }
 .casting__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
 .casting__card {
-  position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px;
-  border: 1px solid #303030; background: #181818; color: #fff; text-decoration: none;
-  img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+  @include movie-card.shell;
+  position: relative; color: #fff; text-decoration: none;
   &:hover img, &:focus-visible img { transform: scale(1.035); }
+}
+.casting__media {
+  @include movie-card.media;
+  img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 }
 a:focus-visible, button:focus-visible { outline: 2px solid brand.$gold; outline-offset: 4px; }
 .casting__placeholder {
@@ -21,15 +25,15 @@ a:focus-visible, button:focus-visible { outline: 2px solid brand.$gold; outline-
   span { color: brand.$gold; font-size: 4rem; opacity: .5; }
 }
 .casting__content {
-  position: absolute; inset: auto 0 0; padding: 3.5rem 1.25rem 1.25rem;
+  position: absolute; inset: auto 0 0; padding: 1.75rem .75rem .75rem;
   background: linear-gradient(transparent, rgba(0,0,0,.88) 35%, #080808);
 }
 .casting__deadline { margin: 0; color: #ddd; font-size: .78rem; line-height: 1.5;
   time { display: block; color: brand.$gold; font-size: .95rem; font-weight: 700; }
 }
 .casting__description {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
-  margin: .8rem 0 1rem; color: #eee; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: .4rem 0 .5rem; color: #eee; font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere;
 }
 .casting__action {
   display: flex; justify-content: space-between; align-items: center; gap: .5rem;
@@ -40,7 +44,15 @@ a:focus-visible, button:focus-visible { outline: 2px solid brand.$gold; outline-
   p { margin-top: 0; }
   button { min-height: 44px; background: transparent; color: brand.$gold; border: 1px solid brand.$gold; border-radius: 6px; padding: .5rem 1rem; cursor: pointer; }
 }
-.casting__skeleton { aspect-ratio: 2 / 3; border-radius: 12px; background: #1b1b1b; }
+.casting__skeleton { @include movie-card.media; border-radius: 12px; background: #18181b; }
+@media (min-width: 1500px) {
+  .casting { padding-inline: 3.5rem; }
+  .casting__grid {
+    // Match the Browse movie carousel's desktop poster width.
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 5px;
+  }
+}
 @media (hover: hover) and (pointer: fine) and (min-width: 601px) {
   .casting__reveal { visibility: hidden; opacity: 0; max-height: 0; overflow: hidden; transition: max-height .25s ease, opacity .25s ease; }
   .casting__card:hover .casting__reveal, .casting__card:focus-visible .casting__reveal { visibility: visible; opacity: 1; max-height: 15rem; }
@@ -50,10 +62,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid brand.$gold; outline-
   .casting { padding: 2rem 16px 1rem; }
   .casting__header { align-items: flex-start; flex-direction: column; gap: .5rem; }
   .casting__grid { grid-template-columns: minmax(0, 1fr); }
-  .casting__card { aspect-ratio: auto; }
-  .casting__card img, .casting__placeholder { display: block; position: relative; width: 100%; aspect-ratio: 2 / 3; height: auto; }
-  .casting__placeholder { display: grid; }
-  .casting__content { position: relative; padding: 1.25rem; background: #181818; }
+  .casting__content { position: relative; padding: .75rem; background: #18181b; }
 }
 @media (prefers-reduced-motion: reduce) {
   .casting__card img, .casting__reveal { transition: none; }

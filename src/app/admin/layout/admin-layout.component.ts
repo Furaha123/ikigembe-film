@@ -1,3 +1,4 @@
+import { LanguageSwitcherComponent } from '../../core/components/language-switcher/language-switcher.component';
 import { Component, computed, effect, HostListener, inject, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -18,7 +19,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, TranslatePipe],
+  imports: [LanguageSwitcherComponent, RouterOutlet, RouterLink, TranslatePipe],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
 })

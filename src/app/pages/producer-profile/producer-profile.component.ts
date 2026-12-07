@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MovieService } from '../../shared/services/movie.service';
@@ -23,7 +23,7 @@ export class ProducerProfileComponent implements OnInit {
   private readonly seo          = inject(SeoService);
   private readonly dataSaver    = inject(DataSaverService);
   private readonly translate    = inject(TranslateService);
-  readonly platformId           = inject(PLATFORM_ID);
+  private readonly featuredArtwork = signal<string | null>(null);
 
   producer    = signal<ProducerProfile | null>(null);
   movies      = signal<IVideoContent[]>([]);
@@ -33,7 +33,22 @@ export class ProducerProfileComponent implements OnInit {
   totalPages  = signal(1);
   totalMovies = signal(0);
 
-  backdropUrl = computed(() => this.dataSaver.isActive() ? null : (this.movies()[0]?.backdrop_url ?? null));
+  readonly backdropUrl = computed(() => this.dataSaver.isActive() ? null : this.featuredArtwork());
+  readonly bio = computed(() => this.producer()?.bio?.trim() ?? '');
+  readonly initials = computed(() => {
+    const words = this.producer()?.name.trim().split(/\s+/) ?? [];
+    const first = Array.from(words[0] ?? '')[0] ?? '';
+    const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : '';
+    return (first + last).toLocaleUpperCase() || '?';
+  });
+  readonly bioExpanded = signal(false);
+  readonly bioPreview = computed(() => {
+    const bio = this.bio();
+    if (bio.length <= 280) return bio;
+    const prefix = bio.slice(0, 280);
+    const wordEnd = prefix.search(/\s+\S*$/);
+    return (wordEnd > 220 ? prefix.slice(0, wordEnd) : prefix.trimEnd()) + '…';
+  });
 
   readonly skeletons = Array(8).fill(0);
 
@@ -42,6 +57,8 @@ export class ProducerProfileComponent implements OnInit {
       const id = +params['id'];
       this.producer.set(null);
       this.movies.set([]);
+      this.featuredArtwork.set(null);
+      this.bioExpanded.set(false);
       this.loadPage(id, 1);
     });
   }
@@ -51,6 +68,11 @@ export class ProducerProfileComponent implements OnInit {
     this.error.set('');
     this.movieService.getMoviesByProducer(id, page).subscribe({
       next: (res) => {
+        if (page === 1) {
+          this.featuredArtwork.set(res.results.find(movie => movie.backdrop_url)?.backdrop_url
+            || res.results.find(movie => movie.thumbnail_url)?.thumbnail_url
+            || null);
+        }
         this.producer.set(res.producer);
         this.movies.set(res.results);
         this.totalPages.set(res.total_pages);

@@ -125,29 +125,26 @@
     @if (a.videos.length === 0) {
       <p class="mk-empty">{{ 'marketplace.directory.noVideos' | translate }}</p>
     } @else {
-      <div class="ad-video-grid">
+      <div class="talent-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (v of a.videos; track v.id) {
-          <article class="ad-video-card">
-            <div class="ad-video-thumb"
-                 [attr.role]="v.video_url ? 'button' : null"
-                 [attr.tabindex]="v.video_url ? 0 : null"
-                 [attr.aria-label]="v.video_url ? (('marketplace.common.watch' | translate) + ': ' + v.title) : null"
-                 (click)="v.video_url && preview.set(v)"
-                 (keydown.enter)="v.video_url && preview.set(v)"
-                 (keydown.space)="v.video_url && preview.set(v)">
-              <button type="button"
-                      class="ad-play-btn"
-                      [disabled]="!v.video_url"
-                      [attr.aria-label]="('marketplace.common.watch' | translate) + ': ' + v.title"
-                      (click)="$event.stopPropagation(); v.video_url && preview.set(v)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5v14l11-7z"/>
-                </svg>
-              </button>
-            </div>
-            <div class="ad-video-body">
-              <h3>{{ v.title }}</h3>
-              @if (v.description) { <p>{{ v.description }}</p> }
+          <article class="talent-video-card h-full flex flex-col justify-between bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden hover:border-zinc-600 transition-colors">
+            <app-talent-video-preview [title]="v.title" [thumbnail]="v.thumbnail_url"
+                                      [duration]="v.duration_seconds" [playable]="!!v.video_url"
+                                      (play)="preview.set(v)" />
+            <div class="talent-video-body">
+              <h3 class="line-clamp-2" [title]="v.title">{{ v.title }}</h3>
+              <div class="talent-video-meta">
+                <span class="mk-badge mk-badge--ok">{{ 'marketplace.videoStatus.approved' | translate }}</span>
+                <time class="mk-muted mk-small" [attr.datetime]="v.created_at">{{ v.created_at | date:'mediumDate' }}</time>
+              </div>
+              @if (v.description) { <p class="mk-muted line-clamp-2" [title]="v.description">{{ v.description }}</p> }
+              @if (v.video_url) {
+                <div class="talent-video-actions">
+                  <button type="button" class="mk-btn talent-video-primary bg-[#c3a250] hover:bg-[#ab893c] text-zinc-950" (click)="preview.set(v)">
+                    {{ 'marketplace.common.preview' | translate }}
+                  </button>
+                </div>
+              }
             </div>
           </article>
         }

@@ -31,11 +31,13 @@ import { castingIsOpen } from '../../shared/utils/marketplace-status';
           @for (call of calls(); track call.id) {
             <a class="casting__card" [routerLink]="['/casting', call.id]"
                [attr.aria-label]="('home.castingPosters.apply' | translate) + ': ' + call.description">
-              @if (call.poster_url && !brokenPosters().has(call.id)) {
-                <img [src]="call.poster_url" alt="" loading="lazy" (error)="posterFailed(call.id)" />
-              } @else {
-                <div class="casting__placeholder" aria-hidden="true"><span>◈</span></div>
-              }
+              <div class="casting__media">
+                @if (call.poster_url && !brokenPosters().has(call.id)) {
+                  <img [src]="call.poster_url" alt="" loading="lazy" (error)="posterFailed(call.id)" />
+                } @else {
+                  <div class="casting__placeholder" aria-hidden="true"><span>◈</span></div>
+                }
+              </div>
               <div class="casting__content">
                 <p class="casting__deadline">{{ 'marketplace.casting.deadline' | translate }}
                   <time [attr.datetime]="call.deadline_at">{{ call.deadline_at | date:'mediumDate' }}</time>
@@ -69,9 +71,9 @@ export class BrowseCastingComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    this.marketplace.getCastingCalls().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.marketplace.getCastingCalls(1, undefined, undefined, undefined, undefined, 'open').pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: page => {
-        this.calls.set(page.results.filter(call => castingIsOpen(call))
+        this.calls.set(page.results.filter(call => call.is_open ?? castingIsOpen(call))
           .sort((a, b) => Date.parse(b.published_at || b.created_at) - Date.parse(a.published_at || a.created_at)).slice(0, 4));
         this.loading.set(false);
       },

@@ -155,7 +155,8 @@
       "watchTime": "Watch Time (hours)",
       "revenue": "Your Estimated Revenue",
       "revenueSubtitle": "Total from all content",
-      "vsPeriod": "vs last period"
+      "vsPeriod": "vs last period",
+      "watchCoverage": "Date ranges include watch time recorded since daily tracking began."
     },
     "tabs": {
       "views": "Views",
@@ -903,7 +904,19 @@
     },
     "casting": {
       "title": "Casting calls",
-      "subtitle": "Open roles from producers on Ikigembe.",
+      "subtitle": "Browse open and past casting calls from producers on Ikigembe.",
+      "availability": {
+        "label": "Application status",
+        "all": "All",
+        "open": "Open",
+        "expired": "Expired",
+        "empty": {
+          "all": "No casting calls found.",
+          "open": "No open casting calls found.",
+          "expired": "No expired casting calls found."
+        }
+      },
+      "applicationsClosed": "Applications closed",
       "empty": "There are no open casting calls right now.",
       "roles": "Roles",
       "deadline": "Deadline",
@@ -918,7 +931,7 @@
       "applied": "Your application was sent.",
       "applyFailed": "Could not send your application. Please try again.",
       "viewDetails": "View details",
-      "count": "{{n}} open casting calls",
+      "count": "{{n}} casting calls",
       "producer": "Producer",
       "published": "Published",
       "about": "About this casting",
@@ -1092,16 +1105,14 @@
       "leaveConfirm": "You have unsaved changes. Leave this page anyway?"
     },
     "hub": {
-      "title": "Actors Casting",
-      "subtitle": "Find your next role, share your work with producers, or cast your next film.",
-      "browseTitle": "Find your next role",
+      "browseTitle": "Browse casting calls",
       "browseText": "Explore open casting calls and apply for roles with your talent videos.",
       "browseAction": "Browse casting calls",
-      "talentTitle": "Build your actor profile",
+      "talentTitle": "Show your talent",
       "talentText": "Create an actor profile, become a member, and upload videos that show producers what you can do.",
       "talentAction": "Show your talent",
       "talentViewersOnly": "Talent profiles are for viewer accounts. Producer accounts post castings and search the actor directory instead.",
-      "producerTitle": "Cast your next project",
+      "producerTitle": "Find actors",
       "producerText": "Post a casting call or choose a yearly plan to search the actor directory.",
       "producerUpgrade": "Posting castings and searching actors needs a producer account.",
       "signIn": "Sign in to continue"
@@ -1142,17 +1153,13 @@
       "stepPay": "Review",
       "stepDone": "Submitted",
       "welcomeTitle": "Before you start",
-      "welcomeText": "A talent video shows producers your acting, reactions and voice. Live videos make your profile visible in the producer actor directory.",
-      "guideTitle": "Recording tips",
-      "guideFace": "Keep your face clearly visible.",
-      "guideSound": "Make sure your voice is clear, with little background noise.",
-      "guideLight": "Record in good light, facing the light source.",
+      "guideFace": "Keep your face visible and light it from the front.",
+      "guideSound": "Speak clearly and minimize background noise.",
       "guideSkills": "Show your acting, a reaction and your voice.",
-      "guideLength": "At most {{max}} minutes. Accepted formats: {{types}}.",
+      "guideLength": "{{types}} only, up to {{max}} minutes.",
       "feeTitle": "Membership",
-      "feeText": "One yearly actor membership covers all your talent videos, your place in the actor directory and your casting applications.",
-      "moderationText": "After upload we check the file type, size and length. A video that passes goes live straight away; one that fails can be uploaded again. Videos that break the rules can be removed later.",
-      "visibilityText": "Your live videos are shown to producers with a plan while your membership is active. They can also see the contact details in your profile.",
+      "moderationText": "Videos go live after file type, size and length checks. If a check fails, you can upload again.",
+      "visibilityText": "While your membership is active, producers with a plan can see your live videos and profile contact details in the actor directory.",
       "start": "Start",
       "detailsTitle": "Your details",
       "detailsText": "These come from your actor profile.",
@@ -1180,7 +1187,7 @@
       "tooLarge": "This video is larger than 500 MB. Compress it and try again.",
       "limits": "MP4 or MOV, up to 500 MB and 5 minutes.",
       "replacing": "You are replacing a live video. It stays visible to producers until the new one passes the upload checks.",
-      "memberUntil": "Your membership is active until {{date}} — upload as many videos as you like.",
+      "memberUntil": "Active until {{date}} · Unlimited uploads",
       "membershipNeeded": "Uploading talent videos needs the yearly actor membership.",
       "upload": "Upload video"
     },
@@ -1620,7 +1627,7 @@
       "finance": "Revenue periods",
       "abuseReports": "Abuse reports",
       "marketplaceModeration": "Moderation",
-      "marketplaceMembers": "Members",
+      "marketplaceMembers": "Subscriptions",
       "payouts": "Producer payouts",
       "diagnostics": "Diagnostics",
       "usage": "Usage estimates",
@@ -2099,10 +2106,14 @@
         "noPendingWithdrawals": "No pending requests",
         "actionNeeded": "Action needed",
         "pendingReview": "pending review",
-        "actorsWithVideos": "Actors with approved videos",
-        "inDirectory": "In actor directory",
-        "marketplacePayments": "Confirmed marketplace payments",
-        "confirmedPayments": "All confirmed",
+        "subscriptions": "Subscriptions",
+        "subscriptionPayments": "Confirmed plan payments",
+        "watchingTime": "Total Watching Time",
+        "watchingTimeScope": "Recorded film playback",
+        "hourMinute": "{{hours}} h {{minutes}} min",
+        "seconds": "{{seconds}} sec",
+        "webVisitors": "Web Visitors",
+        "webVisitorsScope": "Unique tracked browsers · Last 30 days",
         "totalViews": "Total Views",
         "filmViews": "Film views"
       },
@@ -2669,7 +2680,7 @@
         "simulated": "Simulated totals",
         "unavailable": "Revenue totals are currently unavailable."
       },
-      "title": "Members",
+      "title": "Subscriptions",
       "subtitle": "Actors and producers with a yearly plan: one row per person and plan, renewals included.",
       "activeNow": "Active right now",
       "activePlan": {
@@ -3260,6 +3271,8 @@
   },
   "producersPage": {
     "filmCountOne": "{{n}} film",
+    "viewCountOne": "{{n}} view",
+    "viewCountOther": "{{n}} views",
     "filmCountOther": "{{n}} films",
     "list": {
       "seoTitle": "Browse by Producer",
@@ -3282,6 +3295,11 @@
       "browseAll": "Browse all producers",
       "allProducers": "All producers",
       "filmsBy": "Films by",
+      "bioEmpty": "This producer hasn’t added a bio yet.",
+      "bioMore": "Read more",
+      "about": "About",
+      "role": "Film producer",
+      "bioLess": "Show less",
       "pageOf": "Page {{page}} of {{total}}",
       "noFilms": "No films available from this producer yet.",
       "free": "Free",
@@ -3349,9 +3367,9 @@
       "genericError": "Something went wrong."
     },
     "upgrade": {
-      "title": "Become a Producer",
+      "title": "Become Producer",
       "subtitle": "Share your stories with the world. Upload your films to Ikigembe and start earning.",
-      "cta": "Become a Producer",
+      "cta": "Become Producer",
       "note": "Your account becomes a producer account right away. To submit films and use producer services (casting calls, actor search), complete your producer profile and sign the distribution agreement once. No admin approval is needed.",
       "upgrading": "Upgrading…",
       "confirm": "Confirm",
@@ -3371,12 +3389,11 @@
       "home": "Home",
       "myList": "My List",
       "producers": "Producers",
-      "actorsCasting": "Actors Casting",
       "films": "Films"
     },
     "toggleNav": "Toggle navigation",
     "logoAlt": "Ikigembe logo",
-    "becomeProducer": "Become a Producer",
+    "becomeProducer": "Become Producer",
     "dashboard": "Dashboard",
     "searchPlaceholder": "Search movies...",
     "search": "Search",
@@ -4006,7 +4023,7 @@
     },
     "actorsCasting": {
       "title": "Actors & casting",
-      "text": "Actors show their talent to Rwandan producers, and producers find their cast for new films.",
+      "text": "Browse casting calls, show your talent to producers, or find actors for your next film.",
       "link": "Discover actors & casting"
     }
   },
@@ -4038,6 +4055,10 @@
     "apply": "Search",
     "clear": "Clear filters",
     "count": "{{n}} films",
+    "pagination": "Films pagination",
+    "pageOf": "Page {{page}} of {{total}}",
+    "free": "Free",
+    "owned": "Owned",
     "error": "We could not load the catalog.",
     "noMatch": "No films match these filters.",
     "empty": "No films are available yet."

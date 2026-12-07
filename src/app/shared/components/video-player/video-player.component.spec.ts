@@ -395,6 +395,30 @@ describe('VideoPlayerComponent', () => {
       expect(order).toEqual(['ended', 'videoEnded']);
     });
 
+    it('reports time spent playing and excludes seeking and stalled playback', () => {
+      const clock = spyOn(performance, 'now').and.returnValue(0);
+      const position = spyOnProperty(video(), 'currentTime').and.returnValue(120);
+      spyOnProperty(video(), 'paused').and.returnValue(false);
+      video().dispatchEvent(new Event('playing'));
+      clock.and.returnValue(4000);
+      position.and.returnValue(124);
+      video().dispatchEvent(new Event('timeupdate'));
+
+      video().dispatchEvent(new Event('seeking'));
+      position.and.returnValue(900);
+      video().dispatchEvent(new Event('timeupdate'));
+      clock.and.returnValue(14000);
+      video().dispatchEvent(new Event('timeupdate'));
+      window.dispatchEvent(new Event('pagehide'));
+      expect(events[0].watchSession).toEqual({ id: jasmine.any(String), seconds: 4 });
+
+      clock.and.returnValue(17000);
+      position.and.returnValue(903);
+      video().dispatchEvent(new Event('timeupdate'));
+      window.dispatchEvent(new Event('pagehide'));
+      expect(events[1].watchSession).toEqual({ id: events[0].watchSession!.id, seconds: 7 });
+    });
+
     it('emits unload on pagehide and when the page becomes hidden', () => {
       window.dispatchEvent(new Event('pagehide'));
       const vis = spyOnProperty(document, 'visibilityState').and.returnValue('hidden');

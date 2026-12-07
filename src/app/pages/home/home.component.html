@@ -132,7 +132,7 @@
         }
         @case ('actors_casting') {
           <section class="home-casting" aria-labelledby="home-casting-title">
-            <h2 id="home-casting-title" class="home-section-title">{{ s.title || (labels.actors_casting | translate) }}</h2>
+            <h2 id="home-casting-title" class="home-section-title">{{ labels.actors_casting | translate }}</h2>
             <p>{{ 'home.actorsCasting.text' | translate }}</p>
             <a routerLink="/actors-casting" class="home-btn">{{ 'home.actorsCasting.link' | translate }}</a>
           </section>
@@ -160,7 +160,7 @@
               {{ 'home.cta.creators' | translate }}
               <a routerLink="/producers">{{ 'home.cta.producers' | translate }}</a>
               ·
-              <a routerLink="/actors-casting">{{ 'home.cta.actors' | translate }}</a>
+              <a routerLink="/actors-casting">{{ labels.actors_casting | translate }}</a>
             </p>
           </section>
         }

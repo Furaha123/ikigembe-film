@@ -1,16 +1,16 @@
+import { LanguageSwitcherComponent } from '../../core/components/language-switcher/language-switcher.component';
 import { Component, HostListener, inject, signal, PLATFORM_ID, OnInit, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
-import { LanguageService, AppLang } from '../../core/services/language.service';
 import { ProducerService, ProducerNotification } from '../services/producer.service';
 import { MarketplaceAccessService } from '../../core/access/marketplace-access.service';
 
 @Component({
   selector: 'app-producer-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, TranslatePipe],
+  imports: [LanguageSwitcherComponent, RouterOutlet, RouterLink, RouterLinkActive, CommonModule, TranslatePipe],
   templateUrl: './producer-layout.component.html',
   styleUrl: './producer-layout.component.scss'
 })
@@ -19,7 +19,6 @@ export class ProducerLayoutComponent implements OnInit {
   private readonly producerService = inject(ProducerService);
   private readonly router          = inject(Router);
   private readonly platformId      = inject(PLATFORM_ID);
-  readonly lang                    = inject(LanguageService);
   private readonly translate       = inject(TranslateService);
   private readonly marketplace     = inject(MarketplaceAccessService);
 
@@ -38,7 +37,6 @@ export class ProducerLayoutComponent implements OnInit {
   isLoggingOut      = signal(false);
   showUserDropdown  = signal(false);
   showNotifDropdown = signal(false);
-  showLangDropdown  = signal(false);
   notifications     = signal<ProducerNotification[]>([]);
   statusBannerDismissed = signal(false);
   movieCount        = signal<number>(0);
@@ -111,9 +109,6 @@ export class ProducerLayoutComponent implements OnInit {
     if (!(event.target as HTMLElement).closest('.notif-menu')) {
       this.showNotifDropdown.set(false);
     }
-    if (!(event.target as HTMLElement).closest('.lang-menu')) {
-      this.showLangDropdown.set(false);
-    }
     if (
       isPlatformBrowser(this.platformId) &&
       window.innerWidth <= 768 &&
@@ -129,26 +124,12 @@ export class ProducerLayoutComponent implements OnInit {
     event.stopPropagation();
     this.showUserDropdown.update(v => !v);
     if (this.showNotifDropdown()) this.showNotifDropdown.set(false);
-    if (this.showLangDropdown()) this.showLangDropdown.set(false);
   }
 
   toggleNotifDropdown(event: Event) {
     event.stopPropagation();
     this.showNotifDropdown.update(v => !v);
     if (this.showUserDropdown()) this.showUserDropdown.set(false);
-    if (this.showLangDropdown()) this.showLangDropdown.set(false);
-  }
-
-  toggleLangDropdown(event: Event) {
-    event.stopPropagation();
-    this.showLangDropdown.update(v => !v);
-    if (this.showUserDropdown()) this.showUserDropdown.set(false);
-    if (this.showNotifDropdown()) this.showNotifDropdown.set(false);
-  }
-
-  selectLanguage(lang: AppLang) {
-    this.lang.setLanguage(lang);
-    this.showLangDropdown.set(false);
   }
 
   markAllRead(event: Event) {

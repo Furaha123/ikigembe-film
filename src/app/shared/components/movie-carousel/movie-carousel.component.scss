@@ -1,6 +1,6 @@
 @use '../../styles/brand' as brand;
+@use '../../styles/movie-card' as movie-card;
 $gold:    brand.$gold;
-$surface: #1a1a1f;
 
 app-movie-carousel {
   display: block;
@@ -63,32 +63,19 @@ app-movie-carousel {
 }
 
 // ── Slide ─────────────────────────────────────────────
-.swiper-slide {
+app-movie-carousel .swiper-slide {
+  height: auto;
   cursor: pointer;
 }
 
 // ── Card ─────────────────────────────────────────────
 .mc-card {
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid transparent;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
-    border-color: rgba(255,255,255,0.1);
-  }
+  @include movie-card.shell;
+  @include movie-card.hover;
 }
 
-// ── Poster (2:3 aspect ratio) ─────────────────────────
 .mc-poster {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  background: $surface;
-  border-radius: 10px;
+  @include movie-card.media;
 }
 
 // ── Fallback icon (shown when image fails to load) ────
@@ -127,15 +114,7 @@ app-movie-carousel {
 
 // ── Bottom gradient overlay ───────────────────────────
 .mc-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(5, 5, 8, 0.95)  0%,
-    rgba(5, 5, 8, 0.45)  40%,
-    rgba(5, 5, 8, 0.08)  70%,
-    transparent          100%
-  );
+  @include movie-card.gradient;
   z-index: 2;
   transition: opacity 0.25s ease;
 
@@ -211,7 +190,8 @@ app-movie-carousel {
     margin-left: 3px;
   }
 
-  .mc-card:hover & {
+  .mc-card:hover &,
+  &:focus-visible {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
@@ -227,34 +207,16 @@ app-movie-carousel {
   }
 }
 
-// ── Bottom info overlay ───────────────────────────────
 .mc-info {
+  @include movie-card.info;
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 0.65rem 0.7rem 0.6rem;
+  inset: auto 0 0;
   z-index: 3;
-  transform: translateY(4px);
-  opacity: 0.85;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-
-  .mc-card:hover & {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  pointer-events: none;
 }
 
 .mc-title {
-  margin: 0 0 0.25rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: 0.01em;
-  line-height: 1.2;
+  @include movie-card.title;
 }
 
 .mc-meta {
@@ -291,12 +253,10 @@ app-movie-carousel {
 }
 
 .mc-price {
+  @include movie-card.single-line;
   font-size: 0.65rem;
   color: $gold;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 // ── Mobile ────────────────────────────────────────────
@@ -308,11 +268,11 @@ app-movie-carousel {
   .swiper-button-prev,
   .swiper-button-next { display: none; }
 
-  .mc-title   { font-size: 0.75rem; }
   .mc-play    { width: 44px; height: 44px; svg { width: 18px; height: 18px; } }
 }
 
 .mc-soon {
+  @include movie-card.single-line;
   padding: 0.05rem 0.4rem;
   border-radius: 4px;
   background: rgba(195, 162, 80, 0.9);

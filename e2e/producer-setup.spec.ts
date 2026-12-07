@@ -10,21 +10,25 @@ const PASSPORT_PDF = {
   buffer: Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n'),
 };
 
-test('a viewer becomes a producer, completes the profile once, signs the agreement and can upload', async ({ page }) => {
+test('a viewer becomes a producer, completes the profile once, signs the agreement and can upload', async ({
+  page,
+}) => {
   await signIn(page, 'maker');
 
-  // 1. Become a producer: no admin approval step.
+  // 1. Become Producer: no admin approval step.
   await page.goto('/profile');
-  const card = page.locator('section.card', { hasText: 'Become a Producer' });
-  await card.getByRole('button', { name: 'Become a Producer' }).click();
-  await card.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Become Producer' })).toHaveCount(0);
+  await page.locator('app-header').getByRole('button', { name: 'Become Producer' }).click();
+  await page.getByRole('dialog', { name: 'Become Producer' }).getByRole('button', { name: 'Confirm' }).click();
   await expect(page).toHaveURL(/\/producer\/onboarding/);
 
   // 2. The profile can't be skipped and needs every required field.
   await expect(page.getByText('Skip setup for now')).toHaveCount(0);
   await page.locator('#ob-country').selectOption('Rwanda');
   await page.locator('#ob-exp').selectOption('intermediate');
-  await page.locator('#ob-bio').fill('Documentary maker from Huye telling stories about rural Rwanda.');
+  await page
+    .locator('#ob-bio')
+    .fill('Documentary maker from Huye telling stories about rural Rwanda.');
   await page.getByRole('button', { name: 'Complete Setup' }).click();
 
   // 3. Straight on to the agreement. Before signing, upload stays closed.
@@ -41,7 +45,7 @@ test('a viewer becomes a producer, completes the profile once, signs the agreeme
   await expect(page).toHaveURL(/\/contracts\/language/);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/\/contracts\/review/);
-  await page.locator('.agreement-scroll').evaluate(el => {
+  await page.locator('.agreement-scroll').evaluate((el) => {
     el.scrollTop = el.scrollHeight;
     el.dispatchEvent(new Event('scroll'));
   });
@@ -52,15 +56,17 @@ test('a viewer becomes a producer, completes the profile once, signs the agreeme
   await page.getByRole('radio', { name: 'Passport' }).check();
   await page.locator('#signed-name').fill(ACCOUNTS.maker.name);
   await page.locator('label.checkbox-row input[type=checkbox]').check();
-  await expect(accept).toBeDisabled();                 // the ID document is required
+  await expect(accept).toBeDisabled(); // the ID document is required
   await page.locator('#id-document').setInputFiles(PASSPORT_PDF);
   await expect(page.locator('.file-card')).toContainText('passport.pdf');
   await page.locator('#signed-name').fill('Someone Else');
-  await expect(accept).toBeDisabled();                 // the name must match the account
+  await expect(accept).toBeDisabled(); // the name must match the account
   await page.locator('#signed-name').fill(ACCOUNTS.maker.name);
   await expect(accept).toBeEnabled();
   await accept.click();
-  await expect(page.getByRole('heading', { name: 'Agreement Approved' })).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.getByRole('heading', { name: 'Agreement Approved' }),
+  ).toBeVisible({ timeout: 30_000 });
 
   // 5. Setup is done: the banner is gone and upload is open, without reloading.
   await page.getByRole('link', { name: 'Return to Dashboard' }).click();

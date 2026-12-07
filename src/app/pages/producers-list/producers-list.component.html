@@ -18,7 +18,7 @@
           class="pl-search-input"
           [attr.aria-label]="'producersPage.list.searchPlaceholder' | translate"
           [placeholder]="'producersPage.list.searchPlaceholder' | translate"
-          [(ngModel)]="searchQuery"
+          [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
         />
       </div>
     </div>
@@ -47,15 +47,15 @@
         <button class="pl-retry-btn" (click)="loadProducers()">{{ 'producersPage.list.tryAgain' | translate }}</button>
       </div>
 
-    } @else if (filteredProducers.length === 0 && searchQuery) {
+    } @else if (filteredProducers().length === 0 && searchQuery().trim()) {
       <div class="pl-state-center">
         <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#555" stroke-width="1.5">
           <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
         </svg>
-        <p class="pl-state-msg">{{ 'producersPage.list.noMatch' | translate }} <em>"{{ searchQuery }}"</em></p>
+        <p class="pl-state-msg">{{ 'producersPage.list.noMatch' | translate }} <em>"{{ searchQuery() }}"</em></p>
       </div>
 
-    } @else if (filteredProducers.length === 0) {
+    } @else if (filteredProducers().length === 0) {
       <div class="pl-state-center">
         <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#555" stroke-width="1.5">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -66,18 +66,26 @@
       </div>
 
     } @else {
-      @if (searchQuery) {
+      @if (searchQuery().trim()) {
         <p class="pl-result-label">
-          {{ (filteredProducers.length === 1 ? 'producersPage.list.resultsForOne' : 'producersPage.list.resultsForOther') | translate: { n: filteredProducers.length } }}
-          <em>"{{ searchQuery }}"</em>
+          {{ (filteredProducers().length === 1 ? 'producersPage.list.resultsForOne' : 'producersPage.list.resultsForOther') | translate: { n: filteredProducers().length } }}
+          <em>"{{ searchQuery() }}"</em>
         </p>
       }
       <div class="pl-grid">
-        @for (p of filteredProducers; track p.id) {
+        @for (p of filteredProducers(); track p.id) {
           <a [routerLink]="['/producers', p.id]" class="pl-card">
             <div class="pl-card-avatar">{{ getInitials(p.name) }}</div>
             <h3 class="pl-card-name">{{ p.name }}</h3>
-            <p class="pl-card-count">{{ (p.movie_count === 1 ? 'producersPage.filmCountOne' : 'producersPage.filmCountOther') | translate: { n: p.movie_count } }}</p>
+            <p class="pl-card-count">
+              {{ (p.movie_count === 1 ? 'producersPage.filmCountOne' : 'producersPage.filmCountOther') | translate: { n: p.movie_count } }}
+              @if (p.total_views != null) {
+                <span aria-hidden="true"> · </span>
+                <span class="pl-card-views">
+                  {{ (p.total_views === 1 ? 'producersPage.viewCountOne' : 'producersPage.viewCountOther') | translate: { n: (p.total_views | number) } }}
+                </span>
+              }
+            </p>
           </a>
         }
       </div>

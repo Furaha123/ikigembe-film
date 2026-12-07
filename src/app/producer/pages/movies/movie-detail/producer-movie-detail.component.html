@@ -263,7 +263,7 @@
                 <button type="button" class="kpi-tile"
                      [class.active]="metric() === 'watchTime'" [attr.aria-pressed]="metric() === 'watchTime'"
                      (click)="setMetric('watchTime')">
-                  <span class="kpi-tile-label">{{ 'dashboard.kpi.watchTime' | translate }}</span>
+                  <span class="kpi-tile-label" [title]="'dashboard.kpi.watchCoverage' | translate">{{ 'dashboard.kpi.watchTime' | translate }}</span>
                   <span class="kpi-tile-value">{{ estimatedWatchTime() }}</span>
                 </button>
                 <button type="button" class="kpi-tile"

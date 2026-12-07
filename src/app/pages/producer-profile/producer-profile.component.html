@@ -3,12 +3,20 @@
 
 <!-- ① Initial full-page load -->
 @if (loading() && !producer()) {
-  <div class="pp-hero-skeleton">
-    <div class="pp-hero-skeleton__bar"></div>
-    <div class="pp-hero-skeleton__frame"></div>
-    <div class="pp-hero-skeleton__bar"></div>
+  <div class="pp-container pp-profile-header" aria-hidden="true">
+    <div class="pp-hero-skeleton pp-hero-skeleton--link"></div>
+    <div class="pp-profile-card">
+      <div class="pp-cover pp-hero-skeleton"></div>
+      <div class="pp-profile">
+        <div class="pp-avatar pp-hero-skeleton"></div>
+        <div class="pp-profile__identity">
+          <div class="pp-hero-skeleton pp-hero-skeleton--name"></div>
+          <div class="pp-hero-skeleton pp-hero-skeleton--bio"></div>
+        </div>
+      </div>
+    </div>
   </div>
-  <section class="pp-films-section">
+  <section class="pp-container pp-films-section">
     <div class="pp-grid">
       @for (s of skeletons; track $index) {
         <div class="pp-skeleton-card">
@@ -42,39 +50,56 @@
 <!-- ③ Loaded state -->
 @if (producer(); as p) {
 
-  <!-- Cinematic letterbox hero -->
-  <div class="pp-letterbox">
-    <div class="pp-letterbox__bar"></div>
-    <div class="pp-letterbox__frame"
-         [class.pp-letterbox__frame--gradient]="!backdropUrl()"
-         [style.backgroundImage]="backdropUrl() ? 'url(' + backdropUrl() + ')' : 'none'">
-      <div class="pp-vignette"></div>
-      <div class="pp-info-panel">
-        <div class="pp-info-glass">
-          <span class="pp-film-badge">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-              <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/>
-            </svg>
-            {{ (totalMovies() === 1 ? 'producersPage.filmCountOne' : 'producersPage.filmCountOther') | translate: { n: totalMovies() } }}
-          </span>
-          <h1 class="pp-producer-name">{{ p.name }}</h1>
-          @if (p.bio) {
-            <p class="pp-bio">{{ p.bio }}</p>
-          }
-          <a routerLink="/producers" class="pp-all-link">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-              <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/>
-            </svg>
-            {{ 'producersPage.profile.allProducers' | translate }}
-          </a>
+  <header class="pp-container pp-profile-header" aria-labelledby="pp-producer-name">
+    <a routerLink="/producers" class="pp-all-link">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/>
+      </svg>
+      {{ 'producersPage.profile.allProducers' | translate }}
+    </a>
+    <div class="pp-profile-card">
+      <div class="pp-cover" aria-hidden="true">
+        @if (backdropUrl(); as artwork) {
+          <img class="pp-cover__art" [src]="artwork" alt="" (error)="heroArt.hidden = true" #heroArt />
+        }
+      </div>
+      <div class="pp-profile">
+        <span class="pp-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="pp-profile__identity">
+          <h1 class="pp-producer-name" id="pp-producer-name">{{ p.name }}</h1>
+          <div class="pp-profile__meta">
+            <span>{{ 'producersPage.profile.role' | translate }}</span>
+            <span class="pp-film-badge">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/>
+              </svg>
+              {{ (totalMovies() === 1 ? 'producersPage.filmCountOne' : 'producersPage.filmCountOther') | translate: { n: totalMovies() } }}
+            </span>
+          </div>
         </div>
       </div>
     </div>
-    <div class="pp-letterbox__bar"></div>
+  </header>
+
+  <div class="pp-container">
+    <section class="pp-about" aria-labelledby="pp-about-title">
+      <h2 id="pp-about-title">{{ 'producersPage.profile.about' | translate }}</h2>
+      @if (bio(); as text) {
+        <p class="pp-bio" id="pp-producer-bio">{{ bioExpanded() ? text : bioPreview() }}</p>
+        @if (bioPreview() !== text) {
+          <button class="pp-bio-toggle" type="button" aria-controls="pp-producer-bio"
+                  [attr.aria-expanded]="bioExpanded()" (click)="bioExpanded.set(!bioExpanded())">
+            {{ (bioExpanded() ? 'producersPage.profile.bioLess' : 'producersPage.profile.bioMore') | translate }}
+          </button>
+        }
+      } @else {
+        <p class="pp-bio pp-bio--empty">{{ 'producersPage.profile.bioEmpty' | translate }}</p>
+      }
+    </section>
   </div>
 
   <!-- Films section -->
-  <section class="pp-films-section">
+  <section class="pp-container pp-films-section">
     <div class="pp-films-header">
       <h2 class="pp-films-title">
         {{ 'producersPage.profile.filmsBy' | translate }} <span class="pp-films-title__gold">{{ p.name }}</span>

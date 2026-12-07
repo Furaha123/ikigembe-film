@@ -268,7 +268,7 @@ export interface AnalyticsResponse {
     earnings: number;
     watch_time_hours: number;
     views_growth_pct: number;
-    watch_time_growth_pct: number;
+  watch_time_growth_pct: number | null;
   };
 }
 

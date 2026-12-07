@@ -41,23 +41,24 @@ Angular 19 standalone components — no NgModules. All components declare their 
 
 Three user roles (Viewer, Producer, Admin) each have separate lazy-loaded route trees and layout shells:
 
-| Role | Paths | Layout | Guard |
-|------|-------|--------|-------|
-| Viewer | `/browse`, `/movie/:id`, `/profile`, `/my-list` | Core `header`/`footer` | `authGuard` + `viewerGuard` |
-| Viewer (actor marketplace) | `/actor/profile`, `/actor/videos`, `/actor/talent/new` (wizard), `/actor/applications`, `/casting`, `/casting/:id` (apply wizard; casting also for producers) | Core `header`/`footer` + `MarketplaceNavComponent` | `authGuard` + `marketplaceGuard` |
-| Producer | `/producer/*` incl. `/producer/casting`, `/producer/casting/:id`, `/producer/actors`, `/producer/actors/:id`, `/producer/casting/new`, `/producer/casting/:id/edit` (wizard), `/producer/applications`, `/producer/access` | `ProducerLayoutComponent` | `producerGuard` (role = Producer); marketplace pages also `marketplaceGuard` |
-| Admin | `/admin/*` incl. `/admin/payouts`, `/admin/marketplace`, `/admin/marketplace/members`, `/admin/cms/pages`, `/admin/cms/ads`, `/admin/homepage`, `/admin/email-outbox` (demo: emails captured, not delivered; HTML previewed in a sandboxed iframe) | `AdminLayoutComponent` | `adminGuard` (is_staff = true) |
-| Public | `/actors-casting` (hub, no requests), `/terms`, `/about`, `/privacy`, `/contact`, `/pages/:slug` (CMS), `/preview/:id`, `/producers` | none | — |
+| Role                       | Paths                                                                                                                                                                                                                                              | Layout                                             | Guard                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Viewer                     | `/browse`, `/movie/:id`, `/profile`, `/my-list`                                                                                                                                                                                                    | Core `header`/`footer`                             | `authGuard` + `viewerGuard`                                                  |
+| Viewer (actor marketplace) | `/actor/profile`, `/actor/videos`, `/actor/talent/new` (wizard), `/actor/applications`, `/casting`, `/casting/:id` (apply wizard; casting also for producers)                                                                                      | Core `header`/`footer` + `MarketplaceNavComponent` | `authGuard` + `marketplaceGuard`                                             |
+| Producer                   | `/producer/*` incl. `/producer/casting`, `/producer/casting/:id`, `/producer/actors`, `/producer/actors/:id`, `/producer/casting/new`, `/producer/casting/:id/edit` (wizard), `/producer/applications`, `/producer/access`                         | `ProducerLayoutComponent`                          | `producerGuard` (role = Producer); marketplace pages also `marketplaceGuard` |
+| Admin                      | `/admin/*` incl. `/admin/payouts`, `/admin/marketplace`, `/admin/marketplace/members`, `/admin/cms/pages`, `/admin/cms/ads`, `/admin/homepage`, `/admin/email-outbox` (demo: emails captured, not delivered; HTML previewed in a sandboxed iframe) | `AdminLayoutComponent`                             | `adminGuard` (is_staff = true)                                               |
+| Public                     | `/actors-casting` (hub, no requests), `/terms`, `/about`, `/privacy`, `/contact`, `/pages/:slug` (CMS), `/preview/:id`, `/producers`                                                                                                               | none                                               | —                                                                            |
 
 Guest routes (`/login`, `/register`, `/forgot-password`) use `guestGuard` which redirects already-authenticated users to their role's home.
 
-There is **one sign-up and sign-in for everyone** (`/register`, `/login`): accounts start as Viewers, and producers upgrade from their profile ("Become a Producer"). There is no separate producer sign-up page and admins don't create producer accounts.
+There is **one sign-up and sign-in for everyone** (`/register`, `/login`): accounts start as Viewers, and producers upgrade from their profile ("Become Producer"). There is no separate producer sign-up page and admins don't create producer accounts.
 
 Actors are **Viewer** accounts with an actor profile — there is no Actor role.
 
 ### Auth flow
 
 `core/services/auth.service.ts` manages all JWT state via Angular Signals:
+
 - The **refresh token is an httpOnly cookie** set by the API (scoped to `/api/auth/`); the app never sees it. The **access token lives in memory only** — never write a token to `localStorage`, `sessionStorage`, cookies or logs.
 - `localStorage` holds only non-secret hints: `ikigembe_session` (a session cookie should exist) and profile fields (name, role, …) so a reload can render before the first API call. Tokens stored under the old `ikigembe_token` / `ikigembe_refresh` keys are migrated on the first refresh and deleted.
 - After a reload, the first API request triggers `refreshAccessToken()` (`ensureAccessToken()` in the interceptor). Concurrent callers share one request, and tabs take turns through `navigator.locks` because refresh tokens rotate.
@@ -77,21 +78,21 @@ Actors are **Viewer** accounts with an actor profile — there is no Actor role.
 
 ### Key services
 
-| Service | Location | Responsibility |
-|---------|----------|---------------|
-| `AuthService` | `core/services/auth.service.ts` | JWT lifecycle, user state signals |
-| `MovieService` | `shared/services/movie.service.ts` | Catalog, detail, `getStream()` (the only viewer playback source), My List, `saveProgress()` |
-| `WatchProgressService` | `shared/services/watch-progress.service.ts` | Posts watch progress (interval/pause/end/close; keepalive fetch on unload) |
-| `DeviceIdService` | `core/services/device-id.service.ts` | Server-issued signed device id (`POST /movies/device/`, per user) for the single-device view policy |
-| `PaymentService` | `core/services/payment.service.ts` | Movie payment initiation, `pollUntilSettled()` (shared by all purchases), history with `purpose` |
-| `MovieUploadService` | `shared/services/movie-upload.service.ts` | `/movies/upload/*` endpoints, bound to a `field_name` (admin + producer) |
-| `MultipartUploadService` | `shared/services/multipart-upload.service.ts` | initiate → sign-part → complete (abort on error/cancel) for any `MultipartUploadApi` |
-| `ActorMarketplaceService` | `shared/services/actor-marketplace.service.ts` | Actor profile, talent videos (+upload API), casting calls, applications |
-| `CastingService` | `producer/services/casting.service.ts` | Producer casting calls, applications, directory pass, actor search |
-| `CmsService` / `AdsService` | `core/services/` | Public CMS pages (bilingual lookup) and ads (+ impression/click tracking) |
-| `AdminService` | `admin/services/admin.service.ts` | Admin CRUD for users, producers, movies, withdrawals, reports, revenue shares |
-| `AdminMarketplaceService` / `AdminCmsService` | `admin/services/` | Marketplace moderation; CMS pages and ad campaigns (multipart) |
-| `ProducerService` | `producer/services/producer.service.ts` | Wallet, films, `movieUploadApi(field_name)`, `resubmitFilmFiles()`, notifications |
+| Service                                       | Location                                       | Responsibility                                                                                      |
+| --------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `AuthService`                                 | `core/services/auth.service.ts`                | JWT lifecycle, user state signals                                                                   |
+| `MovieService`                                | `shared/services/movie.service.ts`             | Catalog, detail, `getStream()` (the only viewer playback source), My List, `saveProgress()`         |
+| `WatchProgressService`                        | `shared/services/watch-progress.service.ts`    | Posts watch progress (interval/pause/end/close; keepalive fetch on unload)                          |
+| `DeviceIdService`                             | `core/services/device-id.service.ts`           | Server-issued signed device id (`POST /movies/device/`, per user) for the single-device view policy |
+| `PaymentService`                              | `core/services/payment.service.ts`             | Movie payment initiation, `pollUntilSettled()` (shared by all purchases), history with `purpose`    |
+| `MovieUploadService`                          | `shared/services/movie-upload.service.ts`      | `/movies/upload/*` endpoints, bound to a `field_name` (admin + producer)                            |
+| `MultipartUploadService`                      | `shared/services/multipart-upload.service.ts`  | initiate → sign-part → complete (abort on error/cancel) for any `MultipartUploadApi`                |
+| `ActorMarketplaceService`                     | `shared/services/actor-marketplace.service.ts` | Actor profile, talent videos (+upload API), casting calls, applications                             |
+| `CastingService`                              | `producer/services/casting.service.ts`         | Producer casting calls, applications, directory pass, actor search                                  |
+| `CmsService` / `AdsService`                   | `core/services/`                               | Public CMS pages (bilingual lookup) and ads (+ impression/click tracking)                           |
+| `AdminService`                                | `admin/services/admin.service.ts`              | Admin CRUD for users, producers, movies, withdrawals, reports, revenue shares                       |
+| `AdminMarketplaceService` / `AdminCmsService` | `admin/services/`                              | Marketplace moderation; CMS pages and ad campaigns (multipart)                                      |
+| `ProducerService`                             | `producer/services/producer.service.ts`        | Wallet, films, `movieUploadApi(field_name)`, `resubmitFilmFiles()`, notifications                   |
 
 ### Playback rules (private media)
 
@@ -129,6 +130,7 @@ All uploads use the multipart flow through `MultipartUploadService`. Movie files
 ### Marketplace access (role-aware)
 
 `core/access/marketplace-access.ts` is the only place that decides who may use a marketplace feature (`can(user, key)`, `marketplaceTabsFor(user)`, `marketplaceHomeFor(user)`), mirroring the backend: actor features need an **active Viewer**, producer features an **active Producer**, browsing published casting calls any viewer/producer, moderation (`/api/marketplace/admin/...`) an admin (staff counts as admin). Admins get no actor/producer tabs. Don't compare roles in marketplace components.
+
 - **Requests:** `ActorMarketplaceService`, `CastingService` and `AdminMarketplaceService` send every call through `MarketplaceAccessService.request(feature, …)`, which waits for `AuthService.syncProfile()` (`/auth/me/` once per session) and fails with `MarketplaceAccessError` without sending when the map says no. A 403 that still arrives is logged in dev; show `marketplaceErrorMessage()` (`shared/utils/marketplace-error.ts`).
 - **Routes:** `canActivate: [marketplaceGuard]` + `data: marketplaceRoute('<feature>')`; forbidden URLs redirect to the user's marketplace home before anything loads.
 - **Navigation:** `MarketplaceNavComponent` (pages) and the producer sidebar render `access.tabs()`; non-active accounts see a notice instead of the missing tabs.
@@ -151,6 +153,7 @@ All uploads use the multipart flow through `MultipartUploadService`. Movie files
 ### Marketplace purchases (yearly plans)
 
 Prices are admin-set (`/admin/marketplace-settings`); plans last one year and renewals stack after the current year:
+
 - **Actor membership** (default Frw 5,000/yr, `/actor/membership`): talent video uploads (no per-video fee), a place in the producer directory, applying to casting calls.
 - **Producer Full plan** (Frw 15,000/yr): actor directory + unlimited casting calls (the wizard and My Castings publish via `CastingService.publishWithPlan()` when the casting quote says `included`).
 - **Producer View-only plan** (Frw 10,000/yr): actor directory; each casting call pays the per-call fee (Frw 5,000), as do producers with no plan. Both plans are bought on `/producer/access` ("My plan").
@@ -188,6 +191,7 @@ ngx-translate with `src/assets/i18n/en.json` and `rw.json` (English fallback). A
 ### Environment & API
 
 `environment.apiUrl` is the same-origin path `/api`, so the refresh cookie is first-party:
+
 - Vercel: `npm run build:vercel` runs `scripts/vercel-output.mjs`, which writes the Build Output API routes: `/api/*` and `/sitemap.xml` proxy to `BACKEND_ORIGIN` (Vercel env var; production defaults to `https://ikigembe-backend.onrender.com`, previews must set it, e.g. the staging API), crawler routes for `/movie/:id` and `/casting/:id`, then the SPA fallback. `vercel.json` only names the build command. Environments and the release flow: `docs/environments.md`.
 - Development: `ng serve` proxies `/api` to `http://localhost:8000` (`proxy.conf.json`). Point `target` at the Render URL to develop against the hosted API.
 

@@ -116,11 +116,13 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
       </div>
       <div class="kpi-body">
-        <div class="kpi-label">{{ 'dashboard.kpi.watchTime' | translate }}</div>
-        <div class="kpi-value">{{ fmtNum(rangeStats().watchTime) }}h</div>
+        <div class="kpi-label" [title]="'dashboard.kpi.watchCoverage' | translate">{{ 'dashboard.kpi.watchTime' | translate }}</div>
+        <div class="kpi-value">{{ rangeStats().watchTime | number:'1.0-2' }}h</div>
         <div class="kpi-growth kpi-growth--teal">
           <svg viewBox="0 0 24 24" fill="currentColor" class="arrow-up"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/></svg>
-          +{{ rangeStats().watchGrowth }}% {{ 'dashboard.kpi.vsPeriod' | translate }}
+          @if (rangeStats().watchGrowth !== null) {
+            {{ rangeStats().watchGrowth | number:'1.0-1' }}% {{ 'dashboard.kpi.vsPeriod' | translate }}
+          } @else { — }
         </div>
       </div>
     </div>

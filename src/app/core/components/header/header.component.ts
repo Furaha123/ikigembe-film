@@ -1,10 +1,10 @@
+import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 import {
   Component, DestroyRef, HostListener, inject, input, signal, computed,
   ViewChild, ElementRef, OnInit, OnDestroy
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LanguageService } from '../../services/language.service';
 import { RETURN_URL_PARAM, safeReturnUrl } from '../../../shared/utils/safe-redirect';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -16,10 +16,11 @@ import { MarketplaceAccessService } from '../../access/marketplace-access.servic
 import { MovieService } from '../../../shared/services/movie.service';
 import { InboxService, UserNotification } from '../../services/inbox.service';
 import { IVideoContent } from '../../../shared/models/video-content.interface';
+import { ProducerUpgradeDialogComponent } from '../../../shared/components/producer-upgrade-dialog/producer-upgrade-dialog.component';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, CommonModule, TranslatePipe],
+  imports: [LanguageSwitcherComponent, RouterLink, RouterLinkActive, CommonModule, TranslatePipe, ProducerUpgradeDialogComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })
@@ -34,7 +35,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private readonly translate    = inject(TranslateService);
   private readonly document     = inject(DOCUMENT);
   private readonly marketplace  = inject(MarketplaceAccessService);
-  readonly lang                 = inject(LanguageService);
 
   readonly isLoggedIn     = this.authService.isLoggedIn;
 
@@ -71,6 +71,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   @ViewChild('accountToggle') accountToggle?: ElementRef<HTMLButtonElement>;
   @ViewChild('inboxToggle') inboxToggle?: ElementRef<HTMLButtonElement>;
   @ViewChild('mobileToggle') mobileToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild(ProducerUpgradeDialogComponent) private producerUpgrade!: ProducerUpgradeDialogComponent;
   private searchFocusTimer?: ReturnType<typeof setTimeout>;
 
   private searchSubject = new Subject<string>();
@@ -89,7 +90,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
           { label: 'My List',   labelKey: 'header.nav.myList',    route: '/my-list' },
           { label: 'Producers', labelKey: 'header.nav.producers', route: '/producers' },
           ...(this.marketplace.can('casting-calls')
-            ? [{ label: 'Actors Casting', labelKey: 'header.nav.actorsCasting', route: '/actors-casting' }]
+            ? [{ label: 'Actors & casting', labelKey: 'home.actorsCasting.title', route: '/actors-casting' }]
             : []),
         ]);
 
@@ -126,8 +127,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
     return here ? { [RETURN_URL_PARAM]: here } : {};
   }
 
-  toggleLanguage() {
-    this.lang.toggle();
+  openProducerUpgrade(trigger: HTMLElement): void {
+    this.closeMobileMenu();
+    this.producerUpgrade.open(trigger);
   }
 
   @HostListener('window:scroll')

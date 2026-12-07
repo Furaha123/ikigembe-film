@@ -43,7 +43,12 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   loadingOverview = signal(true);
   loadingTrend    = signal(true);
   loadingTx       = signal(true);
-  /** Talent videos waiting for moderation (total of the review queue); null if it couldn't load. */
+
+  readonly watchingTime = computed(() => {
+    const total = this.overview()?.total_watch_seconds;
+    if (total == null) return null;
+    return { hours: Math.floor(total / 3600), minutes: Math.floor(total / 60) % 60, seconds: total % 60 };
+  });
 
   activeTab = signal<ChartTab>('revenue');
 

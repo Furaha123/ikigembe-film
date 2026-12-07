@@ -132,39 +132,7 @@
           </a>
         }
 
-        <!-- ── Language switcher ── -->
-        <div class="lang-menu">
-          <button class="lang-trigger" (click)="toggleLangDropdown($event)" [attr.aria-label]="'producerUi.layout.changeLanguage' | translate" [attr.aria-expanded]="showLangDropdown()">
-            <span class="lang-icon" aria-hidden="true">文A</span>
-            <span class="lang-code">{{ lang.currentLang() === 'en' ? 'English' : 'Kinyarwanda' }}</span>
-            <svg class="lang-chevron" [class.open]="showLangDropdown()" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-              <path d="M7 10l5 5 5-5z"/>
-            </svg>
-          </button>
-
-          @if (showLangDropdown()) {
-            <div class="lang-dropdown">
-              <button class="lang-option" [class.active]="lang.currentLang() === 'en'" (click)="selectLanguage('en')">
-                <span class="lang-flag">🇬🇧</span>
-                <span class="lang-name">English</span>
-                @if (lang.currentLang() === 'en') {
-                  <svg class="lang-check" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                    <path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.5z"/>
-                  </svg>
-                }
-              </button>
-              <button class="lang-option" [class.active]="lang.currentLang() === 'rw'" (click)="selectLanguage('rw')">
-                <span class="lang-flag">🇷🇼</span>
-                <span class="lang-name">Kinyarwanda</span>
-                @if (lang.currentLang() === 'rw') {
-                  <svg class="lang-check" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                    <path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.5z"/>
-                  </svg>
-                }
-              </button>
-            </div>
-          }
-        </div>
+        <app-language-switcher />
 
         <!-- ── Notification bell ── -->
         <div class="notif-menu">

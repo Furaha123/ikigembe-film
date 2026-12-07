@@ -22,8 +22,9 @@ export interface DashboardOverview {
   total_movies: number;
   total_views: number;
   pending_submissions: number;
-  actors_with_approved_videos: number;
-  marketplace_payments_confirmed: number;
+  total_watch_seconds: number;
+  web_visitors: number;
+  subscriptions_confirmed: number;
   financials: DashboardFinancials;
 }
 

@@ -155,7 +155,8 @@
       "watchTime": "Igihe cyo Kureba (amasaha)",
       "revenue": "Inyungu Zawe Zetekerezwa",
       "revenueSubtitle": "Iyungurwa ry'ibiri byose",
-      "vsPeriod": "ugereranyije n'igihe gishize"
+      "vsPeriod": "ugereranyije n'igihe gishize",
+      "watchCoverage": "Ibihe byatoranyijwe birimo igihe cyo kureba cyanditswe kuva ibarura rya buri munsi ryatangira."
     },
     "tabs": {
       "views": "Ibyarebwe",
@@ -775,8 +776,8 @@
       "videos": "Talent videos",
       "profile": "Actor profile",
       "myCastingCalls": "Amatangazo yanjye yo gushaka abakinnyi",
-      "findActors": "Actors directory",
-      "postCasting": "Post casting",
+      "findActors": "Shaka abakinnyi",
+      "postCasting": "Tangaza ko ushaka abakinnyi",
       "castingApplications": "Applications",
       "myAccess": "My plan",
       "submitTalent": "Show your talent",
@@ -902,11 +903,23 @@
       "membershipNeeded": "Your actor membership is not active: new uploads and your place in the directory need it."
     },
     "casting": {
-      "title": "Casting calls",
-      "subtitle": "Open roles from producers on Ikigembe.",
+      "title": "Amatangazo yo gushaka abakinnyi",
+      "subtitle": "Reba amatangazo y'abashaka abakinnyi akiri kwakira ubusabe n'ayarangiye kuri Ikigembe.",
+      "availability": {
+        "label": "Imiterere y'ubusabe",
+        "all": "Yose",
+        "open": "Aracyakira ubusabe",
+        "expired": "Yarangiye",
+        "empty": {
+          "all": "Nta matangazo yabonetse.",
+          "open": "Nta matangazo akiri kwakira ubusabe yabonetse.",
+          "expired": "Nta matangazo yarangiye yabonetse."
+        }
+      },
+      "applicationsClosed": "Ubusabe bwarafunzwe",
       "empty": "There are no open casting calls right now.",
       "roles": "Roles",
-      "deadline": "Deadline",
+      "deadline": "Itariki ntarengwa",
       "notFound": "Iri tangazo ntiriboneka cyangwa ntirikiriho.",
       "closed": "Iri tangazo ntiricyakira ubusabe.",
       "backToList": "Back to casting calls",
@@ -918,7 +931,7 @@
       "applied": "Your application was sent.",
       "applyFailed": "Could not send your application. Please try again.",
       "viewDetails": "View details",
-      "count": "{{n}} open casting calls",
+      "count": "Amatangazo {{n}}",
       "producer": "Producer",
       "published": "Published",
       "about": "About this casting",
@@ -1092,12 +1105,10 @@
       "leaveConfirm": "You have unsaved changes. Leave this page anyway?"
     },
     "hub": {
-      "title": "Gushaka abakinnyi",
-      "subtitle": "Shaka umwanya wo gukina, ereka abatunganya filime impano yawe, cyangwa ushake abakinnyi ba filime yawe.",
-      "browseTitle": "Shaka umwanya wo gukina",
+      "browseTitle": "Reba amatangazo yo gushaka abakinnyi",
       "browseText": "Reba amatangazo akiriho maze usabe umwanya wo gukina ukoresheje videwo zigaragaza impano yawe.",
       "browseAction": "Reba amatangazo yo gushaka abakinnyi",
-      "talentTitle": "Kora umwirondoro wawe nk'umukinnyi",
+      "talentTitle": "Erekana impano yawe",
       "talentText": "Kora umwirondoro wawe, ube umunyamuryango, hanyuma ushyireho videwo zereka abatunganya filime ibyo ushoboye.",
       "talentAction": "Erekana impano yawe",
       "talentViewersOnly": "Umwirondoro w'umukinnyi ugenewe abafite konti y'ureba filime. Abatunganya filime bashobora gushyiraho amatangazo no gushaka abakinnyi.",
@@ -1142,17 +1153,13 @@
       "stepPay": "Review",
       "stepDone": "Submitted",
       "welcomeTitle": "Before you start",
-      "welcomeText": "A talent video shows producers your acting, reactions and voice. Live videos make your profile visible in the producer actor directory.",
-      "guideTitle": "Recording tips",
-      "guideFace": "Keep your face clearly visible.",
-      "guideSound": "Make sure your voice is clear, with little background noise.",
-      "guideLight": "Record in good light, facing the light source.",
+      "guideFace": "Keep your face visible and light it from the front.",
+      "guideSound": "Speak clearly and minimize background noise.",
       "guideSkills": "Show your acting, a reaction and your voice.",
-      "guideLength": "At most {{max}} minutes. Accepted formats: {{types}}.",
+      "guideLength": "{{types}} only, up to {{max}} minutes.",
       "feeTitle": "Membership",
-      "feeText": "One yearly actor membership covers all your talent videos, your place in the actor directory and your casting applications.",
-      "moderationText": "After upload we check the file type, size and length. A video that passes goes live straight away; one that fails can be uploaded again. Videos that break the rules can be removed later.",
-      "visibilityText": "Your live videos are shown to producers with a plan while your membership is active. They can also see the contact details in your profile.",
+      "moderationText": "Videos go live after file type, size and length checks. If a check fails, you can upload again.",
+      "visibilityText": "While your membership is active, producers with a plan can see your live videos and profile contact details in the actor directory.",
       "start": "Start",
       "detailsTitle": "Your details",
       "detailsText": "These come from your actor profile.",
@@ -1180,7 +1187,7 @@
       "tooLarge": "This video is larger than 500 MB. Compress it and try again.",
       "limits": "MP4 or MOV, up to 500 MB and 5 minutes.",
       "replacing": "You are replacing a live video. It stays visible to producers until the new one passes the upload checks.",
-      "memberUntil": "Your membership is active until {{date}} — upload as many videos as you like.",
+      "memberUntil": "Active until {{date}} · Unlimited uploads",
       "membershipNeeded": "Uploading talent videos needs the yearly actor membership.",
       "upload": "Upload video"
     },
@@ -1620,7 +1627,7 @@
       "finance": "Revenue periods",
       "abuseReports": "Abuse reports",
       "marketplaceModeration": "Moderation",
-      "marketplaceMembers": "Members",
+      "marketplaceMembers": "Ubunyamuryango",
       "payouts": "Producer payouts",
       "diagnostics": "Diagnostics",
       "usage": "Usage estimates",
@@ -2099,10 +2106,14 @@
         "noPendingWithdrawals": "No pending requests",
         "actionNeeded": "Action needed",
         "pendingReview": "pending review",
-        "actorsWithVideos": "Actors with approved videos",
-        "inDirectory": "In actor directory",
-        "marketplacePayments": "Confirmed marketplace payments",
-        "confirmedPayments": "All confirmed",
+        "subscriptions": "Ubunyamuryango",
+        "subscriptionPayments": "Ubwishyu bw'ubunyamuryango bwemejwe",
+        "watchingTime": "Igihe cyose cyo kureba",
+        "watchingTimeScope": "Igihe cyo kureba filime cyanditswe",
+        "hourMinute": "Amasaha {{hours}} n'iminota {{minutes}}",
+        "seconds": "Amasegonda {{seconds}}",
+        "webVisitors": "Abasura urubuga",
+        "webVisitorsScope": "Mucukumbuzi zitandukanye mu minsi 30 ishize",
         "totalViews": "Total Views",
         "filmViews": "Film views"
       },
@@ -2669,7 +2680,7 @@
         "simulated": "Amafaranga y’igerageza",
         "unavailable": "Igiteranyo cy’amafaranga ntikiboneka ubu."
       },
-      "title": "Members",
+      "title": "Ubunyamuryango",
       "subtitle": "Actors and producers with a yearly plan: one row per person and plan, renewals included.",
       "activeNow": "Active right now",
       "activePlan": {
@@ -3260,6 +3271,8 @@
   },
   "producersPage": {
     "filmCountOne": "{{n}} film",
+    "viewCountOne": "Yarebwe inshuro {{n}}",
+    "viewCountOther": "Yarebwe inshuro {{n}}",
     "filmCountOther": "{{n}} films",
     "list": {
       "seoTitle": "Browse by Producer",
@@ -3282,6 +3295,11 @@
       "browseAll": "Browse all producers",
       "allProducers": "All producers",
       "filmsBy": "Films by",
+      "bioEmpty": "Uyu mutunganya filime ntarashyiraho umwirondoro.",
+      "bioMore": "Soma ibindi",
+      "about": "Umwirondoro",
+      "role": "Umutunganya filime",
+      "bioLess": "Gabanya",
       "pageOf": "Page {{page}} of {{total}}",
       "noFilms": "No films available from this producer yet.",
       "free": "Free",
@@ -3371,7 +3389,6 @@
       "home": "Ahabanza",
       "myList": "Urutonde rwanjye",
       "producers": "Ba producer",
-      "actorsCasting": "Gushaka abakinnyi",
       "films": "Filime"
     },
     "toggleNav": "Fungura/funga menu",
@@ -3824,7 +3841,7 @@
     "layout": {
       "browseHomepage": "Browse Homepage",
       "toggleSidebar": "Toggle sidebar",
-      "changeLanguage": "Change language",
+      "changeLanguage": "Hindura ururimi",
       "producer": "Producer",
       "minutesAgo": "{{n}}m ago",
       "hoursAgo": "{{n}}h ago",
@@ -4006,7 +4023,7 @@
     },
     "actorsCasting": {
       "title": "Abakinnyi n'ijonjora",
-      "text": "Abakinnyi bereka abatunganya filime impano zabo, abatunganya filime nabo bakabona abakinnyi ba filime nshya.",
+      "text": "Reba amatangazo yo gushaka abakinnyi, ereka abatunganya filime impano yawe, cyangwa ushake abakinnyi ba filime yawe.",
       "link": "Menya byinshi ku bakinnyi n'ijonjora"
     }
   },
@@ -4038,6 +4055,10 @@
     "apply": "Shakisha",
     "clear": "Siba ibyatoranyijwe",
     "count": "Filime {{n}}",
+    "pagination": "Impapuro z'urutonde rwa filime",
+    "pageOf": "Urupapuro rwa {{page}} kuri {{total}}",
+    "free": "Ubuntu",
+    "owned": "Yaraguzwe",
     "error": "Ntitwashoboye gufungura urutonde rwa filime.",
     "noMatch": "Nta filime ihuye n'ibyo watoranyije.",
     "empty": "Nta filime iraboneka."

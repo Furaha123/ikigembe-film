@@ -227,38 +227,63 @@
       </div>
     </a>
 
-    <!-- Actors with approved videos -->
-    <a routerLink="/admin/marketplace" class="scard">
+    <a routerLink="/admin/marketplace/members" class="scard">
       <div class="scard__head">
-        <span class="scard__label">{{ 'admin.dashboard.stats.actorsWithVideos' | translate }}</span>
+        <span class="scard__label">{{ 'admin.dashboard.stats.subscriptions' | translate }}</span>
         <div class="scard__icon scard__icon--teal">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
         </div>
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ overview()?.actors_with_approved_videos ?? 0 }} }
+        @else { {{ (overview()?.subscriptions_confirmed | number) ?? '—' }} }
       </div>
       <div class="scard__footer">
-        <span class="scard__sub">{{ 'admin.dashboard.stats.inDirectory' | translate }}</span>
+        <span class="scard__sub">{{ 'admin.dashboard.stats.subscriptionPayments' | translate }}</span>
         <svg class="scard__arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
       </div>
     </a>
 
-    <!-- Marketplace payments confirmed -->
     <div class="scard">
       <div class="scard__head">
-        <span class="scard__label">{{ 'admin.dashboard.stats.marketplacePayments' | translate }}</span>
-        <div class="scard__icon scard__icon--teal">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+        <span class="scard__label">{{ 'admin.dashboard.stats.watchingTime' | translate }}</span>
+        <div class="scard__icon scard__icon--gold">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="scard__value">
+        @let time = watchingTime();
+        @if (loadingOverview()) { <span class="skel skel-lg"></span> }
+        @else if (time) {
+          @if (time.hours || time.minutes) {
+            {{ 'admin.dashboard.stats.hourMinute' | translate: { hours: (time.hours | number), minutes: (time.minutes | number) } }}
+          } @else {
+            {{ 'admin.dashboard.stats.seconds' | translate: { seconds: (time.seconds | number) } }}
+          }
+        } @else { — }
+      </div>
+      <div class="scard__footer">
+        <span class="scard__sub">{{ 'admin.dashboard.stats.watchingTimeScope' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="scard">
+      <div class="scard__head">
+        <span class="scard__label">{{ 'admin.dashboard.stats.webVisitors' | translate }}</span>
+        <div class="scard__icon scard__icon--gold">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+          </svg>
         </div>
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ fmtNum(overview()?.marketplace_payments_confirmed ?? 0) }} }
+        @else { {{ (overview()?.web_visitors | number) ?? '—' }} }
       </div>
       <div class="scard__footer">
-        <span class="scard__sub">{{ 'admin.dashboard.stats.confirmedPayments' | translate }}</span>
+        <span class="scard__sub">{{ 'admin.dashboard.stats.webVisitorsScope' | translate }}</span>
       </div>
     </div>
 

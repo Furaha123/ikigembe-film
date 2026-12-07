@@ -1,12 +1,14 @@
-@use '../../../shared/styles/brand' as brand;
+@use "../../../shared/styles/brand" as brand;
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-$gold:   brand.$gold;
-$gold-dim: rgba(195, 162, 80,0.45);
-$border: rgba(255,255,255,0.06);
-$muted:  #94a3b8;
+$gold: brand.$gold;
+$gold-dim: rgba(195, 162, 80, 0.45);
+$border: rgba(255, 255, 255, 0.06);
+$muted: #94a3b8;
 
 // ── Host ──────────────────────────────────────────────
 :host {
@@ -17,7 +19,7 @@ $muted:  #94a3b8;
 // ── Header base ───────────────────────────────────────
 header {
   position: fixed;
-  top: 0;
+  top: var(--ik-demo-banner-height, 0px);
   left: 0;
   right: 0;
   z-index: 50;
@@ -26,14 +28,22 @@ header {
   align-items: center;
   justify-content: space-between;
   padding: 0 2rem;
-  transition: background 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    backdrop-filter 0.3s ease;
 
   // Initial: dark-to-transparent gradient so content is readable over hero images.
   &::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 60%, transparent 100%);
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.85) 0%,
+      rgba(0, 0, 0, 0.35) 60%,
+      transparent 100%
+    );
     pointer-events: none;
     z-index: 0;
     opacity: 1;
@@ -47,11 +57,16 @@ header {
     -webkit-backdrop-filter: blur(14px) saturate(1.4);
     border-bottom: 1px solid $border;
 
-    &::before { opacity: 0; }
+    &::before {
+      opacity: 0;
+    }
   }
 
   // All direct children sit above the gradient pseudo-element.
-  > * { position: relative; z-index: 1; }
+  > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 // ── Left side ─────────────────────────────────────────
@@ -66,7 +81,10 @@ header {
     flex-shrink: 0;
     min-width: 0;
     border-radius: 6px;
-    &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
+    &:focus-visible {
+      outline: 2px solid $gold;
+      outline-offset: 2px;
+    }
 
     img {
       height: 112px;
@@ -83,7 +101,8 @@ header {
     padding: 0;
 
     li {
-      a {
+      a,
+      button.producer-cta {
         display: inline-flex;
         align-items: center;
         position: relative;
@@ -93,10 +112,15 @@ header {
         font-size: 0.83rem;
         font-weight: 500;
         border-radius: 6px;
-        transition: color 0.18s, background 0.18s;
+        transition:
+          color 0.18s,
+          background 0.18s;
         white-space: nowrap;
 
-        &:hover { color: #fff; background: rgba(255,255,255,0.05); }
+        &:hover {
+          color: #fff;
+          background: rgba(255, 255, 255, 0.05);
+        }
 
         &:focus-visible {
           outline: 2px solid $gold;
@@ -109,7 +133,7 @@ header {
           font-weight: 600;
 
           &::after {
-            content: '';
+            content: "";
             position: absolute;
             bottom: -2px;
             left: 50%;
@@ -121,8 +145,10 @@ header {
           }
         }
 
-        // "Become a Producer" — elegant outline pill
+        // "Become Producer" — elegant outline pill
         &.producer-cta {
+          font-family: inherit;
+          cursor: pointer;
           margin-left: 0.35rem;
           padding: 0.35rem 0.9rem;
           border: 1px solid $gold-dim;
@@ -131,9 +157,14 @@ header {
           font-size: 0.78rem;
           font-weight: 600;
           background: transparent;
-          transition: background 0.18s, border-color 0.18s, color 0.18s;
+          transition:
+            background 0.18s,
+            border-color 0.18s,
+            color 0.18s;
 
-          &::after { display: none; }
+          &::after {
+            display: none;
+          }
 
           &:hover {
             background: rgba($gold, 0.1);
@@ -166,15 +197,22 @@ header {
     font-size: 0.78rem;
     font-weight: 600;
     white-space: nowrap;
-    transition: background 0.18s, border-color 0.18s;
+    transition:
+      background 0.18s,
+      border-color 0.18s;
 
     &:hover {
       background: rgba($gold, 0.1);
       border-color: $gold;
     }
 
-    &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
-    svg { flex-shrink: 0; }
+    &:focus-visible {
+      outline: 2px solid $gold;
+      outline-offset: 2px;
+    }
+    svg {
+      flex-shrink: 0;
+    }
   }
 
   // Generic icon button (search, bell)
@@ -188,14 +226,28 @@ header {
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    transition: color 0.18s, background 0.18s;
+    transition:
+      color 0.18s,
+      background 0.18s;
     position: relative;
 
-    svg { width: 20px; height: 20px; display: block; }
+    svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
 
-    &:hover { color: #fff; background: rgba(255,255,255,0.07); }
-    &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
-    &.active { color: $gold; }
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.07);
+    }
+    &:focus-visible {
+      outline: 2px solid $gold;
+      outline-offset: 2px;
+    }
+    &.active {
+      color: $gold;
+    }
   }
 
   // ── Search ────────────────────────────────────────
@@ -215,14 +267,20 @@ header {
     border: 1px solid transparent;
     border-radius: 8px;
     padding: 0;
-    transition: width 0.28s ease, padding 0.28s ease, border-color 0.28s ease;
+    transition:
+      width 0.28s ease,
+      padding 0.28s ease,
+      border-color 0.28s ease;
 
-    &:focus-within { outline: 2px solid $gold; outline-offset: 2px; }
+    &:focus-within {
+      outline: 2px solid $gold;
+      outline-offset: 2px;
+    }
 
     &.open {
       width: 220px;
       padding: 0.35rem 0.65rem;
-      border-color: rgba(255,255,255,0.25);
+      border-color: rgba(255, 255, 255, 0.25);
     }
 
     .search-icon-inner {
@@ -241,13 +299,15 @@ header {
       font-size: 0.85rem;
       font-family: inherit;
       min-width: 0;
-      &::placeholder { color: #555; }
+      &::placeholder {
+        color: #555;
+      }
     }
 
     .search-spinner {
       width: 13px;
       height: 13px;
-      border: 2px solid rgba(255,255,255,0.15);
+      border: 2px solid rgba(255, 255, 255, 0.15);
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -263,7 +323,9 @@ header {
       display: flex;
       align-items: center;
       flex-shrink: 0;
-      &:hover { color: #fff; }
+      &:hover {
+        color: #fff;
+      }
     }
   }
 
@@ -273,10 +335,10 @@ header {
     right: 0;
     width: 320px;
     background: #141418;
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
     z-index: 200;
     max-height: 420px;
     overflow-y: auto;
@@ -296,15 +358,19 @@ header {
     width: 100%;
     background: none;
     border: none;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
     padding: 0.65rem 0.85rem;
     cursor: pointer;
     text-align: left;
     transition: background 0.15s;
     font-family: inherit;
 
-    &:last-child { border-bottom: none; }
-    &:hover { background: rgba(255,255,255,0.05); }
+    &:last-child {
+      border-bottom: none;
+    }
+    &:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
   }
 
   .result-thumb {
@@ -314,7 +380,11 @@ header {
     overflow: hidden;
     flex-shrink: 0;
     background: #1c1c1c;
-    img { width: 100%; height: 100%; object-fit: cover; }
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   }
 
   .result-thumb-placeholder {
@@ -342,27 +412,22 @@ header {
     text-overflow: ellipsis;
   }
 
-  .result-price { font-size: 0.72rem; color: $gold; font-weight: 600; }
-  .result-free  { font-size: 0.72rem; color: #34d399; font-weight: 600; }
-  .result-arrow { color: #444; flex-shrink: 0; }
+  .result-price {
+    font-size: 0.72rem;
+    color: $gold;
+    font-weight: 600;
+  }
+  .result-free {
+    font-size: 0.72rem;
+    color: #34d399;
+    font-weight: 600;
+  }
+  .result-arrow {
+    color: #444;
+    flex-shrink: 0;
+  }
 
   // ── Sign in button ────────────────────────────────
-  .lang-btn {
-    min-height: 34px;
-    min-width: 34px;
-    padding: 0 0.5rem;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 6px;
-    background: transparent;
-    color: $muted;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    transition: color 0.18s, border-color 0.18s;
-    &:hover { color: #fff; border-color: rgba(255,255,255,0.35); }
-    &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; }
-  }
 
   .sign-in-link {
     display: inline-flex;
@@ -374,8 +439,16 @@ header {
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
-    &:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-    &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; border-radius: 4px; }
+    &:hover {
+      color: #fff;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    &:focus-visible {
+      outline: 2px solid $gold;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
   }
 
   .get-started-btn {
@@ -391,12 +464,19 @@ header {
     text-decoration: none;
     white-space: nowrap;
     transition: opacity 0.18s;
-    &:hover { opacity: 0.88; }
-    &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    &:hover {
+      opacity: 0.88;
+    }
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
   }
 
   // ── Inbox bell ─────────────────────────────────────
-  .inbox-wrapper { position: relative; }
+  .inbox-wrapper {
+    position: relative;
+  }
 
   .notification-btn {
     position: relative;
@@ -409,7 +489,7 @@ header {
       height: 8px;
       background: #ef4444;
       border-radius: 50%;
-      border: 1.5px solid rgba(8,8,12,0.9);
+      border: 1.5px solid rgba(8, 8, 12, 0.9);
       font-size: 0;
 
       // Show count on larger badge when > 1 item
@@ -435,9 +515,9 @@ header {
     right: 0;
     width: 340px;
     background: #0f0f14;
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
-    box-shadow: 0 16px 48px rgba(0,0,0,0.8);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
     z-index: 200;
     overflow: hidden;
 
@@ -452,10 +532,14 @@ header {
     align-items: center;
     justify-content: space-between;
     padding: 0.85rem 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
-  .inbox-title { font-size: 0.84rem; font-weight: 700; color: #e5e5e5; }
+  .inbox-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #e5e5e5;
+  }
 
   .inbox-mark-all {
     background: none;
@@ -465,7 +549,9 @@ header {
     cursor: pointer;
     padding: 0;
     font-family: inherit;
-    &:hover { text-decoration: underline; }
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   .inbox-empty {
@@ -475,7 +561,10 @@ header {
     font-size: 0.84rem;
   }
 
-  .inbox-list { max-height: 340px; overflow-y: auto; }
+  .inbox-list {
+    max-height: 340px;
+    overflow-y: auto;
+  }
 
   .inbox-item {
     display: flex;
@@ -484,30 +573,49 @@ header {
     width: 100%;
     background: none;
     border: none;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
     padding: 0.8rem 1rem;
     cursor: pointer;
     text-align: left;
     font-family: inherit;
     transition: background 0.15s;
 
-    &:last-child { border-bottom: none; }
-    &:hover { background: rgba(255,255,255,0.03); }
-    &.unread { background: rgba($gold, 0.05); }
-    &.unread:hover { background: rgba($gold, 0.09); }
+    &:last-child {
+      border-bottom: none;
+    }
+    &:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    &.unread {
+      background: rgba($gold, 0.05);
+    }
+    &.unread:hover {
+      background: rgba($gold, 0.09);
+    }
   }
 
   .inbox-type-icon {
     flex-shrink: 0;
     margin-top: 0.1rem;
     color: #888;
-    &--check   { color: #4ade80; }
-    &--warning { color: #f87171; }
-    &--play    { color: #60a5fa; }
-    &--film    { color: $gold; }
+    &--check {
+      color: #4ade80;
+    }
+    &--warning {
+      color: #f87171;
+    }
+    &--play {
+      color: #60a5fa;
+    }
+    &--film {
+      color: $gold;
+    }
   }
 
-  .inbox-body { flex: 1; min-width: 0; }
+  .inbox-body {
+    flex: 1;
+    min-width: 0;
+  }
 
   .inbox-message {
     font-size: 0.81rem;
@@ -517,10 +625,15 @@ header {
     word-break: break-word;
   }
 
-  .inbox-time { font-size: 0.7rem; color: #555; }
+  .inbox-time {
+    font-size: 0.7rem;
+    color: #555;
+  }
 
   // ── User menu ─────────────────────────────────────
-  .user-menu { position: relative; }
+  .user-menu {
+    position: relative;
+  }
 
   .user-menu-trigger {
     display: flex;
@@ -531,8 +644,14 @@ header {
     border: none;
     padding: 0;
     transition: opacity 0.18s;
-    &:hover { opacity: 0.85; }
-    &:focus-visible { outline: 2px solid $gold; outline-offset: 2px; border-radius: 6px; }
+    &:hover {
+      opacity: 0.85;
+    }
+    &:focus-visible {
+      outline: 2px solid $gold;
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
 
     // Avatar — circular with amber ring
     .avatar {
@@ -561,7 +680,9 @@ header {
       height: 18px;
       color: $muted;
       transition: transform 0.2s;
-      &.open { transform: rotate(180deg); }
+      &.open {
+        transform: rotate(180deg);
+      }
     }
   }
 
@@ -570,11 +691,11 @@ header {
     top: calc(100% + 10px);
     right: 0;
     background: #0f0f14;
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     min-width: 205px;
     padding: 0.4rem 0;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
     z-index: 100;
 
     .dropdown-user {
@@ -603,7 +724,7 @@ header {
 
     .dropdown-divider {
       border: none;
-      border-top: 1px solid rgba(255,255,255,0.06);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
       margin: 0.2rem 0;
     }
 
@@ -621,25 +742,47 @@ header {
       text-decoration: none;
       color: #d0d0d0;
       font-family: inherit;
-      transition: background 0.15s, color 0.15s;
+      transition:
+        background 0.15s,
+        color 0.15s;
 
-      &:hover:not(:disabled) { background: rgba(255,255,255,0.05); color: #fff; }
-      &:focus-visible { outline: 2px solid $gold; outline-offset: -2px; }
+      &:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.05);
+        color: #fff;
+      }
+      &:focus-visible {
+        outline: 2px solid $gold;
+        outline-offset: -2px;
+      }
 
-      svg { width: 15px; height: 15px; flex-shrink: 0; color: #666; }
-      &:hover svg { color: $muted; }
+      svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        color: #666;
+      }
+      &:hover svg {
+        color: $muted;
+      }
 
       &.logout {
         color: #f87171;
-        svg { color: #f87171; }
-        &:hover:not(:disabled) { background: rgba(248,113,113,0.08); }
-        &:disabled { opacity: 0.5; cursor: not-allowed; }
+        svg {
+          color: #f87171;
+        }
+        &:hover:not(:disabled) {
+          background: rgba(248, 113, 113, 0.08);
+        }
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
       }
 
       .logout-spinner {
         width: 13px;
         height: 13px;
-        border: 2px solid rgba(248,113,113,0.3);
+        border: 2px solid rgba(248, 113, 113, 0.3);
         border-top-color: #f87171;
         border-radius: 50%;
         animation: spin 0.7s linear infinite;
@@ -662,20 +805,37 @@ header {
   min-width: 44px;
   padding: 0.5rem;
   border-radius: 8px;
-  transition: color 0.18s, background 0.18s;
+  transition:
+    color 0.18s,
+    background 0.18s;
   position: relative;
   z-index: 1;
 
-  &:hover { color: #fff; background: rgba(255,255,255,0.07); }
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+  }
 
-  .icon-x     { display: none; }
-  .icon-burger { display: block; }
-  svg { width: 22px; height: 22px; display: block; }
+  .icon-x {
+    display: none;
+  }
+  .icon-burger {
+    display: block;
+  }
+  svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
 
   &.is-open {
     color: $gold;
-    .icon-burger { display: none; }
-    .icon-x { display: block; }
+    .icon-burger {
+      display: none;
+    }
+    .icon-x {
+      display: block;
+    }
   }
 }
 
@@ -693,7 +853,9 @@ header {
 
     .left {
       gap: 0.6rem;
-      .nav-list { display: none; }
+      .nav-list {
+        display: none;
+      }
 
       > .logo-link img {
         min-width: 0;
@@ -707,7 +869,9 @@ header {
 
       .dashboard-btn {
         padding: 0.4rem;
-        .dashboard-label { display: none; }
+        .dashboard-label {
+          display: none;
+        }
       }
 
       .search-input-wrap.open {
@@ -721,22 +885,24 @@ header {
     }
   }
 
-  .hamburger-btn { display: flex; }
+  .hamburger-btn {
+    display: flex;
+  }
 
   // Mobile drawer — slide in from top
   .mobile-drawer {
     display: block;
     position: fixed;
-    top: 56px;
+    top: calc(56px + var(--ik-demo-banner-height, 0px));
     left: 0;
     right: 0;
     background: rgba(8, 8, 14, 0.96);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     z-index: 299;
     padding: 0.5rem 0 0.75rem;
-    box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
     animation: slideDown 0.2s ease;
 
     .mobile-nav-list {
@@ -745,7 +911,9 @@ header {
       padding: 0;
 
       li {
-        a, span {
+        a,
+        button.producer-cta,
+        span {
           display: flex;
           align-items: center;
           min-height: 48px;
@@ -755,10 +923,15 @@ header {
           font-size: 0.9rem;
           font-weight: 500;
           border-left: 3px solid transparent;
-          transition: background 0.15s, color 0.15s;
+          transition:
+            background 0.15s,
+            color 0.15s;
           cursor: pointer;
 
-          &:hover { color: #fff; background: rgba(255,255,255,0.04); }
+          &:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.04);
+          }
         }
 
         a.active {
@@ -767,7 +940,7 @@ header {
           background: rgba($gold, 0.06);
         }
 
-        a.producer-cta {
+        .producer-cta {
           margin: 0.75rem 1rem 0;
           padding: 0.65rem 1rem;
           border-radius: 999px;
@@ -786,24 +959,41 @@ header {
             color: #e5c87a;
           }
         }
+
+        button.producer-cta {
+          width: calc(100% - 2rem);
+          font-family: inherit;
+        }
       }
     }
   }
 }
 
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 480px) {
-  header .right .user-menu-trigger .dropdown-icon { display: none; }
+  header .right .user-menu-trigger .dropdown-icon {
+    display: none;
+  }
   // The menu drawer carries "Get started" on phones; the bar keeps search, language and sign in.
-  header .right .get-started-btn { display: none; }
+  header .right .get-started-btn {
+    display: none;
+  }
 }
 
 @media (max-width: 380px) {
-  header { padding: 0 0.75rem; }
+  header {
+    padding: 0 0.75rem;
+  }
   header .right .search-input-wrap.open {
     width: min(140px, calc(100vw - 150px));
   }

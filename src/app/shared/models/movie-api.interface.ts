@@ -44,6 +44,7 @@ export interface ProducerSummary {
   id: number;
   name: string;
   movie_count: number;
+  total_views: number;
 }
 
 export interface ProducersListResponse {
@@ -140,6 +141,8 @@ export interface PlaybackSource {
 export interface WatchProgressPayload {
   progress_seconds: number;
   duration_seconds: number;
+  watch_session_id?: string;
+  watched_seconds?: number;
 }
 
 export interface WatchProgressResponse extends WatchProgressPayload {
@@ -155,6 +158,7 @@ export interface PlaybackProgress {
   position: number;
   duration: number;
   reason: PlaybackProgressReason;
+  watchSession?: { id: string; seconds: number };
 }
 
 export type CatalogSort = 'newest' | 'most_watched' | 'title' | 'release_soon';
@@ -173,6 +177,9 @@ export interface CatalogFilters {
 }
 
 export interface CatalogPage {
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
   page: number;
   page_size: number;
   total_results: number;
