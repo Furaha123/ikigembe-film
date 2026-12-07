@@ -17,12 +17,23 @@ export interface SeoConfig {
   image?: string;
   type?: 'website' | 'video.movie' | 'article';
   noIndex?: boolean;
+  canonicalPath?: string;
 }
 
 const SITE_NAME = 'Ikigembe';
 const BASE_URL  = 'https://ikigembe.com';
 const DEFAULT_IMAGE = `${BASE_URL}/assets/ikigembe.png`;
 const DEFAULT_DESC  = 'Stream award-winning African cinema — movies, short films, and documentaries from across the continent.';
+
+function socialImageUrl(image?: string | null): string {
+  if (!image?.trim()) return DEFAULT_IMAGE;
+  try {
+    const url = new URL(image, BASE_URL);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : DEFAULT_IMAGE;
+  } catch {
+    return DEFAULT_IMAGE;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -59,12 +70,12 @@ export class SeoService {
   set(config: SeoConfig, routeUrl = this.router.url) {
     const fullTitle  = config.title ? `${config.title} | ${SITE_NAME}` : SITE_NAME;
     const desc       = config.description ?? DEFAULT_DESC;
-    const image      = config.image       ?? DEFAULT_IMAGE;
+    const image      = socialImageUrl(config.image);
     const type       = config.type        ?? 'website';
     // Canonical URLs drop query strings and fragments (e.g. ?returnUrl=…).
     const path       = routeUrl.split(/[?#]/)[0];
-    const url        = `${BASE_URL}${path}`;
-    const privatePage = /^\/(browse|profile|my-list|actor|casting|producer|admin|login|register|forgot-password|reset-password|verify-email|verify-email-required)(\/|$)/.test(path);
+    const url        = `${BASE_URL}${config.canonicalPath ?? path}`;
+    const privatePage = /^\/(browse|profile|my-list|actor|casting|producer|admin|payment|login|register|forgot-password|reset-password|verify-email|verify-email-required)(\/|$)/.test(path);
 
     this.title.setTitle(fullTitle);
 
@@ -102,7 +113,7 @@ export class SeoService {
       '@type': 'Movie',
       name: movie.title,
       description: movie.overview ?? '',
-      image: movie.thumbnail_url ?? DEFAULT_IMAGE,
+      image: socialImageUrl(movie.thumbnail_url),
       dateCreated: movie.release_date ?? '',
       duration: movie.duration_minutes ? `PT${movie.duration_minutes}M` : undefined,
       genre: movie.genre ?? '',

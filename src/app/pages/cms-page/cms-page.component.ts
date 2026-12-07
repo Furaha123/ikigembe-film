@@ -12,6 +12,7 @@ import { TermsComponent } from '../terms/terms.component';
 import { RefundPolicyComponent } from '../refund-policy/refund-policy.component';
 
 type LoadResult = { page: CmsPage } | { missing: true };
+const TOP_LEVEL_SLUGS = new Set(['terms', 'about', 'privacy', 'contact', 'refund-policy']);
 
 /** Plain-text summary of HTML for the meta description (server + browser safe). */
 export function summarize(html: string, max = 155): string {
@@ -66,7 +67,12 @@ export class CmsPageComponent implements OnInit {
       if ('page' in result) {
         this.page.set(result.page);
         this.missing.set(false);
-        this.seo.set({ title: result.page.title, description: summarize(result.page.body) || result.page.title });
+        const slug = this.slug();
+        this.seo.set({
+          title: result.page.title,
+          description: summarize(result.page.body) || result.page.title,
+          canonicalPath: TOP_LEVEL_SLUGS.has(slug) ? `/${slug}` : undefined,
+        });
       } else {
         this.page.set(null);
         this.missing.set(true);

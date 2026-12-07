@@ -32,7 +32,7 @@ describe('SeoService navigation metadata', () => {
   });
 
   it('keeps protected routes noindex even when a page sets its own metadata', () => {
-    for (const path of ['/casting/2', '/actor/profile', '/producer/dashboard', '/admin/dashboard']) {
+    for (const path of ['/casting/2', '/actor/profile', '/producer/dashboard', '/admin/dashboard', '/payment/return']) {
       router.url = path;
       seo.set({ title: 'Account' });
       expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
@@ -40,6 +40,13 @@ describe('SeoService navigation metadata', () => {
     router.url = '/producers/2';
     seo.set({ title: 'Studio' });
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+  });
+
+  it('uses the primary page for canonical and sharing URLs and resolves relative images', () => {
+    seo.set({ canonicalPath: '/movie/12', image: '/assets/poster.jpg' });
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://ikigembe.com/movie/12');
+    expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe('https://ikigembe.com/movie/12');
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://ikigembe.com/assets/poster.jpg');
   });
 
   it('does not claim an aggregate rating count or director that the API does not provide', () => {
