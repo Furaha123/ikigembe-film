@@ -25,15 +25,39 @@ export interface AbuseReport {
   already_reported?: boolean;
 }
 
+export type AbusePriority = 'urgent' | 'standard';
+
 export interface AdminAbuseReport extends AbuseReport {
-  details: string;
-  resolution_note: string;
-  reporter: string;
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  /** In-app page where the item is moderated. */
   admin_link: string;
   open_reports_for_item: number;
+}
+
+export interface AdminAbuseReportDetail extends AdminAbuseReport {
+  details: string;
+  resolution_note: string;
+  reviewed_at: string | null;
+  content_owner: string | null;
+  reporter_reference: number;
+  history: Pick<AdminAbuseReportDetail, 'id' | 'category' | 'status' | 'reviewed_at'>[];
+}
+
+export interface AbuseQueueFilters {
+  status?: AbuseStatus | '';
+  target_type?: AbuseTargetType | '';
+  category?: AbuseCategory | '';
+  priority?: AbusePriority | '';
+  search?: string;
+  from_date?: string;
+  to_date?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface AbuseQueuePage {
+  results: AdminAbuseReport[];
+  counts: Record<AbuseStatus, number>;
+  count?: number;
+  urgent_count?: number;
 }
 
 /** Reporting public content, and the admin review queue. Reports never remove content by themselves. */
@@ -45,17 +69,22 @@ export class AbuseReportService {
     return this.http.post<AbuseReport>(`${environment.apiUrl}/abuse-reports/`, body);
   }
 
-  adminList(filters: { status?: AbuseStatus | ''; target_type?: AbuseTargetType | ''; page?: number; page_size?: number } = {}):
-    Observable<{ results: AdminAbuseReport[]; counts: Record<AbuseStatus, number>; count?: number }> {
-    let params = new HttpParams().set('status', filters.status ?? 'open');
-    if (filters.page) params = params.set('page', filters.page);
-    if (filters.page_size) params = params.set('page_size', filters.page_size);
-    if (filters.target_type) params = params.set('target_type', filters.target_type);
-    return this.http.get<{ results: AdminAbuseReport[]; counts: Record<AbuseStatus, number>; count?: number }>(
+  adminList(filters: AbuseQueueFilters = {}): Observable<AbuseQueuePage> {
+    let params = new HttpParams().set('status', filters.status ?? 'open').set('summary', '1');
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params = params.set(key, value);
+    }
+    return this.http.get<AbuseQueuePage>(
       `${environment.apiUrl}/admin/dashboard/abuse-reports/`, { params });
   }
 
-  resolve(id: number, status: 'actioned' | 'dismissed', note: string): Observable<AdminAbuseReport> {
-    return this.http.post<AdminAbuseReport>(`${environment.apiUrl}/admin/dashboard/abuse-reports/${id}/resolve/`, { status, note });
+  adminDetail(id: number): Observable<AdminAbuseReportDetail> {
+    return this.http.get<AdminAbuseReportDetail>(`${environment.apiUrl}/admin/dashboard/abuse-reports/${id}/`, {
+      transferCache: false,
+    });
+  }
+
+  resolve(id: number, status: 'actioned' | 'dismissed', note: string): Observable<AbuseReport> {
+    return this.http.post<AbuseReport>(`${environment.apiUrl}/admin/dashboard/abuse-reports/${id}/resolve/`, { status, note });
   }
 }

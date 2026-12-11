@@ -1,73 +1,108 @@
-import { ToastService } from '../../../shared/services/toast.service';
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject, signal, computed, viewChild, ElementRef, afterRenderEffect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy, Component, ElementRef, InjectionToken, NgZone, OnDestroy, OnInit,
+  afterRenderEffect, computed, inject, signal, viewChild,
+} from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-  AbuseReportService, AbuseStatus, AbuseTargetType, AdminAbuseReport,
-} from '../../../core/services/abuse-report.service';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
-import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
-import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { ADMIN_FULL } from '../../../core/access/admin-access';
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import {
+  ABUSE_CATEGORIES, AbuseCategory, AbusePriority, AbuseQueueFilters, AbuseReportService,
+  AbuseStatus, AbuseTargetType, AdminAbuseReport, AdminAbuseReportDetail,
+} from '../../../core/services/abuse-report.service';
 import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
+import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
+import { ToastComponent } from '../../../shared/components/toast/toast.component';
+import { ToastService } from '../../../shared/services/toast.service';
 
-/**
- * Abuse report queue. Resolving records the decision (audit-logged, reporter told); any action on the
- * content itself is taken from the linked moderation page — reports never remove anything automatically.
- */
+export const ABUSE_REVIEW_THRESHOLDS = new InjectionToken<Readonly<Record<AbusePriority, number>>>(
+  'Pending report review thresholds in hours',
+  { providedIn: 'root', factory: () => ({ urgent: 2, standard: 24 }) },
+);
+type Decision = 'actioned' | 'dismissed';
+
 @Component({
   selector: 'app-admin-abuse-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, LoadingSkeletonComponent, ActionMenuComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, TranslatePipe, LoadingSkeletonComponent, ActionMenuComponent, ToastComponent],
   templateUrl: './admin-abuse-reports.component.html',
-  styleUrls: ['../payments/admin-payments.component.scss', './admin-abuse-reports.component.scss'],
+  styleUrl: './admin-abuse-reports.component.scss',
 })
 export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
-  private readonly toast = inject(ToastService);
   private readonly api = inject(AbuseReportService);
-  private readonly translate = inject(TranslateService);
-
+  private readonly permissions = inject(AdminPermissionState);
+  private readonly toast = inject(ToastService);
+  private readonly zone = inject(NgZone);
+  readonly thresholds = inject(ABUSE_REVIEW_THRESHOLDS);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('reviewDialog');
   private readonly resolutionNote = viewChild<ElementRef<HTMLTextAreaElement>>('resolutionNote');
+  readonly toastOutlet = Symbol('abuse-review');
+  private releaseToastOutlet?: () => void;
+  private listSub?: Subscription;
+  private detailSub?: Subscription;
+  private resolveSub?: Subscription;
+
+  readonly statuses: AbuseStatus[] = ['open', 'actioned', 'dismissed'];
+  readonly targets: AbuseTargetType[] = ['film', 'casting_call', 'actor'];
+  readonly categories = ABUSE_CATEGORIES;
+  readonly summaries = ['open', 'urgent', 'actioned', 'dismissed'] as const;
+  readonly reports = signal<AdminAbuseReport[]>([]);
+  readonly counts = signal<Partial<Record<AbuseStatus | 'urgent', number>>>({});
+  readonly loading = signal(true);
+  readonly hasLoadError = signal(false);
+  readonly selected = signal<AdminAbuseReport | null>(null);
+  readonly detail = signal<AdminAbuseReportDetail | null>(null);
+  readonly detailLoading = signal(false);
+  readonly detailError = signal(false);
+  readonly busyId = signal<number | null>(null);
+  readonly decision = signal<Decision | null>(null);
+  readonly noteError = signal(false);
+  readonly canDecide = computed(() => this.permissions.hasPermission(ADMIN_FULL));
+  private readonly now = signal(Date.now());
+  private ageTimer?: ReturnType<typeof setInterval>;
+
+  note = '';
+  search = '';
+  targetType: AbuseTargetType | '' = '';
+  category: AbuseCategory | '' = '';
+  priority: AbusePriority | '' = '';
+  fromDate = '';
+  toDate = '';
+  status: AbuseStatus = 'open';
+  private filters: AbuseQueueFilters = {};
+  readonly page = signal(1);
+  readonly pageSize = 10;
+  readonly total = signal(0);
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
+  readonly showingFrom = computed(() => (this.page() - 1) * this.pageSize + 1);
+  readonly showingTo = computed(() => Math.min(this.page() * this.pageSize, this.total()));
 
   constructor() {
     afterRenderEffect(() => this.resolutionNote()?.nativeElement.focus());
   }
 
-  readonly statuses: AbuseStatus[] = ['open', 'actioned', 'dismissed'];
-  readonly targets: AbuseTargetType[] = ['film', 'casting_call', 'actor'];
-  reports = signal<AdminAbuseReport[]>([]);
-  counts = signal<Partial<Record<AbuseStatus, number>>>({});
-  loading = signal(true);
-  readonly hasLoadError = signal(false);
-  error = signal<string | null>(null);
-  busyId = signal<number | null>(null);
-  resolving = signal<{ id: number; status: 'actioned' | 'dismissed' } | null>(null);
-  expandedId = signal<number | null>(null);
-  note = '';
-  readonly page = signal(1);
-  readonly pageSize = 10;
-  readonly total = signal(0);
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize)));
-  private listSub?: Subscription;
-  private resolveSub?: Subscription;
-  status: AbuseStatus = 'open';
-  targetType: AbuseTargetType | '' = '';
-
   ngOnInit(): void {
     this.load();
+    if (typeof window !== 'undefined') {
+      this.ageTimer = this.zone.runOutsideAngular(() => setInterval(() => this.now.set(Date.now()), 60_000));
+    }
   }
 
   load(): void {
     this.listSub?.unsubscribe();
     this.loading.set(true);
     this.hasLoadError.set(false);
-    this.error.set(null);
-    this.listSub = this.api.adminList({ status: this.status, target_type: this.targetType, page: this.page(), page_size: this.pageSize }).subscribe({
-      next: ({ results, counts, count }) => {
+    this.listSub = this.api.adminList({
+      ...this.filters, status: this.status, page: this.page(), page_size: this.pageSize,
+    }).subscribe({
+      next: ({ results, counts, count, urgent_count }) => {
         this.reports.set(results);
-        this.counts.set(counts);
+        this.counts.set({ ...counts, urgent: urgent_count });
         this.total.set(count ?? results.length);
         if (this.page() > this.totalPages()) {
           this.page.set(this.totalPages());
@@ -76,95 +111,143 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
         }
         this.loading.set(false);
       },
-      error: (err: unknown) => { this.loading.set(false); this.hasLoadError.set(true); this.fail(err); },
+      error: () => {
+        this.loading.set(false);
+        this.hasLoadError.set(true);
+      },
     });
   }
 
-  setStatus(s: AbuseStatus): void {
-    if (this.busyId() !== null || this.status === s) return;
-    this.status = s;
-    this.filterChanged();
+  setStatus(status: AbuseStatus): void {
+    this.status = status;
+    this.page.set(1);
+    this.load();
   }
 
-  filterChanged(): void {
+  showSummary(summary: AbuseStatus | 'urgent'): void {
+    this.search = this.targetType = this.category = this.fromDate = this.toDate = '';
+    this.priority = summary === 'urgent' ? 'urgent' : '';
+    this.filters = { priority: this.priority };
+    this.setStatus(summary === 'urgent' ? 'open' : summary);
+  }
+
+  applyFilters(): void {
+    if (this.fromDate && this.toDate && this.fromDate > this.toDate) return;
+    this.filters = {
+      search: this.search.trim(), target_type: this.targetType, category: this.category,
+      priority: this.priority, from_date: this.fromDate, to_date: this.toDate,
+    };
     this.page.set(1);
-    this.resolving.set(null);
-    this.expandedId.set(null);
     this.load();
+  }
+
+  clearFilters(): void {
+    this.search = this.targetType = this.category = this.priority = this.fromDate = this.toDate = '';
+    this.applyFilters();
   }
 
   goToPage(page: number): void {
-    if (this.loading() || this.busyId() !== null || page < 1 || page > this.totalPages()) return;
+    if (this.loading() || page < 1 || page > this.totalPages()) return;
     this.page.set(page);
-    this.resolving.set(null);
-    this.expandedId.set(null);
     this.load();
   }
 
-  toggleReview(id: number): void {
-    if (this.busyId() !== null) return;
-    this.resolving.set(null);
-    this.expandedId.set(this.expandedId() === id ? null : id);
+  reportPriority(report: AdminAbuseReport): AbusePriority {
+    return report.category === 'minor_safety' ? 'urgent' : 'standard';
   }
 
-  rowActions(report: AdminAbuseReport): ActionMenuItem[] {
-    const items: ActionMenuItem[] = [
-      { id: 'review', label: this.expandedId() === report.id ? 'admin.abuse.hideReview' : 'admin.abuse.reviewReport' },
-    ];
-    if (report.status === 'open') {
-      items.push(
-        { id: 'actioned', label: 'admin.abuse.markActioned' },
-        { id: 'dismissed', label: 'admin.abuse.dismiss' },
-      );
-    }
-    return items.map(item => ({ ...item, disabled: this.busyId() !== null }));
+  overdue(report: AdminAbuseReport): boolean {
+    return report.status === 'open' &&
+      this.now() - Date.parse(report.created_at) >= this.thresholds[this.reportPriority(report)] * 3_600_000;
   }
 
-  runRowAction(report: AdminAbuseReport, action: { id: string; event: Event }): void {
-    if (!this.rowActions(report).some(item => item.id === action.id && !item.disabled)) return;
-    if (action.id === 'review') this.toggleReview(report.id);
-    else if (action.id === 'actioned' || action.id === 'dismissed') this.startResolve(report.id, action.id);
+  readonly rowActions: ActionMenuItem[] = [{ id: 'review', label: 'admin.abuse.reviewReport' }];
+
+  openReview(report: AdminAbuseReport): void {
+    this.selected.set(report);
+    this.resetDecision();
+    this.dialog().nativeElement.showModal();
+    this.releaseToastOutlet = this.toast.useModalOutlet(this.toastOutlet);
+    this.loadDetail();
   }
 
-  startResolve(id: number, status: 'actioned' | 'dismissed'): void {
-    if (this.busyId() !== null) return;
-    this.note = '';
-    this.expandedId.set(id);
-    this.error.set(null);
-    this.resolving.set({ id, status });
-  }
-
-  confirmResolve(): void {
-    const r = this.resolving();
-    if (!r || this.busyId()) return;
-    if (r.status === 'actioned' && !this.note.trim()) {
-      this.error.set(this.translate.instant('admin.abuse.noteRequired'));
-      return;
-    }
-    this.busyId.set(r.id);
-    this.resolveSub = this.api.resolve(r.id, r.status, this.note.trim()).subscribe({
-      next: () => {
-        this.busyId.set(null);
-        this.resolving.set(null);
-        this.toast.success('admin.abuse.resolved');
-        this.load();
+  loadDetail(): void {
+    const report = this.selected();
+    if (!report) return;
+    this.detailSub?.unsubscribe();
+    this.detail.set(null);
+    this.detailLoading.set(true);
+    this.detailError.set(false);
+    this.detailSub = this.api.adminDetail(report.id).subscribe({
+      next: detail => {
+        this.detail.set(detail);
+        this.detailLoading.set(false);
       },
-      error: () => { this.busyId.set(null); this.toast.error('marketplace.errors.actionFailed'); },
+      error: () => {
+        this.detailLoading.set(false);
+        this.detailError.set(true);
+      },
     });
   }
 
-  resizeNote(event: Event): void {
-    const textarea = event.target as HTMLTextAreaElement;
-    textarea.style.height = 'auto';
-    textarea.style.height = textarea.scrollHeight + 'px';
+  closeReview(event?: Event): void {
+    event?.preventDefault();
+    if (this.busyId() !== null) return;
+    this.dialog().nativeElement.close();
+    this.releaseToastOutlet?.();
+    this.releaseToastOutlet = undefined;
+    this.detailSub?.unsubscribe();
+    this.selected.set(null);
+    this.detail.set(null);
+    this.resetDecision();
+  }
+
+  chooseDecision(decision: Decision): void {
+    if (!this.canDecide() || this.busyId() !== null || this.detail()?.status !== 'open') return;
+    this.resetDecision();
+    this.decision.set(decision);
+  }
+
+  resetDecision(): void {
+    this.note = '';
+    this.noteError.set(false);
+    this.decision.set(null);
+  }
+
+  confirmResolve(): void {
+    const report = this.detail();
+    const decision = this.decision();
+    if (!this.canDecide() || !report || report.status !== 'open' || !decision || this.busyId() !== null) return;
+    const note = this.note.trim();
+    this.noteError.set(!note || note.length > 1000);
+    if (this.noteError()) return;
+    this.busyId.set(report.id);
+    this.resolveSub = this.api.resolve(report.id, decision, note).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.closeReview();
+        this.toast.success(decision === 'actioned' ? 'admin.abuse.moderation.resolved' : 'admin.abuse.moderation.dismissed');
+        this.load();
+      },
+      error: (err: unknown) => {
+        this.busyId.set(null);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.resetDecision();
+          this.toast.warning('admin.abuse.moderation.alreadyReviewed');
+          this.loadDetail();
+          this.load();
+        } else {
+          this.toast.error('admin.abuse.moderation.saveFailed');
+        }
+      },
+    });
   }
 
   ngOnDestroy(): void {
     this.listSub?.unsubscribe();
+    this.detailSub?.unsubscribe();
     this.resolveSub?.unsubscribe();
-  }
-
-  private fail(err: unknown): void {
-    this.error.set(apiErrorMessage(err) ?? this.translate.instant('admin.payments.actionFailed'));
+    this.releaseToastOutlet?.();
+    clearInterval(this.ageTimer);
   }
 }
