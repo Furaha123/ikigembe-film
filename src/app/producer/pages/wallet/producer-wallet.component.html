@@ -125,7 +125,7 @@
           <div class="field">
             <label for="pw-country">{{ 'wallet.payouts.form.country' | translate }}</label>
             <select id="pw-country" formControlName="country" autocomplete="country">
-              @for (c of countries; track c.code) { <option [value]="c.code">{{ c.name }}</option> }
+              @for (c of countries(); track c.code) { <option [value]="c.code">{{ c.name }}</option> }
             </select>
           </div>
 

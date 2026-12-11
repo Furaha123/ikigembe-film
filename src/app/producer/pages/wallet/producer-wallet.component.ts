@@ -16,11 +16,27 @@ const STATUS_POLL_MS = 3000;
 const STATUS_LOOKUP_TIMEOUT_MS = 6000;
 const STATUS_TRACKING_MS = 30000;
 
-/** Countries offered first; any ISO code the API accepts can be saved. */
-const COUNTRIES = [
+const MOBILE_MONEY_COUNTRIES: readonly string[] = [
   'RW', 'UG', 'KE', 'TZ', 'BI', 'CD', 'ET', 'ZM', 'MW', 'ZA', 'NG', 'GH', 'SN', 'CI', 'CM',
   'EG', 'MA', 'AE', 'US', 'CA', 'GB', 'IE', 'FR', 'BE', 'NL', 'DE', 'CH', 'SE', 'NO', 'DK',
   'IT', 'ES', 'PT', 'PL', 'AU', 'NZ', 'IN', 'CN', 'JP',
+];
+/** Officially assigned ISO 3166-1 alpha-2 codes. */
+const BANK_COUNTRIES: readonly string[] = [
+  'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
+  'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BV', 'BW', 'BY', 'BZ',
+  'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ',
+  'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET',
+  'FI', 'FJ', 'FK', 'FM', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY',
+  'HK', 'HM', 'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT',
+  'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ',
+  'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY',
+  'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ',
+  'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM',
+  'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA',
+  'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SY', 'SZ',
+  'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ',
+  'UA', 'UG', 'UM', 'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU', 'WF', 'WS', 'YE', 'YT', 'ZA', 'ZM', 'ZW',
 ];
 const MOBILE_NETWORKS = ['MTN', 'Airtel', 'M-Pesa', 'Orange Money', 'Vodacom'] as const;
 
@@ -71,7 +87,7 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   method = signal<PayoutMethod>('mobile_money');
   isBank = computed(() => this.method() === 'bank');
   account = computed(() => this.payouts()?.account ?? null);
-  countries = this.countryOptions();
+  readonly countries = computed(() => this.countryOptions());
   readonly mobileNetworks = MOBILE_NETWORKS;
 
   form = this.fb.nonNullable.group({
@@ -219,6 +235,9 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
 
   setMethod(method: PayoutMethod) {
     this.method.set(method);
+    if (!this.countries().some(option => option.code === this.country())) {
+      this.form.controls.country.setValue('RW');
+    }
   }
 
   edit() {
@@ -269,7 +288,7 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   }
 
   countryName(code: string): string {
-    return this.countries.find(c => c.code === code)?.name ?? code;
+    return this.countries().find(c => c.code === code)?.name ?? code;
   }
 
   invalid(name: keyof typeof this.form.controls): boolean {
@@ -298,10 +317,20 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   }
 
   private countryOptions(): { code: string; name: string }[] {
+    const lang = this.language.currentLang();
     let names: Intl.DisplayNames | null = null;
     try {
-      names = new Intl.DisplayNames([this.language.currentLang(), 'en'], { type: 'region' });
+      names = new Intl.DisplayNames([lang, 'en'], { type: 'region' });
     } catch { /* fall back to the codes */ }
-    return COUNTRIES.map(code => ({ code, name: names?.of(code) ?? code }));
+    const codes = this.isBank() ? BANK_COUNTRIES : MOBILE_MONEY_COUNTRIES;
+    const saved = this.account();
+    const includeSaved = saved?.method === this.method() && !codes.includes(saved.country);
+    const options = (includeSaved ? [...codes, saved.country] : codes)
+      .map(code => ({ code, name: names?.of(code) ?? code }));
+    if (this.isBank()) {
+      options.sort((a, b) => Number(b.code === 'RW') - Number(a.code === 'RW')
+        || a.name.localeCompare(b.name, lang));
+    }
+    return options;
   }
 }

@@ -113,23 +113,32 @@ describe('ProducerWalletComponent', () => {
     expect(dialog.open).toBeFalse();
   });
 
-  it('requires a SWIFT code for a bank abroad before calling the API', () => {
+  it('lets producers select and save a bank in Brazil with a SWIFT code', () => {
     api.getPayouts.and.returnValue(of(payouts()));
     create();
     const c = fixture.componentInstance;
+    const select = fixture.nativeElement.querySelector('#pw-country') as HTMLSelectElement;
+    expect(select.querySelector('option[value="BR"]')).toBeNull();
     c.setMethod('bank');
-    c.form.patchValue({ account_holder_name: 'Jean P', country: 'GB', bank_name: 'Barclays', account_number: 'GB29NWBK60161331926819' });
+    fixture.detectChanges();
+    expect(select.options.length).toBe(249);
+    expect(select.options[0].value).toBe('RW');
+    select.value = 'BR';
+    select.dispatchEvent(new Event('change'));
+    c.form.patchValue({ account_holder_name: 'Jean P', bank_name: 'Banco do Brasil', account_number: '12345678' });
     c.save();
     expect(api.savePayoutAccount).not.toHaveBeenCalled();
     expect(c.apiError()).toBe('wallet.payouts.form.incomplete');
 
-    api.savePayoutAccount.and.returnValue(of({ ...ACCOUNT, method: 'bank', country: 'GB', bank_name: 'Barclays',
-      account_number: 'GB29NWBK60161331926819', swift_code: 'NWBKGB2L', mobile_number: '', mobile_network: '' }));
-    c.form.patchValue({ swift_code: 'NWBKGB2L' });
+    api.savePayoutAccount.and.returnValue(of({ ...ACCOUNT, method: 'bank', country: 'BR', bank_name: 'Banco do Brasil',
+      account_number: '12345678', swift_code: 'BRASBRRJ', mobile_number: '', mobile_network: '' }));
+    c.form.patchValue({ swift_code: 'BRASBRRJ' });
     c.save();
-    expect(api.savePayoutAccount).toHaveBeenCalledWith(jasmine.objectContaining({ method: 'bank', country: 'GB', swift_code: 'NWBKGB2L' }));
+    expect(api.savePayoutAccount).toHaveBeenCalledWith(jasmine.objectContaining({ method: 'bank', country: 'BR', swift_code: 'BRASBRRJ' }));
     expect(c.editing()).toBeFalse();
-    expect(c.account()?.bank_name).toBe('Barclays');
+    c.edit();
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('#pw-country') as HTMLSelectElement).value).toBe('BR');
   });
 
   it('keeps the modal open with a processing receipt and refreshes the available balance', () => {
