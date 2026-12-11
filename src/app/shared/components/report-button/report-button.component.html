@@ -25,18 +25,6 @@
           <button type="button" class="btn ghost" (click)="close()">{{ 'abuse.cancel' | translate }}</button>
           <a class="btn" routerLink="/login" [queryParams]="loginParams()" (click)="close()">{{ 'abuse.signIn' | translate }}</a>
         </div>
-      } @else if (done()) {
-        <div class="success" role="status">
-          <span class="success-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12.5 10 17.5 19 7"/>
-            </svg>
-          </span>
-          <h3>{{ (done() === 'already' ? 'abuse.alreadyTitle' : 'abuse.sentTitle') | translate }}</h3>
-          <p>{{ (done() === 'already' ? 'abuse.already' : 'abuse.thanks') | translate }}</p>
-          <button #doneBtn type="button" class="btn wide" (click)="close()">{{ 'abuse.done' | translate }}</button>
-        </div>
       } @else {
         <form (ngSubmit)="submit()">
           <fieldset>
@@ -53,7 +41,6 @@
           <label class="field" for="report-details">{{ 'abuse.details' | translate }}</label>
           <textarea id="report-details" name="details" rows="3" maxlength="1000" [(ngModel)]="details"></textarea>
           <p class="hint">{{ 'abuse.reviewNote' | translate }}</p>
-          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <div class="actions">
             <button type="button" class="btn ghost" (click)="close()">{{ 'abuse.cancel' | translate }}</button>
             <button type="submit" class="btn" [disabled]="!category || sending()" [attr.aria-busy]="sending()">

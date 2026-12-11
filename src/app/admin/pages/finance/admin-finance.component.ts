@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { AdminPermissionState } from '../../../core/access/admin-permission-state';
 import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { ProviderFeeRulesComponent } from './provider-fee-rules.component';
@@ -24,6 +25,7 @@ const PARTIES: AllocationParty[] = ['tax', 'operations', 'producer', 'partner', 
   styleUrls: ['../payments/admin-payments.component.scss', './admin-finance.component.scss'],
 })
 export class AdminFinanceComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AdminPermissionState);
   canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly api = inject(AdminFinanceService);
@@ -37,7 +39,6 @@ export class AdminFinanceComponent implements OnInit {
   loading = signal(true);
   detailLoading = signal(false);
   error = signal<string | null>(null);
-  notice = signal<string | null>(null);
   busy = signal(false);
   confirmClose = signal(false);
   month = this.defaultMonth();
@@ -92,7 +93,7 @@ export class AdminFinanceComponent implements OnInit {
       next: (closed) => {
         this.busy.set(false);
         this.confirmClose.set(false);
-        this.notice.set(this.translate.instant('admin.finance.closed', { label: closed.label }));
+        this.toast.success('admin.finance.closed', { label: closed.label });
         this.loadPeriods(closed.id);
       },
       error: (err: unknown) => {

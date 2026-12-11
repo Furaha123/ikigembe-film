@@ -24,15 +24,6 @@
         @if (auth.userEmail()) {
           <p class="email">{{ auth.userEmail() }}</p>
         }
-        @if (emailChanged()) {
-          <p class="resend-success" role="status">{{ 'auth.verifyRequired.emailChanged' | translate }}</p>
-        }
-        @if (resendSuccess()) {
-          <p class="resend-success" role="status">{{ 'auth.verifyEmail.resendSuccess' | translate }}</p>
-        }
-        @if (resendError()) {
-          <p class="resend-err" role="alert">{{ resendError()! | translate }}</p>
-        }
         @if (stillUnverified()) {
           <p class="resend-err" role="alert">{{ 'auth.verifyRequired.stillUnverified' | translate }}</p>
         }

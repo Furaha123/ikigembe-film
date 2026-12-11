@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -116,7 +117,7 @@ describe('AdminAbuseReportsComponent', () => {
     pending.error(new Error('Unavailable'));
     expect(cmp.busyId()).toBeNull();
     expect(cmp.note).toBe('Rights checked');
-    expect(cmp.error()).toBeTruthy();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'marketplace.errors.actionFailed', tone: 'error' }));
     expect(cmp.resolving()?.id).toBe(REPORT.id);
   });
 

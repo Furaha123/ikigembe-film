@@ -1,3 +1,4 @@
+import { ToastService } from '../../shared/services/toast.service';
 import { Component, inject, OnInit, PLATFORM_ID, signal, computed } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -5,7 +6,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, UserProfile, NotificationPreferences } from '../../core/services/auth.service';
 import { PaymentService, PaymentHistoryItem, PaymentReceipt } from '../../core/services/payment.service';
-import { apiErrorMessage } from '../../shared/utils/api-error';
 import { purchaseViewLabel } from '../../shared/utils/purchase-view-status';
 import { ProducerWalletComponent } from '../../producer/pages/wallet/producer-wallet.component';
 import { ProducerWithdrawalsComponent } from '../../producer/pages/withdrawals/producer-withdrawals.component';
@@ -22,6 +22,7 @@ import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.d
   styleUrl: './profile.component.scss'
 })
 export class ProfileComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly authService    = inject(AuthService);
   private readonly paymentService = inject(PaymentService);
   private readonly fb             = inject(FormBuilder);
@@ -53,7 +54,6 @@ export class ProfileComponent implements OnInit {
 
   isEditingProfile = signal(false);
   isSavingProfile  = signal(false);
-  profileSuccess   = signal(false);
   profileError     = signal<string | null>(null);
 
   profileEditForm = this.fb.group({
@@ -63,11 +63,8 @@ export class ProfileComponent implements OnInit {
   });
 
   isSavingNotifs = signal(false);
-  notifSuccess = signal(false);
-  notifError = signal<string | null>(null);
 
   isSavingPassword = signal(false);
-  passwordSuccess = signal(false);
   passwordErrors = signal<{ current?: string; new?: string; confirm?: string; general?: string }>({});
 
   passwordForm = this.fb.group({
@@ -113,7 +110,6 @@ export class ProfileComponent implements OnInit {
       phone_number: p.phone_number ?? '',
     });
     this.profileError.set(null);
-    this.profileSuccess.set(false);
     this.isEditingProfile.set(true);
   }
 
@@ -132,9 +128,8 @@ export class ProfileComponent implements OnInit {
       next: (updated) => {
         this.profile.set(updated);
         this.isSavingProfile.set(false);
-        this.profileSuccess.set(true);
+        this.toast.success('profile.account.updated');
         this.isEditingProfile.set(false);
-        setTimeout(() => this.profileSuccess.set(false), 3000);
       },
       error: (err) => {
         this.isSavingProfile.set(false);
@@ -146,17 +141,14 @@ export class ProfileComponent implements OnInit {
 
   saveNotifications() {
     this.isSavingNotifs.set(true);
-    this.notifSuccess.set(false);
-    this.notifError.set(null);
     this.authService.updateNotifications(this.notifForm.value as Partial<NotificationPreferences>).subscribe({
       next: () => {
         this.isSavingNotifs.set(false);
-        this.notifSuccess.set(true);
-        setTimeout(() => this.notifSuccess.set(false), 3000);
+        this.toast.success('profile.notifications.saved');
       },
       error: () => {
         this.isSavingNotifs.set(false);
-        this.notifError.set('profile.notifications.saveFailed');
+        this.toast.error('profile.notifications.saveFailed');
       },
     });
   }
@@ -171,15 +163,13 @@ export class ProfileComponent implements OnInit {
     }
 
     this.isSavingPassword.set(true);
-    this.passwordSuccess.set(false);
     this.passwordErrors.set({});
 
     this.authService.changePassword(current_password!, new_password!, confirm_password!).subscribe({
       next: () => {
         this.isSavingPassword.set(false);
-        this.passwordSuccess.set(true);
+        this.toast.success('profile.password.changed');
         this.passwordForm.reset();
-        setTimeout(() => this.passwordSuccess.set(false), 4000);
       },
       error: (err) => {
         this.isSavingPassword.set(false);
@@ -196,16 +186,14 @@ export class ProfileComponent implements OnInit {
   // ── Receipt ─────────────────────────────────────────────
   receipt        = signal<PaymentReceipt | null>(null);
   receiptLoading = signal<string | null>(null);
-  receiptError   = signal<string | null>(null);
 
   openReceipt(depositId: string): void {
     this.receiptLoading.set(depositId);
-    this.receiptError.set(null);
     this.paymentService.getReceipt(depositId).subscribe({
       next: (r) => { this.receiptLoading.set(null); this.receipt.set(r); },
       error: (err: unknown) => {
         this.receiptLoading.set(null);
-        this.receiptError.set(apiErrorMessage(err) ?? this.translate.instant('payments.receipt.loadFailed'));
+        this.toast.error('payments.receipt.loadFailed');
       },
     });
   }

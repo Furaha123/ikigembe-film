@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -40,7 +41,7 @@ describe('ProviderFeeRulesComponent', () => {
     expect(post.request.body).toEqual(jasmine.objectContaining({ gateway: 'demo', percent: '2.5', fixed: 0, source_note: 'demo setting' }));
     post.flush({});
     http.expectOne(r => r.method === 'GET').flush({ results: [], rounding: 'half up' });
-    expect(c.saved()).toBeTrue();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'admin.fees.ruleSaved', tone: 'success' }));
   });
 
   it('shows the server validation message', () => {

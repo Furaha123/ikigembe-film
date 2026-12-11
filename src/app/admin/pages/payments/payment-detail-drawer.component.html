@@ -51,7 +51,6 @@
       }
 
       <div aria-live="polite">
-        @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
         @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
       </div>
 

@@ -28,7 +28,6 @@
 .ad-status { color: var(--ik-text-muted); white-space: nowrap; }
 .ad-status-toggle { display: inline-flex; align-items: center; justify-content: center; margin: 0; border: 0; border-radius: 6px; background: var(--ik-surface-raised); color: var(--ik-text); padding: .375rem .625rem; font: inherit; font-size: .75rem; cursor: pointer; }
 .ad-status-toggle:disabled { opacity: .5; cursor: wait; }
-.ad-notice { color: var(--ik-success); margin-bottom: 1rem; }
 .campaign-table-wrap { min-width: 0; max-width: 100%; }
 .campaign-table-wrap .campaign-table { table-layout: fixed; width: 100%; min-width: 0; }
 .campaign-table-wrap .campaign-table th, .campaign-table-wrap .campaign-table td { padding: .75rem .5rem; vertical-align: middle; font-size: .75rem; }

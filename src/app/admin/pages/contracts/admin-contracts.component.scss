@@ -32,7 +32,6 @@ button:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outlin
 .termination-dialog label { display: block; margin-bottom: .5rem; }
 .termination-dialog textarea { box-sizing: border-box; width: 100%; resize: vertical; background: #101010; color: #eee; border: 1px solid #555; border-radius: 6px; padding: .75rem; font: inherit; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
-.success-banner { color: #4ade80; padding: .75rem 1rem; border: 1px solid #285d3b; border-radius: 8px; }
 @media (max-width: 640px) { .contract-details { grid-template-columns: 1fr 1fr; } .termination-dialog { padding: 1rem; } }
 
 .page-header {

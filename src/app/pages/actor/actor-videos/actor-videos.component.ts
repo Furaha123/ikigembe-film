@@ -10,6 +10,7 @@ import { MarketplaceNavComponent } from '../../../shared/components/marketplace-
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
 import { ActorMarketplaceService } from '../../../shared/services/actor-marketplace.service';
 import { MultipartUploadService, UploadAbortedError } from '../../../shared/services/multipart-upload.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { extensionList, hasAllowedExtension } from '../../../shared/models/upload.constants';
 import {
   TALENT_VIDEO_ACCEPT, TALENT_VIDEO_EXTENSIONS, TALENT_VIDEO_MAX_BYTES, formatFileSize,
@@ -40,6 +41,7 @@ export class ActorVideosComponent implements OnInit, OnDestroy {
   private readonly marketplace = inject(ActorMarketplaceService);
   private readonly uploader = inject(MultipartUploadService);
   private readonly translate = inject(TranslateService);
+  private readonly toast = inject(ToastService);
 
   readonly videoAccept = TALENT_VIDEO_ACCEPT;
   readonly formatFileSize = formatFileSize;
@@ -120,6 +122,7 @@ export class ActorVideosComponent implements OnInit, OnDestroy {
         this.deleting.set(false);
         this.confirmDelete.set(null);
         this.videos.update(list => list.filter(x => x.id !== v.id));
+        this.toast.success('marketplace.videos.deletedNotice');
       },
       error: (err: HttpErrorResponse) => {
         this.deleting.set(false);
@@ -168,6 +171,7 @@ export class ActorVideosComponent implements OnInit, OnDestroy {
       onProgress: pct => this.setUpload(video.id, { pct, uploading: true, error: null }),
     }).then(() => {
       this.setUpload(video.id, { pct: 100, uploading: false, error: null });
+      this.toast.success('feedback.videoUploaded');
       this.load();
     }).catch((err: unknown) => {
       if (err instanceof UploadAbortedError) {

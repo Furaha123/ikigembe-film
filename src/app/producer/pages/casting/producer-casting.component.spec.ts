@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { ProducerCastingComponent } from './producer-casting.component';
 import { CastingService } from '../../services/casting.service';
 import { CastingCall } from '../../../shared/models/marketplace.interface';
+import { ToastService } from '../../../shared/services/toast.service';
 
 const future = new Date(Date.now() + 7 * 864e5).toISOString();
 const call = (over: Partial<CastingCall>): CastingCall => ({
@@ -66,6 +67,9 @@ describe('ProducerCastingComponent compact cards', () => {
       .find(b => b.textContent?.includes('marketplace.postCasting.publishPaid'))!;
     publish.click();
     expect(casting.submitCall).toHaveBeenCalledOnceWith(1);
+    expect(TestBed.inject(ToastService).notifications()).toEqual([
+      jasmine.objectContaining({ tone: 'success', message: 'marketplace.producerCasting.publishedNotice' }),
+    ]);
   });
   it('publishes a draft with no payment when the Full plan covers casting calls', () => {
     const draft = call({ status: 'draft', payment_status: null, published_at: null });
@@ -76,6 +80,9 @@ describe('ProducerCastingComponent compact cards', () => {
       .find(b => b.textContent?.includes('marketplace.postCasting.publishIncluded'))!;
     publish.click();
     expect(casting.publishWithPlan).toHaveBeenCalledOnceWith(1);
+    expect(TestBed.inject(ToastService).notifications()).toEqual([
+      jasmine.objectContaining({ tone: 'success', message: 'marketplace.producerCasting.publishedNotice' }),
+    ]);
   });
 
   it('requires confirmation before ending a published casting', () => {

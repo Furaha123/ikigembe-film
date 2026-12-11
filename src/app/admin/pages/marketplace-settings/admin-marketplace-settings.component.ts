@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ToastService } from '../../../shared/services/toast.service';
 import { firstFieldError } from '../../../shared/utils/api-error';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import {
@@ -16,17 +17,16 @@ import {
   templateUrl: './admin-marketplace-settings.component.html',
   styleUrl: './admin-marketplace-settings.component.scss',
 })
-export class AdminMarketplaceSettingsComponent implements OnInit, OnDestroy {
+export class AdminMarketplaceSettingsComponent implements OnInit {
   private readonly svc = inject(AdminMarketplaceService);
   private readonly fb  = inject(FormBuilder);
-  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly toast = inject(ToastService);
 
   loading = signal(true);
   /** The form is only shown once the real values loaded, so defaults can never overwrite them. */
   loadFailed = signal(false);
   saving  = signal(false);
   serverError = signal<string | null>(null);
-  toast   = signal<{ kind: 'success' | 'error'; msgKey: string } | null>(null);
 
   updatedAt: string | null = null;
 
@@ -66,15 +66,10 @@ export class AdminMarketplaceSettingsComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-  }
-
   save(): void {
     if (this.form.invalid || this.saving()) return;
     if (this.loadFailed()) return;
     this.saving.set(true);
-    this.toast.set(null);
     this.serverError.set(null);
 
     const payload = this.form.getRawValue() as MarketplaceSettingsPayload;
@@ -83,20 +78,15 @@ export class AdminMarketplaceSettingsComponent implements OnInit, OnDestroy {
         this.updatedAt = s.updated_at;
         this.saving.set(false);
         this.form.markAsPristine();
-        this.showToast('success', 'admin.marketplaceSettings.saved');
+        this.toast.success('admin.marketplaceSettings.saved');
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.serverError.set(firstFieldError(err));
-        this.showToast('error', 'admin.marketplaceSettings.saveFailed');
+        const fieldError = firstFieldError(err);
+        this.serverError.set(fieldError);
+        if (!fieldError) this.toast.error('admin.marketplaceSettings.saveFailed');
       },
     });
-  }
-
-  private showToast(kind: 'success' | 'error', msgKey: string): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toast.set({ kind, msgKey });
-    this.toastTimer = setTimeout(() => this.toast.set(null), 4000);
   }
 
   fieldError(name: string): boolean {

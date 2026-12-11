@@ -6,6 +6,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angu
 import { Router } from '@angular/router';
 import { ProducerService, ProducerMovie } from '../../services/producer.service';
 import { MultipartUploadService, UploadAbortedError } from '../../../shared/services/multipart-upload.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { ALLOWED_VIDEO_EXTENSIONS, extensionList, hasAllowedExtension, VIDEO_ACCEPT } from '../../../shared/models/upload.constants';
 import { uploadErrorMessage } from '../../../shared/utils/upload-error';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
@@ -36,13 +37,12 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
   private readonly router          = inject(Router);
   private readonly platformId      = inject(PLATFORM_ID);
   private readonly translate       = inject(TranslateService);
+  private readonly toast           = inject(ToastService);
   readonly videoAccept             = VIDEO_ACCEPT;
-  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly ALL_GENRES = ALL_GENRES;
 
   movies       = signal<ProducerMovie[]>([]);
-  copiedMovieId = signal<number | null>(null);
   isLoading = signal(true);
   search    = signal('');
   activeTab = signal<StatusTab>('all');
@@ -166,7 +166,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     if (this.isChangesRequested(movie)) items.push({ id: 'resubmit', label: 'producerUi.movies.fixResubmit' });
     if (movie.approval_status === 'rejected' && movie.rejection_reason) items.push({ id: 'reason', label: this.expandedReasons().has(movie.id) ? 'movies.hideReason' : 'movies.viewReason' });
     if (movie.approval_status === 'approved_pending_contract') items.push({ id: 'contract', label: 'movies.actions.signContract' });
-    if (this.isLive(movie)) items.push({ id: 'share', label: this.copiedMovieId() === movie.id ? 'producerUi.movies.copied' : 'producerUi.movies.share' });
+    if (this.isLive(movie)) items.push({ id: 'share', label: 'producerUi.movies.share' });
     items.push({ id: 'earnings', label: 'filmActions.earnings' });
     if (this.canRequestUnpublish(movie)) items.push({ id: 'unpublish', label: 'producerUi.movies.requestUnpublish', danger: true });
     return items;
@@ -179,7 +179,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
       case 'resubmit': this.openResubmit(movie, action.event); break;
       case 'reason': this.toggleReason(movie.id, action.event); break;
       case 'contract': this.goToContract(); break;
-      case 'share': this.shareMovie(movie, action.event); break;
+      case 'share': void this.shareMovie(movie, action.event); break;
       case 'earnings': void this.router.navigate(['/producer/wallet']); break;
       case 'unpublish': this.unpublishReason.set(''); this.unpublishError.set(null); this.unpublishMovie.set(movie); break;
     }
@@ -230,7 +230,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
           this.isSaving.set(false);
           this.markPending(movie.id, 'edit');
           this.closeEdit();
-          this.requestNotice.set(this.translate.instant('producerUi.movies.changeRequestSent'));
+          this.toast.success('producerUi.movies.changeRequestSent');
         },
         error: (err: unknown) => {
           this.isSaving.set(false);
@@ -246,6 +246,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
       genres:           Array.from(this.editGenres()),
     }).subscribe({
       next: (updated) => {
+        this.toast.success('feedback.filmSaved');
         this.movies.update(list => list.map(m => m.id === updated.id ? updated : m));
         this.isSaving.set(false);
         this.closeEdit();
@@ -518,6 +519,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
 
     this.producerService.resubmitFilm(movie.id, fd).subscribe({
       next: () => {
+        this.toast.success('producerUi.movieDetail.resubmitSuccess');
         this.movies.update(list => list.map(m =>
           m.id === movie.id ? { ...m, approval_status: 'pending_review' as const, changes_requested_note: null } : m
         ));
@@ -572,7 +574,6 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
   unpublishMovie = signal<ProducerMovie | null>(null);
   unpublishReason = signal('');
   unpublishError = signal<string | null>(null);
-  requestNotice = signal<string | null>(null);
 
   sendUnpublish(): void {
     const m = this.unpublishMovie();
@@ -584,7 +585,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
         this.isSaving.set(false);
         this.markPending(m.id, 'unpublish');
         this.unpublishMovie.set(null);
-        this.requestNotice.set(this.translate.instant('producerUi.movies.unpublishSent'));
+        this.toast.success('producerUi.movies.unpublishSent');
       },
       error: (err: unknown) => {
         this.isSaving.set(false);
@@ -618,22 +619,23 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     return 'RWF ' + n.toLocaleString();
   }
 
-  shareMovie(movie: ProducerMovie, event: Event): void {
+  async shareMovie(movie: ProducerMovie, event: Event): Promise<void> {
     event.stopPropagation();
     if (!isPlatformBrowser(this.platformId)) return;
     const url = `${window.location.origin}/preview/${movie.id}`;
-    navigator.clipboard.writeText(url).then(() => {
-      this.copiedMovieId.set(movie.id);
-      if (this.copiedTimer) clearTimeout(this.copiedTimer);
-      this.copiedTimer = setTimeout(() => this.copiedMovieId.set(null), 2500);
-    }).catch(() => { /* clipboard refused: the link stays visible to copy by hand */ });
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      this.toast.error('share.copyFailed');
+      return;
+    }
+    this.toast.success('share.copied');
   }
 
   goToUpload() { this.router.navigate(['/producer/upload']); }
   goToContract() { this.router.navigate(['/producer/contracts/start']); }
 
   ngOnDestroy(): void {
-    if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.abortPendingUploads();
   }
 }

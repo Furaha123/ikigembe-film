@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, inject, signal, computed, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ type ContractFilter = 'all' | 'active' | 'expiring' | 'expired' | 'terminated' |
   styleUrl: './admin-contracts.component.scss',
 })
 export class AdminContractsComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly document = inject(DOCUMENT);
   private previousFocus: HTMLElement | null = null;
@@ -50,7 +52,6 @@ export class AdminContractsComponent implements OnInit {
   terminating = signal<ProducerContractItem | null>(null);
   saving = signal(false);
   terminationError = signal<string | null>(null);
-  success = signal(false);
   reason = '';
 
   rowActions(c: ProducerContractItem): ActionMenuItem[] {
@@ -75,7 +76,6 @@ export class AdminContractsComponent implements OnInit {
     if (!this.canTerminate(c)) return;
     this.previousFocus = this.document.activeElement as HTMLElement | null;
     this.reason = '';
-    this.success.set(false);
     this.terminationError.set(null);
     this.terminating.set(c);
   }
@@ -101,7 +101,7 @@ export class AdminContractsComponent implements OnInit {
         this.contracts.update(rows => rows.map(row => row.id === c.id ? result.contract : row));
         this.saving.set(false);
         this.closeTermination();
-        this.success.set(true);
+        this.toast.success('admin.contractsPage.terminateSuccess');
       },
       error: () => {
         this.saving.set(false);

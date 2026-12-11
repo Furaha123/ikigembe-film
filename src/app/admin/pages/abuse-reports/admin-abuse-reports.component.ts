@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject, signal, computed, viewChild, ElementRef, afterRenderEffect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +25,7 @@ import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/
   styleUrls: ['../payments/admin-payments.component.scss', './admin-abuse-reports.component.scss'],
 })
 export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly api = inject(AbuseReportService);
   private readonly translate = inject(TranslateService);
 
@@ -40,7 +42,6 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
   loading = signal(true);
   readonly hasLoadError = signal(false);
   error = signal<string | null>(null);
-  notice = signal<string | null>(null);
   busyId = signal<number | null>(null);
   resolving = signal<{ id: number; status: 'actioned' | 'dismissed' } | null>(null);
   expandedId = signal<number | null>(null);
@@ -89,7 +90,6 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
     this.page.set(1);
     this.resolving.set(null);
     this.expandedId.set(null);
-    this.notice.set(null);
     this.load();
   }
 
@@ -146,10 +146,10 @@ export class AdminAbuseReportsComponent implements OnInit, OnDestroy {
       next: () => {
         this.busyId.set(null);
         this.resolving.set(null);
-        this.notice.set(this.translate.instant('admin.abuse.resolved'));
+        this.toast.success('admin.abuse.resolved');
         this.load();
       },
-      error: (err: unknown) => { this.busyId.set(null); this.fail(err); },
+      error: () => { this.busyId.set(null); this.toast.error('marketplace.errors.actionFailed'); },
     });
   }
 

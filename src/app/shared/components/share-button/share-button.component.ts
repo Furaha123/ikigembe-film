@@ -1,4 +1,5 @@
-import { Component, Input, PLATFORM_ID, inject, signal } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
+import { Component, Input, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -17,9 +18,6 @@ import { TranslatePipe } from '@ngx-translate/core';
       </svg>
       {{ 'share.button' | translate }}
     </button>
-    <span class="share-status" role="status" aria-live="polite">
-      @if (status()) { {{ status()! | translate }} }
-    </span>
   `,
   styles: [`
     :host { display: inline-flex; align-items: center; gap: .5rem; }
@@ -29,10 +27,10 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
     .share-btn:hover { border-color: #c3a250; color: #c3a250; }
     .share-btn:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
-    .share-status { font-size: .8rem; color: #c3a250; }
   `],
 })
 export class ShareButtonComponent {
+  private readonly toast = inject(ToastService);
   private readonly platformId = inject(PLATFORM_ID);
 
   @Input({ required: true }) title = '';
@@ -40,7 +38,6 @@ export class ShareButtonComponent {
   @Input() url: string | null = null;
   @Input() text = '';
 
-  status = signal<string | null>(null);
 
   async share(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
@@ -56,10 +53,9 @@ export class ShareButtonComponent {
     }
     try {
       await navigator.clipboard.writeText(url);
-      this.status.set('share.copied');
+      this.toast.success('share.copied');
     } catch {
-      this.status.set('share.copyFailed');
+      this.toast.error('share.copyFailed');
     }
-    setTimeout(() => this.status.set(null), 3000);
   }
 }

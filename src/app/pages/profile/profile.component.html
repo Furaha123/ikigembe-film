@@ -97,9 +97,6 @@
         </div>
       }
 
-      @if (profileSuccess()) {
-        <div class="success-msg">{{ 'profile.account.updated' | translate }}</div>
-      }
     }
   </section>
 
@@ -149,12 +146,6 @@
           </label>
         </div>
 
-        @if (notifSuccess()) {
-          <div class="success-msg">{{ 'profile.notifications.saved' | translate }}</div>
-        }
-        @if (notifError()) {
-          <div class="error-msg">{{ notifError()! | translate }}</div>
-        }
 
         <div class="card-actions">
           <button type="submit" class="btn gold" [disabled]="isSavingNotifs()">
@@ -206,9 +197,6 @@
 
       @if (passwordErrors().general) {
         <div class="error-msg">{{ passwordErrors().general }}</div>
-      }
-      @if (passwordSuccess()) {
-        <div class="success-msg">{{ 'profile.password.changed' | translate }}</div>
       }
 
       <div class="card-actions">
@@ -286,7 +274,6 @@
             </tbody>
           </table>
         </div>
-        @if (receiptError()) { <p class="error-msg" role="alert">{{ receiptError() }}</p> }
       }
     </section>
   }

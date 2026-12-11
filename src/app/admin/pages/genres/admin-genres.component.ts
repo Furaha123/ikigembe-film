@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +30,7 @@ export function genreErrorMessage(err: unknown, fallback: string): string {
   styleUrls: ['../payments/admin-payments.component.scss', './admin-genres.component.scss'],
 })
 export class AdminGenresComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly api = inject(AdminGenresService);
   @ViewChild('deleteDialog') private deleteDialog?: ElementRef<HTMLDialogElement>;
 
@@ -39,7 +41,6 @@ export class AdminGenresComponent implements OnInit {
   data = signal<AdminGenrePage | null>(null);
   loading = signal(true);
   error = signal<string | null>(null);
-  notice = signal<string | null>(null);
 
   // Create
   newName = '';
@@ -109,7 +110,6 @@ export class AdminGenresComponent implements OnInit {
     if (!name) { this.createError.set('Enter a genre name.'); return; }
     this.creating.set(true);
     this.createError.set(null);
-    this.notice.set(null);
     const order = this.newSortOrder;
     const body = order !== null && order !== undefined ? { name, sort_order: order } : { name };
     this.api.create(body).subscribe({
@@ -117,7 +117,7 @@ export class AdminGenresComponent implements OnInit {
         this.creating.set(false);
         this.newName = '';
         this.newSortOrder = null;
-        this.notice.set(`Added "${g.name}".`);
+        this.toast.success('feedback.genreAdded', { name: g.name });
         this.load();
       },
       error: (err: unknown) => {
@@ -154,9 +154,11 @@ export class AdminGenresComponent implements OnInit {
         this.saving.set(false);
         this.replace(g);
         this.closeEdit();
-        this.notice.set(body.name && g.film_count
-          ? `Renamed to "${g.name}" on ${g.film_count} film${g.film_count === 1 ? '' : 's'}.`
-          : `Saved "${g.name}".`);
+        if (body.name && g.film_count) {
+          this.toast.success('feedback.genreRenamed', { name: g.name, count: g.film_count });
+        } else {
+          this.toast.success('feedback.genreSaved', { name: g.name });
+        }
       },
       error: (err: unknown) => {
         this.saving.set(false);
@@ -169,18 +171,15 @@ export class AdminGenresComponent implements OnInit {
     if (this.busyId() !== null) return;
     this.busyId.set(genre.id);
     this.rowError.set(null);
-    this.notice.set(null);
     this.api.update(genre.id, { is_active: !genre.is_active }).subscribe({
       next: (g) => {
         this.busyId.set(null);
         this.replace(g);
-        this.notice.set(g.is_active
-          ? `"${g.name}" is active again.`
-          : `"${g.name}" is hidden from filters and film forms. Films keep it.`);
+        this.toast.success(g.is_active ? 'feedback.genreActivated' : 'feedback.genreHidden', { name: g.name });
       },
       error: (err: unknown) => {
         this.busyId.set(null);
-        this.rowError.set({ id: genre.id, message: genreErrorMessage(err, 'Could not change this genre.') });
+        this.toast.error('marketplace.errors.actionFailed');
       },
     });
   }
@@ -206,7 +205,7 @@ export class AdminGenresComponent implements OnInit {
       next: () => {
         this.busyId.set(null);
         this.cancelDelete();
-        this.notice.set(`Deleted "${genre.name}".`);
+        this.toast.success('feedback.genreDeleted', { name: genre.name });
         this.load();
       },
       error: (err: unknown) => {

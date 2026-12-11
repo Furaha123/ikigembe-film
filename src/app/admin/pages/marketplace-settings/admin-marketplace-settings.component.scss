@@ -58,8 +58,7 @@ $error:   #f87171;
   align-self: flex-end;
 }
 
-// ── Toast ────────────────────────────────────────────────
-.ms-toast {
+.ms-load-error {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -69,19 +68,9 @@ $error:   #f87171;
   font-weight: 500;
   margin-bottom: 1.5rem;
 
-  svg { width: 18px; height: 18px; flex-shrink: 0; }
-
-  &--success {
-    background: rgba(74, 222, 128, 0.12);
-    color: #4ade80;
-    border: 1px solid rgba(74, 222, 128, 0.25);
-  }
-
-  &--error {
-    background: rgba(248, 113, 113, 0.12);
-    color: $error;
-    border: 1px solid rgba(248, 113, 113, 0.25);
-  }
+  background: rgba(248, 113, 113, 0.12);
+  color: $error;
+  border: 1px solid rgba(248, 113, 113, 0.25);
 }
 
 // ── Loading state ────────────────────────────────────────

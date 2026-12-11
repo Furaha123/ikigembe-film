@@ -29,7 +29,6 @@
   </form>
   <div aria-live="polite">
     @if (createError()) { <p class="error" role="alert">{{ createError() }}</p> }
-    @if (notice()) { <p class="success" role="status">{{ notice() }}</p> }
   </div>
 
   <form class="filters" role="search" (ngSubmit)="search()">

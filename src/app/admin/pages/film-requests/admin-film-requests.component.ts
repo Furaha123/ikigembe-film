@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -20,6 +21,7 @@ const BASE = `${environment.apiUrl}/admin/dashboard/film-requests`;
   styleUrl: '../payments/admin-payments.component.scss',
 })
 export class AdminFilmRequestsComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly http = inject(HttpClient);
   private readonly translate = inject(TranslateService);
 
@@ -78,6 +80,7 @@ export class AdminFilmRequestsComponent implements OnInit {
     this.error.set(null);
     this.http.post(`${BASE}/${row.id}/${action}/`, body).subscribe({
       next: () => {
+        this.toast.success(action === 'approve' ? 'feedback.requestApproved' : 'feedback.requestRejected');
         this.busy.set(null);
         this.rejecting.set(null);
         this.reason = '';
@@ -85,7 +88,7 @@ export class AdminFilmRequestsComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.busy.set(null);
-        this.error.set(apiErrorMessage(err) ?? this.translate.instant('admin.payments.actionFailed'));
+        this.toast.error('marketplace.errors.actionFailed');
       },
     });
   }

@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -41,6 +42,7 @@ const URL = `${environment.apiUrl}/admin/dashboard/platform-settings/`;
   styleUrl: '../payments/admin-payments.component.scss',
 })
 export class AdminPlatformSettingsComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
 
@@ -48,7 +50,6 @@ export class AdminPlatformSettingsComponent implements OnInit {
   loadError = signal<string | null>(null);
   saving = signal(false);
   saveError = signal<string | null>(null);
-  saved = signal(false);
   env = signal<PlatformEnvironment | null>(null);
   meta = signal<{ updated_at: string | null; updated_by: string | null } | null>(null);
 
@@ -85,7 +86,6 @@ export class AdminPlatformSettingsComponent implements OnInit {
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.saveError.set(null);
-    this.saved.set(false);
     this.http.put<{ settings: PlatformSettings; environment: PlatformEnvironment }>(URL, {
       ...v,
       // An empty tax field means "not set" — never 0 by accident.
@@ -94,7 +94,7 @@ export class AdminPlatformSettingsComponent implements OnInit {
       next: ({ settings }) => {
         this.apply(settings);
         this.saving.set(false);
-        this.saved.set(true);
+        this.toast.success('admin.platformSettings.saved');
       },
       error: (err: unknown) => {
         this.saving.set(false);

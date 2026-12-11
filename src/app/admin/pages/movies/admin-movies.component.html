@@ -42,12 +42,6 @@
         }
       </select>
     </div>
-    @if (lifecycleNotice(); as notice) {
-      <div class="lifecycle-notice" role="status">
-        <span>{{ notice }}</span>
-        <button type="button" class="link-btn" (click)="lifecycleNotice.set(null)">{{ 'admin.movies.lifecycle.dismiss' | translate }}</button>
-      </div>
-    }
     @if (submissionsLoading()) {
       <div class="table-skeleton">
         @for (i of [1,2,3,4]; track i) { <div class="row-skeleton"></div> }

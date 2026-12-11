@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -97,7 +98,7 @@ describe('AdminContractsComponent', () => {
     expect(component.terminating()).toBeNull();
     expect(component.contracts()[0].status).toBe('terminated');
     expect(component.filterCount('terminated')).toBe(1);
-    expect(component.success()).toBeTrue();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'admin.contractsPage.terminateSuccess', tone: 'success' }));
   });
 
   it('preserves the reason and allows retry after a failed API request', () => {

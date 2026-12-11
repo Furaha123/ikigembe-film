@@ -1,3 +1,4 @@
+import { ToastService } from '../../services/toast.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -350,7 +351,7 @@ describe('PaymentModalComponent (hosted page: DPO)', () => {
     expect(payments.cancel).toHaveBeenCalledOnceWith(DEP);
     expect(payments.forgetPending).toHaveBeenCalledWith('movie:12');
     expect(component.openPayment()).toBeNull();
-    expect(component.notice()).toBe('paymentModal.cancelled');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'paymentModal.cancelled', tone: 'info' }));
   });
 
   it('cancel that finds the payment already completed shows success', () => {

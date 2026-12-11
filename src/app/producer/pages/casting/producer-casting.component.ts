@@ -136,7 +136,7 @@ export class ProducerCastingComponent implements OnInit {
       error: (err: unknown) => {
         this.closingId.set(null);
         this.cancelConfirmation();
-        this.actionError.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed');
+        this.toast.error('marketplace.errors.actionFailed');
       },
     });
   }
@@ -195,10 +195,16 @@ export class ProducerCastingComponent implements OnInit {
   private publishWith(c: CastingCall, request: Observable<CastingCall>): void {
     this.closingId.set(c.id);
     request.subscribe({
-      next: () => { this.closingId.set(null); this.load(); },
+      next: (call) => {
+        this.closingId.set(null);
+        if (call.status === 'published') {
+          this.toast.success('marketplace.producerCasting.publishedNotice');
+        }
+        this.load();
+      },
       error: (err: unknown) => {
         this.closingId.set(null);
-        this.actionError.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed');
+        this.toast.error('marketplace.errors.actionFailed');
       },
     });
   }
@@ -227,7 +233,7 @@ export class ProducerCastingComponent implements OnInit {
       error: (err: unknown) => {
         this.closingId.set(null);
         this.cancelConfirmation();
-        this.actionError.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed');
+        this.toast.error('marketplace.errors.actionFailed');
       },
     });
   }

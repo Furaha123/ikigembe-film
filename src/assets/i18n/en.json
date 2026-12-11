@@ -1,4 +1,28 @@
 {
+  "feedback": {
+    "genreAdded": "Added \"{{name}}\".",
+    "genreRenamed": "Renamed the genre to \"{{name}}\". Films updated: {{count}}.",
+    "genreSaved": "Saved \"{{name}}\".",
+    "genreActivated": "\"{{name}}\" is active again.",
+    "genreHidden": "\"{{name}}\" is hidden from filters and film forms. Films keep it.",
+    "genreDeleted": "Deleted \"{{name}}\".",
+    "filmSaved": "Film saved.",
+    "adDeleted": "Ad deleted.",
+    "filmApproved": "Film approved.",
+    "filmRejected": "Film rejected.",
+    "filmRemoved": "Film removed.",
+    "filmUpdated": "Film status updated.",
+    "changesRequested": "Changes requested from the producer.",
+    "accountReactivated": "Account reactivated.",
+    "accountSuspended": "Account suspended.",
+    "accountDeleted": "Account deleted.",
+    "requestApproved": "Request approved.",
+    "requestRejected": "Request rejected.",
+    "pageSaved": "Page saved.",
+    "pageDeleted": "Page deleted.",
+    "videoUploaded": "Video uploaded.",
+    "moderationSaved": "Moderation decision saved."
+  },
   "moderationActions": {
     "menuLabel": "Actions for {{title}}",
     "review": "Review",
@@ -900,6 +924,7 @@
       "deleteTitle": "Delete \"{{title}}\"?",
       "deleteBody": "It will no longer be shown to producers.",
       "deleteFailed": "We could not delete this video. Please try again.",
+      "deletedNotice": "Video deleted.",
       "membershipNeeded": "Your actor membership is not active: new uploads and your place in the directory need it."
     },
     "casting": {
@@ -996,6 +1021,7 @@
       },
       "emptyFilter": "Nothing here.",
       "closedNotice": "Casting closed. It no longer accepts applications.",
+      "publishedNotice": "Casting call published.",
       "pickCall": "Casting call",
       "noPublishedCalls": "You don't have any published castings yet.",
       "reviewNote": "Reason",

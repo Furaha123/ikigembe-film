@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { AdminPermissionState } from '../../../core/access/admin-permission-state';
 import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
@@ -20,6 +21,7 @@ import { ModalBackdropDirective } from '../../../shared/directives/modal-backdro
   styleUrl: './admin-payments.component.scss',
 })
 export class PaymentDetailDrawerComponent implements OnChanges {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AdminPermissionState);
   canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly payments = inject(AdminPaymentsService);
@@ -34,7 +36,6 @@ export class PaymentDetailDrawerComponent implements OnChanges {
   error = signal<string | null>(null);
   busy = signal(false);
   actionError = signal<string | null>(null);
-  notice = signal<string | null>(null);
 
   refundOpen = signal(false);
   feeOpen = signal(false);
@@ -125,18 +126,17 @@ export class PaymentDetailDrawerComponent implements OnChanges {
     if (this.busy()) return;
     this.busy.set(true);
     this.actionError.set(null);
-    this.notice.set(null);
     req.subscribe({
       next: () => {
         this.busy.set(false);
         after?.();
-        this.notice.set(this.translate.instant(noticeKey));
+        this.toast.success(noticeKey);
         this.load();
         this.changed.emit();
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.actionError.set(apiErrorMessage(err) ?? this.translate.instant('admin.payments.actionFailed'));
+        this.toast.error('admin.payments.actionFailed');
       },
     });
   }

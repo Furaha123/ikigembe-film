@@ -63,7 +63,6 @@
 
       <div aria-live="polite">
         @if (saveError()) { <p class="error" role="alert">{{ saveError()! | translate }}</p> }
-        @if (saved()) { <p class="success" role="status">{{ 'admin.platformSettings.saved' | translate }}</p> }
       </div>
       <div class="drawer-actions">
         <button type="submit" class="btn" [disabled]="saving() || form.pristine" [attr.aria-busy]="saving()">

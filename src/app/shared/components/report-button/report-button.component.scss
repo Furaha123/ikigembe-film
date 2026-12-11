@@ -80,7 +80,6 @@ textarea {
 }
 
 .hint { color: #a1a1aa; font-size: .8rem; margin-top: .75rem; }
-.error { color: var(--ik-danger); font-size: .85rem; margin-top: .75rem; }
 
 .actions { display: flex; gap: .6rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1.5rem; }
 
@@ -92,25 +91,14 @@ textarea {
   &:disabled { opacity: .5; cursor: not-allowed; }
   &.ghost { background: transparent; color: #e4e4e7; border-color: #3f3f46; }
   &.ghost:hover { background: $line; filter: none; }
-  &.wide { width: 100%; margin-top: 1.5rem; }
 }
 
-.success {
-  display: flex; flex-direction: column; align-items: center; text-align: center; padding: .5rem 0 0;
-  animation: rise-in .25s ease-out;
-  h3 { font-size: 1.1rem; font-weight: 600; margin: 1rem 0 .4rem; }
-  p { color: #a1a1aa; font-size: .9rem; line-height: 1.5; max-width: 22rem; }
-}
 
-.success-icon {
-  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%;
-  color: var(--ik-success); background: rgba(92, 201, 139, .12); border: 1px solid rgba(92, 201, 139, .35);
-}
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .report-overlay, .report-card, .success { animation: none; }
+  .report-overlay, .report-card { animation: none; }
 }

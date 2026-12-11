@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -47,6 +48,7 @@ function toLocalInput(iso: string): string {
   styleUrls: ['../movies/admin-movies.component.scss', './admin-cms.scss', './admin-cms-ads.component.scss'],
 })
 export class AdminCmsAdsComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly cms = inject(AdminCmsService);
 
@@ -61,7 +63,6 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   onThumbnailError(url: string): void {
     this.failedThumbnails.update(urls => new Set([...urls, url]));
   }
-  readonly notice = signal<string | null>(null);
   private localPreview: string | null = null;
   private imageVersion = 0;
 
@@ -217,8 +218,8 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
     this.busyAd.set(ad.id);
     this.error.set(null);
     this.cms.updateAd(ad.id, { ...ad, is_active: !ad.is_active, creative: null }).subscribe({
-      next: updated => { this.ads.update(rows => rows.map(row => row.id === ad.id ? updated : row)); this.busyAd.set(null); },
-      error: (err: HttpErrorResponse) => { this.busyAd.set(null); this.error.set(apiErrorMessage(err) ?? 'admin.cms.saveFailed'); },
+      next: updated => { this.ads.update(rows => rows.map(row => row.id === ad.id ? updated : row)); this.busyAd.set(null); this.toast.success('admin.cms.adSaved'); },
+      error: (err: HttpErrorResponse) => { this.busyAd.set(null); this.toast.error('admin.cms.saveFailed'); },
     });
   }
 
@@ -247,7 +248,7 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
     this.saveError.set(null);
     this.fieldErrs.set({});
     req.subscribe({
-      next: () => { this.saving.set(false); this.closeEditor(); this.notice.set('admin.cms.adSaved'); this.load(); },
+      next: () => { this.saving.set(false); this.closeEditor(); this.toast.success('admin.cms.adSaved'); this.load(); },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         const fe = fieldErrors(err);
@@ -262,11 +263,11 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
     if (!ad || this.deleting()) return;
     this.deleting.set(true);
     this.cms.deleteAd(ad.id).subscribe({
-      next: () => { this.deleting.set(false); this.confirmDelete.set(null); this.load(); },
+      next: () => { this.deleting.set(false); this.confirmDelete.set(null); this.toast.success('feedback.adDeleted'); this.load(); },
       error: (err: HttpErrorResponse) => {
         this.deleting.set(false);
         this.confirmDelete.set(null);
-        this.error.set(apiErrorMessage(err) ?? 'admin.cms.deleteFailed');
+        this.toast.error('admin.cms.deleteFailed');
       },
     });
   }
@@ -279,7 +280,6 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   private openEditor(): void {
     this.resetCreative();
     this.creativeError.set(null);
-    this.notice.set(null);
     this.saveError.set(null);
     this.fieldErrs.set({});
     this.editorOpen.set(true);

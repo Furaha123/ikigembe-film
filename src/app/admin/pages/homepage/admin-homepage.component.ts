@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -46,6 +47,7 @@ export function moveSection(list: HomeSection[], index: number, delta: number): 
   styleUrls: ['../movies/admin-movies.component.scss', '../cms/admin-cms.scss', './admin-homepage.component.scss'],
 })
 export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChanges {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(AdminHomepageService);
   private readonly movies = inject(MovieService);
@@ -58,7 +60,6 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
   loading = signal(true);
   loadError = signal<string | null>(null);
   busy = signal<'save' | 'publish' | 'discard' | 'image' | null>(null);
-  message = signal<string | null>(null);
   saveError = signal<string | null>(null);
   fieldErrs = signal<Record<string, string>>({});
   imageError = signal<string | null>(null);
@@ -267,7 +268,6 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
   private run(kind: 'save' | 'publish' | 'discard' | 'image', req: Observable<HomepageAdminState>,
               done: string, keepEdits = false): void {
     this.busy.set(kind);
-    this.message.set(null);
     this.saveError.set(null);
     this.imageError.set(null);
     this.fieldErrs.set({});
@@ -275,7 +275,7 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
       next: s => {
         this.busy.set(null);
         if (keepEdits) this.state.set(s); else this.apply(s);
-        this.message.set(done);
+        this.toast.success(done);
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(null);

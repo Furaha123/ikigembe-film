@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -158,6 +159,6 @@ describe('AdminUsageComponent', () => {
       warning_threshold_percent: 75,
     });
     req.flush(panel());
-    expect(component.saveMessage()?.ok).toBeTrue();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'admin.usage.form.saved', tone: 'success' }));
   });
 });

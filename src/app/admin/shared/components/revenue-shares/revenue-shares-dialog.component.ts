@@ -1,3 +1,4 @@
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -39,6 +40,7 @@ export function totalIs100(group: AbstractControl): ValidationErrors | null {
   styleUrls: ['../../../pages/movies/admin-movies.component.scss', './revenue-shares-dialog.component.scss'],
 })
 export class RevenueSharesDialogComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   @Input({ required: true }) movieId!: number;
   @Input() movieTitle = '';
   @Output() closed = new EventEmitter<void>();
@@ -51,7 +53,6 @@ export class RevenueSharesDialogComponent implements OnInit {
   loadError = signal<string | null>(null);
   saving    = signal(false);
   saveError = signal<string | null>(null);
-  saved     = signal(false);
 
   form = this.fb.group({
     producer_percentage: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(100)]),
@@ -133,11 +134,10 @@ export class RevenueSharesDialogComponent implements OnInit {
 
     this.saving.set(true);
     this.saveError.set(null);
-    this.saved.set(false);
     this.admin.createRevenueShare(this.movieId, payload).subscribe({
       next: () => {
         this.saving.set(false);
-        this.saved.set(true);
+        this.toast.success('admin.revenue.saved');
         this.parties.clear();
         this.form.patchValue({ effective_from: '', contract_id: null, notes: '' });
         this.form.markAsPristine();

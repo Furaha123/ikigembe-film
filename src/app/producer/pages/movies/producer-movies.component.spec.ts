@@ -3,7 +3,8 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ProducerMoviesComponent } from './producer-movies.component';
-import { ProducerService } from '../../services/producer.service';
+import { ProducerMovie, ProducerService } from '../../services/producer.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { MultipartUploadService, UploadError } from '../../../shared/services/multipart-upload.service';
 import { MultipartUploadApi } from '../../../shared/models/upload.interface';
 
@@ -32,6 +33,17 @@ describe('ProducerMoviesComponent — resubmit uploads', () => {
     fixture = TestBed.createComponent(ProducerMoviesComponent);
     c = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('shows an error toast when the clipboard API is unavailable', async () => {
+    spyOnProperty(navigator, 'clipboard', 'get').and.returnValue(undefined as unknown as Clipboard);
+    const movie = { id: 7 } as ProducerMovie;
+
+    await c.shareMovie(movie, new Event('click'));
+
+    expect(TestBed.inject(ToastService).notifications()).toEqual([
+      jasmine.objectContaining({ tone: 'error', message: 'share.copyFailed' }),
+    ]);
   });
 
   it('rejects unsupported video types before uploading', () => {

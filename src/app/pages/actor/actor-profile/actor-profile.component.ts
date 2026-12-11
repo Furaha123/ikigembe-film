@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -22,6 +23,7 @@ import { ActorProfileFormComponent } from './actor-profile-form.component';
   styleUrls: ['../../../shared/styles/marketplace-page.scss'],
 })
 export class ActorProfileComponent implements OnInit, HasUnsavedChanges {
+  private readonly toast = inject(ToastService);
   private readonly marketplace = inject(ActorMarketplaceService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -29,7 +31,6 @@ export class ActorProfileComponent implements OnInit, HasUnsavedChanges {
 
   loading = signal(true);
   profile = signal<ActorProfile | null>(null);
-  saved   = signal(false);
   error   = signal<string | null>(null);
 
   /** Where to continue after saving (e.g. back to a casting call), if it is a safe in-app path. */
@@ -53,7 +54,7 @@ export class ActorProfileComponent implements OnInit, HasUnsavedChanges {
 
   onSaved(p: ActorProfile): void {
     this.profile.set(p);
-    this.saved.set(true);
+    this.toast.success('marketplace.profile.saved');
     if (this.returnUrl) void this.router.navigateByUrl(this.returnUrl);
   }
 

@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import {
   Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal, viewChild,
 } from '@angular/core';
@@ -51,6 +52,7 @@ interface ApplyDraft {
   styleUrls: ['../../../shared/styles/marketplace-page.scss'],
 })
 export class CastingCallDetailComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly marketplace = inject(ActorMarketplaceService);
   private readonly drafts = inject(DraftStoreService);
@@ -192,6 +194,7 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
       video_ids: [...this.selectedIds()],
     }).subscribe({
       next: (application) => {
+        this.toast.success('marketplace.casting.applied');
         this.applying.set(false);
         this.existing.set(application);
         this.drafts.clear(this.draftKey);

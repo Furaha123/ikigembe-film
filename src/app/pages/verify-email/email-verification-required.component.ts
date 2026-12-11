@@ -1,3 +1,4 @@
+import { ToastService } from '../../shared/services/toast.service';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,7 @@ import { RETURN_URL_PARAM, safeReturnUrl } from '../../shared/utils/safe-redirec
   `],
 })
 export class EmailVerificationRequiredComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
@@ -35,15 +37,12 @@ export class EmailVerificationRequiredComponent implements OnInit, OnDestroy {
   private cooldownTimer?: ReturnType<typeof setInterval>;
 
   readonly isResending = signal(false);
-  readonly resendSuccess = signal(false);
-  readonly resendError = signal<string | null>(null);
   readonly resendCooldown = signal(0);
 
   readonly editing = signal(false);
   readonly newEmail = signal('');
   readonly savingEmail = signal(false);
   readonly emailError = signal<string | null>(null);
-  readonly emailChanged = signal(false);
 
   readonly checking = signal(false);
   readonly stillUnverified = signal(false);
@@ -65,12 +64,11 @@ export class EmailVerificationRequiredComponent implements OnInit, OnDestroy {
     const email = this.auth.userEmail();
     if (!email || this.isResending() || this.resendCooldown() > 0) return;
     this.isResending.set(true);
-    this.resendSuccess.set(false);
-    this.resendError.set(null);
     this.auth.requestVerificationEmail(email).subscribe(result => {
       this.isResending.set(false);
-      this.resendSuccess.set(result.sent);
-      if (!result.sent) this.resendError.set(result.message ?? 'auth.verifyEmail.resendFailed');
+      if (result.sent) this.toast.success('auth.verifyEmail.resendSuccess');
+      else if (result.message === 'auth.common.resendTooMany') this.toast.warning(result.message);
+      else this.toast.error('auth.verifyEmail.resendFailed');
       if (result.cooldownSeconds > 0) this.startCooldown(result.cooldownSeconds);
     });
   }
@@ -90,8 +88,7 @@ export class EmailVerificationRequiredComponent implements OnInit, OnDestroy {
       next: () => {
         this.savingEmail.set(false);
         this.editing.set(false);
-        this.emailChanged.set(true);
-        this.resendSuccess.set(false);
+        this.toast.success('auth.verifyRequired.emailChanged');
       },
       error: (err: unknown) => {
         this.savingEmail.set(false);

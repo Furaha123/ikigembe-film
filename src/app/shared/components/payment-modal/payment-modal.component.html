@@ -156,9 +156,6 @@
           } @else if (loading()) {
             <p class="sr-only">{{ loadingMessage() | translate }}</p>
           }
-          @if (notice()) {
-            <p class="pm-notice" role="status">{{ notice() | translate }}</p>
-          }
           @if (error()) {
             <div class="pm-error" id="pm-error" role="alert">{{ error() }}</div>
           } @else if (errorKey()) {

@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -34,6 +35,7 @@ export function fieldErrors(err: HttpErrorResponse): Record<string, string> {
   styleUrls: ['../movies/admin-movies.component.scss', './admin-cms.scss'],
 })
 export class AdminCmsPagesComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly cms = inject(AdminCmsService);
 
@@ -98,7 +100,7 @@ export class AdminCmsPagesComponent implements OnInit {
     this.saveError.set(null);
     this.fieldErrs.set({});
     req.subscribe({
-      next: () => { this.saving.set(false); this.editorOpen.set(false); this.load(); },
+      next: () => { this.saving.set(false); this.editorOpen.set(false); this.toast.success('feedback.pageSaved'); this.load(); },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         const fe = fieldErrors(err);
@@ -112,10 +114,10 @@ export class AdminCmsPagesComponent implements OnInit {
     const p = this.confirmDelete();
     if (!p) return;
     this.cms.deletePage(p.id).subscribe({
-      next: () => { this.confirmDelete.set(null); this.load(); },
+      next: () => { this.confirmDelete.set(null); this.toast.success('feedback.pageDeleted'); this.load(); },
       error: (err: HttpErrorResponse) => {
         this.confirmDelete.set(null);
-        this.error.set(apiErrorMessage(err) ?? 'admin.cms.deleteFailed');
+        this.toast.error('admin.cms.deleteFailed');
       },
     });
   }

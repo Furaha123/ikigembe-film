@@ -279,21 +279,7 @@ $shadow:     0 1px 8px rgba(0, 0, 0, 0.95);
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
-.resend-success {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #6ee7b7;
-  font-size: 0.85rem;
-  margin-top: 1rem;
-  svg { flex-shrink: 0; color: #6ee7b7; }
-}
 
-.resend-error {
-  color: #ff9e9e;
-  font-size: 0.85rem;
-  margin-top: 1rem;
-}
 
 /* ── Sign in link ── */
 .alt-link {

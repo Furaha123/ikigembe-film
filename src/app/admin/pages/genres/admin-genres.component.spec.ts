@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -112,7 +113,7 @@ describe('AdminGenresComponent', () => {
     component.newSortOrder = 4;
     component.create();
     expect(api.create).toHaveBeenCalledWith({ name: 'Horror', sort_order: 4 });
-    expect(component.notice()).toBe('Added "Horror".');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'feedback.genreAdded', params: { name: 'Horror' } }));
     expect(component.newName).toBe('');
   });
 
@@ -123,7 +124,7 @@ describe('AdminGenresComponent', () => {
     component.saveEdit();
     expect(api.update).toHaveBeenCalledWith(1, { name: 'Family Drama' });
     expect(component.editing()).toBeNull();
-    expect(component.notice()).toBe('Renamed to "Family Drama" on 2 films.');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'feedback.genreRenamed', params: { name: 'Family Drama', count: 2 } }));
     expect(component.data()!.results[0].name).toBe('Family Drama');
   });
 
@@ -132,7 +133,7 @@ describe('AdminGenresComponent', () => {
     component.toggleActive(component.data()!.results[0]);
     expect(api.update).toHaveBeenCalledWith(1, { is_active: false });
     expect(component.data()!.results[0].is_active).toBeFalse();
-    expect(component.notice()).toContain('Films keep it');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'feedback.genreHidden' }));
   });
 
   it('explains why a genre in use cannot be deleted', () => {

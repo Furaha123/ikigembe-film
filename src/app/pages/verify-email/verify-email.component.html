@@ -61,17 +61,6 @@
                      [ngModel]="resendEmail()"
                      (ngModelChange)="resendEmail.set($event)" />
 
-              @if (resendSuccess()) {
-                <p class="resend-success">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15">
-                    <path d="M20 6L9 17l-5-5"/>
-                  </svg>
-                  {{ 'auth.verifyEmail.resendSuccess' | translate }}
-                </p>
-              }
-              @if (resendError()) {
-                <p class="resend-err">{{ resendError()! | translate }}</p>
-              }
 
               <button class="resend-btn"
                       [disabled]="!resendEmail().trim() || isResending() || resendCooldown() > 0"

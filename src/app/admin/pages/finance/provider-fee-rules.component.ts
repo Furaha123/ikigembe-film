@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { AdminPermissionState } from '../../../core/access/admin-permission-state';
 import { ADMIN_FULL } from '../../../core/access/admin-access';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -39,7 +40,6 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
 
       <div aria-live="polite">
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-        @if (saved()) { <p class="success" role="status">{{ 'admin.fees.ruleSaved' | translate }}</p> }
       </div>
 
       @if (canMutate()) {
@@ -110,6 +110,7 @@ const URL = `${environment.apiUrl}/admin/dashboard/finance/fee-rules/`;
   styleUrl: './provider-fee-rules.component.scss',
 })
 export class ProviderFeeRulesComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AdminPermissionState);
   canMutate(): boolean { return this.auth.hasPermission(ADMIN_FULL); }
   private readonly http = inject(HttpClient);
@@ -117,7 +118,6 @@ export class ProviderFeeRulesComponent implements OnInit {
   rules = signal<FeeRule[]>([]);
   rounding = signal('');
   error = signal<string | null>(null);
-  saved = signal(false);
   busy = signal(false);
 
   gateway: FeeRule['gateway'] = 'demo';
@@ -141,12 +141,11 @@ export class ProviderFeeRulesComponent implements OnInit {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.saved.set(false);
     this.http.post<FeeRule>(URL, {
       gateway: this.gateway, percent: String(this.percent), fixed: Math.round(this.fixed),
       returned_on_refund: this.gateway === 'demo' && this.returnedOnRefund, source_note: this.sourceNote.trim(),
     }).subscribe({
-      next: () => { this.busy.set(false); this.saved.set(true); this.sourceNote = ''; this.load(); },
+      next: () => { this.busy.set(false); this.toast.success('admin.fees.ruleSaved'); this.sourceNote = ''; this.load(); },
       error: (err: unknown) => {
         this.busy.set(false);
         this.error.set(firstFieldError(err) ?? apiErrorMessage(err) ?? 'Could not save the rule.');

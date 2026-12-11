@@ -8,6 +8,7 @@ import { HeaderComponent } from '../../../core/components/header/header.componen
 import { FooterComponent } from '../../../core/components/footer/footer.component';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
 import { ActorMarketplaceService } from '../../../shared/services/actor-marketplace.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { MultipartUploadService, UploadError } from '../../../shared/services/multipart-upload.service';
 import { ActorVideo, MembershipStatus } from '../../../shared/models/marketplace.interface';
 import { MultipartUploadApi } from '../../../shared/models/upload.interface';
@@ -46,7 +47,7 @@ describe('ActorVideosComponent', () => {
   };
 
   beforeEach(() => {
-    marketplace = jasmine.createSpyObj<ActorMarketplaceService>('ActorMarketplaceService', ['getMyVideos', 'getMembership', 'videoUploadApi']);
+    marketplace = jasmine.createSpyObj<ActorMarketplaceService>('ActorMarketplaceService', ['getMyVideos', 'getMembership', 'videoUploadApi', 'deleteVideo']);
     marketplace.getMyVideos.and.returnValue(of([]));
     marketplace.getMembership.and.returnValue(of(membership(true)));
     marketplace.videoUploadApi.and.returnValue(api);
@@ -76,6 +77,23 @@ describe('ActorVideosComponent', () => {
   it('shows the empty state', () => {
     create();
     expect(el().textContent).toContain('marketplace.videos.empty');
+  });
+
+  it('confirms a successful deletion after removing the video', () => {
+    const existing = video();
+    marketplace.getMyVideos.and.returnValue(of([existing]));
+    marketplace.deleteVideo.and.returnValue(of(undefined));
+    create();
+    const component = fixture.componentInstance;
+    component.confirmDelete.set(existing);
+
+    component.deleteVideo();
+
+    expect(component.videos()).toEqual([]);
+    expect(component.confirmDelete()).toBeNull();
+    expect(TestBed.inject(ToastService).notifications()).toEqual([
+      jasmine.objectContaining({ tone: 'success', message: 'marketplace.videos.deletedNotice' }),
+    ]);
   });
 
   it('sends new submissions to the talent wizard (no inline purchase form)', () => {

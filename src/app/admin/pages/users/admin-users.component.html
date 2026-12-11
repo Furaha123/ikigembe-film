@@ -27,8 +27,6 @@
   </div>
 
   <app-create-admin-dialog #createAdminDialog (created)="adminCreated($event)" />
-  @if (notice()) { <p class="user-feedback" role="status">{{ notice() }}</p> }
-  @if (operationError()) { <p class="user-feedback error" role="alert">{{ operationError() }}</p> }
 
   <section class="user-directory" [attr.aria-label]="'admin.users.title' | translate" [attr.aria-busy]="isLoading()">
     <div class="user-filters">

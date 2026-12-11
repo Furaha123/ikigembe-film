@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, HostListener, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -23,6 +24,7 @@ const EMPTY_FILTERS: AdminUserFilters = { search: '', role: '', status: '', auth
   styleUrl: './admin-users.component.scss'
 })
 export class AdminUsersComponent {
+  private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly translate = inject(TranslateService);
 
@@ -40,8 +42,6 @@ export class AdminUsersComponent {
   private readonly access = inject(AdminPermissionState);
   readonly canAssignAdmin = computed(() => this.access.hasPermission(ADMIN_ASSIGN));
   readonly canCreateAdmin = computed(() => this.access.hasPermission(ADMIN_CREATE));
-  notice = signal('');
-  operationError = signal('');
   loadFailed = signal(false);
   exporting = signal(false);
   private refresh = signal(0);
@@ -108,12 +108,11 @@ export class AdminUsersComponent {
   reload() { this.refresh.update(value => value + 1); }
 
   adminCreated(user: AdminUserRow) {
-    this.notice.set(this.translate.instant('admin.users.created', { name: user.name }));
+    this.toast.success('admin.users.created', { name: user.name });
     this.reload();
   }
 
   exportToCSV() {
-    this.operationError.set('');
     this.exporting.set(true);
     this.adminService.exportUsers(this.filters()).subscribe({
       next: blob => {
@@ -126,7 +125,7 @@ export class AdminUsersComponent {
         this.exporting.set(false);
       },
       error: () => {
-        this.operationError.set(this.translate.instant('admin.users.exportFailed'));
+        this.toast.error('admin.users.exportFailed');
         this.exporting.set(false);
       },
     });
@@ -181,13 +180,14 @@ export class AdminUsersComponent {
     this.actionId.set(id);
     this.adminService.suspendUser(id).subscribe({
       next: () => {
+        this.toast.success('feedback.accountSuspended');
         this.reload();
         if (this.detailUser()?.id === id) this.detailUser.update(u => u ? { ...u, is_active: false } : u);
         this.actionId.set(null);
         this.confirmSuspendId.set(null);
       },
       error: err => {
-        this.operationError.set(apiErrorMessage(err) ?? this.translate.instant('admin.users.suspendFailed'));
+        this.toast.error('admin.users.suspendFailed');
         this.actionId.set(null);
         this.confirmSuspendId.set(null);
       },
@@ -205,6 +205,7 @@ export class AdminUsersComponent {
     this.actionId.set(id);
     this.adminService.deleteUser(id).subscribe({
       next: () => {
+        this.toast.success('feedback.accountDeleted');
         if (this.detailUser()?.id === id) this.closeDetail();
         this.actionId.set(null);
         this.confirmDeleteId.set(null);

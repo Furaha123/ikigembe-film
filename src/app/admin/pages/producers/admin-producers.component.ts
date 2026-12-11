@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, HostListener, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
@@ -22,6 +23,7 @@ import { IdentityDocumentDialogComponent } from '../../shared/components/identit
   styleUrl: './admin-producers.component.scss'
 })
 export class AdminProducersComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly translate = inject(TranslateService);
 
@@ -78,6 +80,7 @@ export class AdminProducersComponent implements OnInit {
     this.actionId.set(id);
     this.adminService.reactivateProducer(id).subscribe({
       next: () => {
+        this.toast.success('feedback.accountReactivated');
         this.producers.update(list => list.map(p => p.id === id
           ? { ...p, is_active: true, status: p.profile_complete && p.contract_signed ? 'ready' : 'incomplete' } : p));
         if (this.detailReport()?.producer.id === id) this.openDetail(id);
@@ -85,13 +88,12 @@ export class AdminProducersComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.actionId.set(null);
-        this.actionError.set(apiErrorMessage(err) ?? this.translate.instant('admin.producers.actionFailed'));
+        this.toast.error('admin.producers.actionFailed');
       },
     });
   }
 
   /** Last failed list action (reactivate), shown above the table. */
-  actionError = signal<string | null>(null);
 
   // ── Suspend with reason ────────────────────────────────
   suspendModal   = signal<number | null>(null);
@@ -107,11 +109,15 @@ export class AdminProducersComponent implements OnInit {
     this.isSuspending.set(true);
     this.adminService.suspendProducer(id, this.suspendReason()).subscribe({
       next: () => {
+        this.toast.success('feedback.accountSuspended');
         this.producers.update(list => list.map(p => p.id === id ? { ...p, is_active: false, status: 'suspended', suspension_reason: this.suspendReason() } : p));
         this.isSuspending.set(false);
         this.closeSuspendModal();
       },
-      error: () => this.isSuspending.set(false),
+      error: () => {
+        this.isSuspending.set(false);
+        this.toast.error('admin.producers.actionFailed');
+      },
     });
   }
 
@@ -275,7 +281,10 @@ export class AdminProducersComponent implements OnInit {
         this.resetPasswordBanner.set(res.temporary_password);
         this.actionId.set(null);
       },
-      error: () => this.actionId.set(null),
+      error: () => {
+        this.actionId.set(null);
+        this.toast.error('admin.producers.actionFailed');
+      },
     });
   }
 
@@ -300,12 +309,17 @@ export class AdminProducersComponent implements OnInit {
     this.actionId.set(id);
     this.adminService.deleteUser(id).subscribe({
       next: () => {
+        this.toast.success('feedback.accountDeleted');
         this.producers.update(list => list.filter(p => p.id !== id));
         if (this.detailReport()?.producer.id === id) this.closeDetail();
         this.actionId.set(null);
         this.confirmDeleteId.set(null);
       },
-      error: () => { this.actionId.set(null); this.confirmDeleteId.set(null); },
+      error: () => {
+        this.actionId.set(null);
+        this.confirmDeleteId.set(null);
+        this.toast.error('admin.producers.actionFailed');
+      },
     });
   }
 }

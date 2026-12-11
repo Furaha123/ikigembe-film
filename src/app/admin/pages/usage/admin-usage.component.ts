@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,6 +39,7 @@ const DECIMAL = /^\d+(\.\d+)?$/;
   styleUrls: ['../payments/admin-payments.component.scss', './admin-usage.component.scss'],
 })
 export class AdminUsageComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly api = inject(AdminUsageService);
   private readonly translate = inject(TranslateService);
 
@@ -225,7 +227,7 @@ export class AdminUsageComponent implements OnInit {
       next: updated => {
         this.saving.set(false);
         this.apply(updated);
-        this.saveMessage.set({ ok: true, ref: null, text: this.translate.instant('admin.usage.form.saved') });
+        this.toast.success('admin.usage.form.saved');
       },
       error: (err: unknown) => {
         this.saving.set(false);

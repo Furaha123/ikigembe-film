@@ -1,6 +1,5 @@
-:host { position: relative; z-index: 50; }
 .toast-stack {
-  position: fixed; bottom: max(1.5rem, env(safe-area-inset-bottom)); right: max(1.5rem, env(safe-area-inset-right)); z-index: 50;
+  position: fixed; bottom: max(1.5rem, env(safe-area-inset-bottom)); right: max(1.5rem, env(safe-area-inset-right)); z-index: 2147483647;
   display: flex; flex-direction: column; gap: .75rem; width: min(380px, calc(100vw - 3rem)); pointer-events: none;
 }
 .toast {
@@ -10,8 +9,9 @@
   background: #18181b; border: 1px solid #27272a; border-radius: .75rem;
   box-shadow: 0 25px 50px -12px rgb(0 0 0 / .5); pointer-events: auto;
   animation: toast-enter .2s ease-out both;
-  &--info { --toast-accent: #c3a250; }
-  &--error { --toast-accent: #f87171; }
+  &[data-tone='info'] { --toast-accent: #c3a250; }
+  &[data-tone='warning'] { --toast-accent: #fbbf24; }
+  &[data-tone='error'] { --toast-accent: #f87171; }
   &--leaving { animation: toast-exit .2s ease-in both; pointer-events: none; }
 }
 .toast__icon { width: 22px; height: 22px; flex-shrink: 0; color: var(--toast-accent); }

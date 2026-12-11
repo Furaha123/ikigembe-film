@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, inject, OnInit, signal, computed, Input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, exhaustMap, finalize, of, takeUntil, timeout, timer } from 'rxjs';
@@ -31,6 +32,7 @@ const MOBILE_NETWORKS = ['MTN', 'Airtel', 'M-Pesa', 'Orange Money', 'Vodacom'] a
   styleUrl: './producer-wallet.component.scss'
 })
 export class ProducerWalletComponent implements OnInit, AfterViewInit {
+  private readonly toast = inject(ToastService);
   @Input() mode: 'full' | 'dashboard' | 'billing' = 'full';
   @ViewChild('withdrawalDialog') private withdrawalDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('withdrawalResult') set withdrawalResult(ref: ElementRef<HTMLElement> | undefined) {
@@ -50,7 +52,6 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   loadError = signal('');
   isSaving = signal(false);
   editing = signal(false);
-  successMsg = signal('');
   apiError = signal('');
   withdrawing = signal(false);
   withdrawalMessage = signal('');
@@ -221,7 +222,6 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
   }
 
   edit() {
-    this.successMsg.set('');
     this.editing.set(true);
   }
 
@@ -245,7 +245,6 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
       return;
     }
     this.isSaving.set(true);
-    this.successMsg.set('');
     this.apiError.set('');
     const payload: PayoutAccount = { ...v, method: this.method() };
     this.producerService.savePayoutAccount(payload).subscribe({
@@ -254,7 +253,7 @@ export class ProducerWalletComponent implements OnInit, AfterViewInit {
         this.payouts.update(p => p ? { ...p, account } : p);
         this.fill(account);
         this.editing.set(false);
-        this.successMsg.set('wallet.payouts.form.saved');
+        this.toast.success('wallet.payouts.form.saved');
       },
       error: (err: unknown) => {
         this.isSaving.set(false);

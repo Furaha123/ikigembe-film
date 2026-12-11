@@ -1,4 +1,28 @@
 {
+  "feedback": {
+    "genreAdded": "\"{{name}}\" yongewemo.",
+    "genreRenamed": "Icyiciro cyiswe \"{{name}}\". Filime zavuguruwe: {{count}}.",
+    "genreSaved": "\"{{name}}\" yabitswe.",
+    "genreActivated": "\"{{name}}\" yongeye gukoreshwa.",
+    "genreHidden": "\"{{name}}\" yahishwe mu muyunguruzi no mu mafishi ya filime. Filime ziracyayifite.",
+    "genreDeleted": "\"{{name}}\" yasibwe.",
+    "filmSaved": "Filime yabitswe.",
+    "adDeleted": "Kwamamaza kwasibwe.",
+    "filmApproved": "Filime yemejwe.",
+    "filmRejected": "Filime yanze kwemezwa.",
+    "filmRemoved": "Filime yakuweho.",
+    "filmUpdated": "Imiterere ya filime yavuguruwe.",
+    "changesRequested": "Producer yasabwe kugira ibyo ahindura.",
+    "accountReactivated": "Konti yongeye gufungurwa.",
+    "accountSuspended": "Konti yahagaritswe.",
+    "accountDeleted": "Konti yasibwe.",
+    "requestApproved": "Ubusabe bwemejwe.",
+    "requestRejected": "Ubusabe bwanzwe.",
+    "pageSaved": "Urupapuro rwabitswe.",
+    "pageDeleted": "Urupapuro rwasibwe.",
+    "videoUploaded": "Videwo yoherejwe.",
+    "moderationSaved": "Icyemezo cyabitswe."
+  },
   "moderationActions": {
     "menuLabel": "Ibikorwa kuri {{title}}",
     "review": "Suzuma",
@@ -900,6 +924,7 @@
       "deleteTitle": "Delete \"{{title}}\"?",
       "deleteBody": "It will no longer be shown to producers.",
       "deleteFailed": "We could not delete this video. Please try again.",
+      "deletedNotice": "Videwo yasibwe.",
       "membershipNeeded": "Your actor membership is not active: new uploads and your place in the directory need it."
     },
     "casting": {
@@ -996,6 +1021,7 @@
       },
       "emptyFilter": "Nothing here.",
       "closedNotice": "Casting closed. It no longer accepts applications.",
+      "publishedNotice": "Itangazo ryo gushaka abakinnyi ryatangajwe.",
       "pickCall": "Casting call",
       "noPublishedCalls": "You don't have any published castings yet.",
       "reviewNote": "Reason",

@@ -105,14 +105,6 @@ $muted:   #888;
   .export-btn { min-width: 2rem; justify-content: center; font-size: 1rem; }
 }
 
-.user-feedback {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #29543a;
-  border-radius: 0.5rem;
-  color: #a7f3d0;
-  &.error { border-color: #783341; color: #fecaca; }
-}
 
 .export-btn {
   display: inline-flex; align-items: center; gap: 0.4rem;

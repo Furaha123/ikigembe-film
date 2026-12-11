@@ -7,6 +7,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AnalyticsPeriod, AnalyticsRange, FilmResubmitPayload, MovieAnalytics, ProducerMovieDetail, ProducerService } from '../../../services/producer.service';
 import { MultipartUploadService, UploadAbortedError } from '../../../../shared/services/multipart-upload.service';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { apiErrorMessage, UiError } from '../../../../shared/utils/api-error';
 import { staleResubmitKey, uploadErrorMessage } from '../../../../shared/utils/upload-error';
 import {
@@ -57,6 +58,7 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
   private readonly uploader        = inject(MultipartUploadService);
   private readonly platformId      = inject(PLATFORM_ID);
   private readonly translate       = inject(TranslateService);
+  private readonly toast           = inject(ToastService);
 
   readonly ranges     = ['7d', '28d', '90d', '365d', 'Lifetime'];
   readonly breakdowns: Breakdown[] = ['Monthly', 'Weekly', 'Daily'];
@@ -97,7 +99,6 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
   readonly videoAccept    = VIDEO_ACCEPT;
   readonly documentAccept = DOCUMENT_ACCEPT;
   resubmitError   = signal<UiError | null>(null);
-  resubmitSuccess = signal(false);
 
   /**
    * Producer's share of gross for this film (0–1), from the API — splits are per
@@ -473,14 +474,18 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
     return `${window.location.origin}/preview/${id}`;
   }
 
-  copyTrailerLink(): void {
+  async copyTrailerLink(): Promise<void> {
     const url = this.previewUrl();
     if (!url) return;
-    navigator.clipboard.writeText(url).then(() => {
-      this.copiedFlash.set(true);
-      if (this.copiedTimer) clearTimeout(this.copiedTimer);
-      this.copiedTimer = setTimeout(() => this.copiedFlash.set(false), 2500);
-    }).catch(() => { /* clipboard refused: the link stays visible to copy by hand */ });
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      this.toast.error('share.copyFailed');
+      return;
+    }
+    this.copiedFlash.set(true);
+    if (this.copiedTimer) clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => this.copiedFlash.set(false), 2500);
   }
 
   shareOnWhatsApp(): void {
@@ -587,7 +592,7 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
       next: (updated) => {
         this.movie.set(updated);
         this.resubmitLoading.set(false);
-        this.resubmitSuccess.set(true);
+        this.toast.success('producerUi.movieDetail.resubmitSuccess');
         this.resubmitOpen.set(false);
       },
       error: (err) => {

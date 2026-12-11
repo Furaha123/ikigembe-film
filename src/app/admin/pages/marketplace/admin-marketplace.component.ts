@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -44,6 +45,7 @@ const CALL_STATUSES: (CastingCallStatus | '')[] = ['', 'published', 'draft', 'cl
   ],
 })
 export class AdminMarketplaceComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly marketplace = inject(AdminMarketplaceService);
 
   readonly videoStatuses = VIDEO_STATUSES;
@@ -253,6 +255,7 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
     this.actionId.set(d.id);
     req.subscribe({
       next: () => {
+        this.toast.success('feedback.moderationSaved');
         this.actionId.set(null);
         this.reasonDialog.set(null);
         if (d.kind === 'remove-call') {

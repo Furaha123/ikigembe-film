@@ -15,7 +15,6 @@
     <button type="button" class="action-button" (click)="load()" [disabled]="loading()">{{ 'admin.contractsPage.refresh' | translate }}</button>
   </div>
 
-  @if (success()) { <p class="success-banner" role="status">{{ 'admin.contractsPage.terminateSuccess' | translate }}</p> }
   <!-- Filter tabs -->
   <div class="filter-tabs">
     <button class="filter-tab" [class.active]="filter() === 'all'" (click)="filter.set('all')">

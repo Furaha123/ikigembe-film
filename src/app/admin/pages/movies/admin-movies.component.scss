@@ -543,12 +543,6 @@ $muted: #888;
   &:focus { border-color: $gold; }
 }
 
-.lifecycle-notice {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  margin-bottom: 1rem; padding: 0.7rem 1rem; border-radius: 8px;
-  background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); color: #86efac; font-size: 0.85rem;
-  .link-btn { background: none; border: none; color: inherit; cursor: pointer; text-decoration: underline; font-size: 0.8rem; }
-}
 
 .dialog {
   .dialog-hint { margin-top: -0.75rem; }

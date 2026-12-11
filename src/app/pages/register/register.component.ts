@@ -1,3 +1,4 @@
+import { ToastService } from '../../shared/services/toast.service';
 import {
   Component, inject, signal, PLATFORM_ID,
   AfterViewInit, OnInit, OnDestroy, ElementRef, viewChild,
@@ -31,6 +32,7 @@ const GOOGLE_CLIENT_ID = '315063576340-dokh369lnriqdpermiha2iesqrm097dp.apps.goo
   styleUrl: './register.component.scss'
 })
 export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly fb          = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router      = inject(Router);
@@ -75,8 +77,6 @@ export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
   registered     = signal(false);
   registeredEmail = signal('');
   isResending    = signal(false);
-  resendSuccess  = signal(false);
-  resendError    = signal<string | null>(null);
   resendCooldown = signal(0);
 
   // ── Lifecycle ────────────────────────────────────────────
@@ -128,13 +128,12 @@ export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!email || this.isResending() || this.resendCooldown() > 0) return;
 
     this.isResending.set(true);
-    this.resendSuccess.set(false);
-    this.resendError.set(null);
 
     this.authService.requestVerificationEmail(email).subscribe(result => {
       this.isResending.set(false);
-      this.resendSuccess.set(result.sent);
-      if (!result.sent) this.resendError.set(result.message ?? 'auth.common.resendFailed');
+      if (result.sent) this.toast.success('auth.register.resendSuccess');
+      else if (result.message === 'auth.common.resendTooMany') this.toast.warning(result.message);
+      else this.toast.error('auth.common.resendFailed');
       if (result.cooldownSeconds > 0) this.startCooldown(result.cooldownSeconds);
     });
   }
@@ -149,7 +148,6 @@ export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
       this.resendCooldown.set(next);
       if (next <= 0) {
         clearInterval(this.cooldownTimer);
-        this.resendSuccess.set(false);
       }
     }, 1000);
   }

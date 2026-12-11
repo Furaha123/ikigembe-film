@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { AdminPermissionState } from '../../../core/access/admin-permission-state';
 import { ADMIN_WITHDRAWAL_REVIEW, ADMIN_WITHDRAWAL_APPROVAL } from '../../../core/access/admin-access';
 import { Component, inject, input, OnInit, OnDestroy, signal, computed, PLATFORM_ID } from '@angular/core';
@@ -20,6 +21,7 @@ type StatusFilter = 'all' | 'Pending' | 'Approved' | 'Processing' | 'Completed' 
   styleUrl: './admin-withdrawals.component.scss'
 })
 export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AdminPermissionState);
 
   canAct(action: 'approve' | 'reject' | 'complete'): boolean {
@@ -164,12 +166,12 @@ export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
         if (this.detailItem()?.id === action.id) {
           this.detailItem.update(d => d ? { ...d, status: newStatus } : d);
         }
-        this.notice.set({ kind: 'success', text: null, key: 'admin.withdrawalsPage.updated', params: { id: action.id, status: newStatus } });
+        this.toast.success('admin.withdrawalsPage.updated', { id: action.id, status: newStatus });
         this.load();
       },
       error: (err: unknown) => {
         this.actionId.set(null);
-        this.notice.set({ kind: 'error', text: apiErrorMessage(err), key: 'admin.withdrawalsPage.actionFailed' });
+        this.toast.error('admin.withdrawalsPage.actionFailed');
         // A failed payout can still change the record (the backend marks it Failed): re-read it.
         this.load();
       },

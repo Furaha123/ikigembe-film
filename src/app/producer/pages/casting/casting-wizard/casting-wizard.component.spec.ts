@@ -1,3 +1,4 @@
+import { ToastService } from '../../../../shared/services/toast.service';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -258,7 +259,7 @@ describe('CastingWizardComponent (post casting)', () => {
       expect(payload.roles).toEqual(['Lead']);
       expect('deadline_at' in payload).toBeFalse();
       expect(cmp().step()).toBe('result');
-      expect(el().textContent).toContain('marketplace.postCasting.changesLive');
+      expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'marketplace.postCasting.changesLive', tone: 'success' }));
     });
 
     it('lets the deadline move later once, never earlier', () => {

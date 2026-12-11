@@ -234,12 +234,6 @@ $text-dim: rgba(255, 255, 255, 0.7);
   animation: spin 0.7s linear infinite;
 }
 
-.resend-success {
-  display: flex; align-items: center; gap: 0.4rem;
-  color: #6ee7b7; font-size: 0.82rem !important;
-  margin: 0 !important;
-  svg { flex-shrink: 0; }
-}
 
 .resend-err {
   color: #ff9e9e; font-size: 0.82rem !important;

@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -57,6 +58,7 @@ import { isoToKigaliParts, kigaliDateTimeToIso } from '../../../shared/utils/loc
   styleUrl: './admin-movie-form.component.scss'
 })
 export class AdminMovieFormComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly adminService  = inject(AdminService);
   private readonly movieService  = inject(MovieService);
   private readonly movieUpload   = inject(MovieUploadService);
@@ -284,6 +286,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     }).then(key => {
       if (this.controllers[field] !== controller) return;
       s.set({ file, key, pct: 100, uploading: false, error: null });
+      this.toast.success('feedback.videoUploaded');
     }).catch((err: unknown) => {
       if (this.controllers[field] !== controller || err instanceof UploadAbortedError) return;
       s.set({ file, key: null, pct: 0, uploading: false, error: uploadErrorMessage(err, 'admin.movieForm.errors.uploadFailed') });
@@ -328,6 +331,7 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
     request$.subscribe({
       next: () => {
         this.isSaving.set(false);
+        this.toast.success('feedback.filmSaved');
         this.router.navigate(['/admin/movies']);
       },
       error: (err: HttpErrorResponse) => {

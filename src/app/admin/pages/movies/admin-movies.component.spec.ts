@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -108,7 +109,7 @@ describe('AdminMoviesComponent — publication', () => {
     expect(c.submissions()[0].lifecycle_status).toBe('published');
     expect(c.submissions()[0].is_active).toBeTrue();
     expect(c.lifecycleDialog()).toBeNull();
-    expect(c.lifecycleNotice()).toBe('"Umurage" is published.');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'feedback.filmUpdated', tone: 'success' }));
   });
 
   it('schedules in Kigali time and pre-fills a reschedule with the current release', () => {

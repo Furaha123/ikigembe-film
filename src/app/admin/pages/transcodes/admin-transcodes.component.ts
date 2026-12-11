@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -42,6 +43,7 @@ const BASE = `${environment.apiUrl}/admin/dashboard/transcodes`;
   styleUrl: '../payments/admin-payments.component.scss',
 })
 export class AdminTranscodesComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly http = inject(HttpClient);
   private readonly translate = inject(TranslateService);
 
@@ -52,7 +54,6 @@ export class AdminTranscodesComponent implements OnInit, OnDestroy {
   loading = signal(true);
   error = signal<string | null>(null);
   retrying = signal<number | null>(null);
-  notice = signal<string | null>(null);
   private timer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
@@ -92,16 +93,15 @@ export class AdminTranscodesComponent implements OnInit, OnDestroy {
   retry(job: TranscodeJob): void {
     if (this.retrying()) return;
     this.retrying.set(job.movie_id);
-    this.notice.set(null);
     this.http.post<TranscodeJob>(`${BASE}/${job.movie_id}/retry/`, {}).subscribe({
       next: () => {
         this.retrying.set(null);
-        this.notice.set(this.translate.instant('admin.transcodes.restarted', { title: job.title }));
+        this.toast.success('admin.transcodes.restarted', { title: job.title });
         this.load(true);
       },
       error: (err: unknown) => {
         this.retrying.set(null);
-        this.error.set(apiErrorMessage(err) ?? this.translate.instant('admin.transcodes.retryFailed'));
+        this.toast.error('admin.transcodes.retryFailed');
         this.load(true);
       },
     });

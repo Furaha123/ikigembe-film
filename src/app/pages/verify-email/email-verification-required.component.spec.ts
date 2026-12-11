@@ -1,3 +1,4 @@
+import { ToastService } from '../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -49,7 +50,7 @@ describe('EmailVerificationRequiredComponent', () => {
     const req = backend.expectOne(`${api}/auth/resend-verification/`);
     expect(req.request.body).toEqual({ email: 'typo@ikigembe.rw' });
     req.flush({ detail: 'Verification email sent.' });
-    expect(fixture.componentInstance.resendSuccess()).toBeTrue();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'auth.verifyEmail.resendSuccess', tone: 'success' }));
   });
 
   it('changes a mistyped address', () => {
@@ -61,7 +62,7 @@ describe('EmailVerificationRequiredComponent', () => {
     expect(req.request.body).toEqual({ email: 'right@ikigembe.rw' });
     req.flush({ ...unverified, email: 'right@ikigembe.rw' });
     expect(auth.userEmail()).toBe('right@ikigembe.rw');
-    expect(fixture.componentInstance.emailChanged()).toBeTrue();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'auth.verifyRequired.emailChanged', tone: 'success' }));
   });
 
   it('continues to the page it came from once the account is verified', () => {

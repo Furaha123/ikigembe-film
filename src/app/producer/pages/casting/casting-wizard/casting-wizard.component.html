@@ -154,7 +154,6 @@
 
             <div aria-live="polite">
               @if (saveError()) { <p class="mk-error" role="alert">{{ saveError()! | translate }}</p> }
-              @if (savedNotice()) { <p class="mk-success" role="status">{{ 'marketplace.postCasting.draftSaved' | translate }}</p> }
             </div>
 
             <div class="mk-actions">
@@ -180,9 +179,6 @@
         @case ('result') {
           <section class="mk-card" aria-labelledby="cw-result" aria-live="polite">
             <h2 id="cw-result" #stepHeading tabindex="-1">{{ call()?.title ?? ('marketplace.postCasting.title' | translate) }}</h2>
-            @if (savedNotice()) {
-              <p class="mk-success" role="status">{{ 'marketplace.postCasting.changesLive' | translate }}</p>
-            }
             @if (state(); as s) {
               <p><span [class]="publicationClass(s)">{{ 'marketplace.publication.' + s | translate }}</span></p>
               <p class="mk-muted">{{ 'marketplace.publication.' + s + 'Text' | translate }}</p>

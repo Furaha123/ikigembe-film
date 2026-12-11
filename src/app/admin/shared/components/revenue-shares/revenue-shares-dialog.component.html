@@ -106,7 +106,6 @@
 
         <div aria-live="polite">
           @if (saveError()) { <p class="watch-error" role="alert">{{ saveError()! | translate }}</p> }
-          @if (saved()) { <p class="rs-saved" role="status">{{ 'admin.revenue.saved' | translate }}</p> }
         </div>
 
         <div class="dialog-actions">

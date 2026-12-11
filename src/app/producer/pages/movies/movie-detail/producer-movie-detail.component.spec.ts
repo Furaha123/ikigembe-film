@@ -1,3 +1,4 @@
+import { ToastService } from '../../../../shared/services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -90,7 +91,7 @@ describe('ProducerMovieDetailComponent (resubmit)', () => {
 
     expect(producer.movieUploadApi).toHaveBeenCalledOnceWith('video_file');
     expect(producer.resubmitFilmFiles).toHaveBeenCalledOnceWith(7, { video_key: 'movies/full/new.mp4' });
-    expect(component.resubmitSuccess()).toBeTrue();
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'producerUi.movieDetail.resubmitSuccess', tone: 'success' }));
     expect(component.movie()?.approval_status).toBe('pending_review');
   });
 
@@ -119,7 +120,7 @@ describe('ProducerMovieDetailComponent (resubmit)', () => {
       text: 'Resubmit is only available when changes have been requested by the admin.',
       key: 'movieDetail.resubmit.failed',
     });
-    expect(component.resubmitSuccess()).toBeFalse();
+    expect(TestBed.inject(ToastService).notifications()).not.toContain(jasmine.objectContaining({ message: 'producerUi.movieDetail.resubmitSuccess' }));
   });
 
   it('cancels an in-flight upload when the dialog is closed', () => {

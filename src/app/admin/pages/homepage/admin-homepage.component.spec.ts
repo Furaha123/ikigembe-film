@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -76,7 +77,7 @@ describe('AdminHomepageComponent', () => {
     c.publish();
     expect(api.saveDraft).toHaveBeenCalledWith(jasmine.objectContaining({ hero_title: 'New' }));
     expect(api.publish).toHaveBeenCalled();
-    expect(c.message()).toBe('admin.homepage.published');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'admin.homepage.published', tone: 'success' }));
     expect(c.hasUnsavedChanges()).toBeFalse();
   });
 

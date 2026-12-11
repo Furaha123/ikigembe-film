@@ -16,7 +16,6 @@
   <app-cms-tabs />
 
   <div aria-live="polite">
-    @if (notice()) { <p class="ad-notice" role="status">{{ notice()! | translate }}</p> }
     @if (error()) { <p class="watch-error" role="alert">{{ error()! | translate }}</p> }
   </div>
 

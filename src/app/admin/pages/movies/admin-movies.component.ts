@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -29,6 +30,7 @@ type LifecycleAction = 'schedule' | 'publish' | 'unpublish';
   styleUrl: './admin-movies.component.scss'
 })
 export class AdminMoviesComponent implements OnInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
@@ -312,7 +314,7 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     request.subscribe({
       next: (res) => {
         this.applyLifecycle(res);
-        this.lifecycleNotice.set(res.detail || null);
+        this.toast.success('feedback.filmUpdated');
         this.lifecycleBusy.set(false);
         this.lifecycleDialog.set(null);
       },
@@ -410,13 +412,17 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.actionId.set(id);
     this.adminService.approveFilm(id).subscribe({
       next: (res) => {
+        this.toast.success('feedback.filmApproved');
         const newStatus = res?.approval_status ?? 'approved';
         this.submissions.update(list => list.map(s =>
           s.id === id ? { ...s, status: newStatus } : s
         ));
         this.actionId.set(null);
       },
-      error: () => this.actionId.set(null),
+      error: () => {
+        this.actionId.set(null);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 
@@ -435,6 +441,7 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.requestChangesError.set(null);
     this.adminService.requestChanges(film.id, this.requestChangesNote()).subscribe({
       next: () => {
+        this.toast.success('feedback.changesRequested');
         this.submissions.update(list => list.map(s =>
           s.id === film.id ? { ...s, status: 'changes_requested' as const } : s
         ));
@@ -462,13 +469,17 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.isRejectingSubmission.set(true);
     this.adminService.rejectFilm(film.id, this.rejectSubmissionReason()).subscribe({
       next: () => {
+        this.toast.success('feedback.filmRejected');
         this.submissions.update(list => list.map(s =>
           s.id === film.id ? { ...s, status: 'rejected' as const, rejection_reason: this.rejectSubmissionReason() } : s
         ));
         this.isRejectingSubmission.set(false);
         this.closeRejectSubmission();
       },
-      error: () => this.isRejectingSubmission.set(false),
+      error: () => {
+        this.isRejectingSubmission.set(false);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 
@@ -481,12 +492,16 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.isRemoving.set(true);
     this.adminService.removeFilm(id).subscribe({
       next: () => {
+        this.toast.success('feedback.filmRemoved');
         this.submissions.update(list => list.filter(s => s.id !== id));
         this.movies.update(list => list.filter(m => m.id !== id));
         this.isRemoving.set(false);
         this.removeConfirmId.set(null);
       },
-      error: () => this.isRemoving.set(false),
+      error: () => {
+        this.isRemoving.set(false);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 
@@ -508,11 +523,15 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.actionId.set(id);
     this.adminService.deleteMovie(id).subscribe({
       next: () => {
+        this.toast.success('feedback.filmRemoved');
         this.movies.update(list => list.filter(m => m.id !== id));
         this.actionId.set(null);
         this.confirmDelete.set(null);
       },
-      error: () => this.actionId.set(null),
+      error: () => {
+        this.actionId.set(null);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 

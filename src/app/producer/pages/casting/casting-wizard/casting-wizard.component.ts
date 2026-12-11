@@ -1,3 +1,4 @@
+import { ToastService } from '../../../../shared/services/toast.service';
 import {
   Component, ElementRef, HostListener, OnDestroy, OnInit, PLATFORM_ID,
   computed, inject, signal, viewChild,
@@ -65,6 +66,7 @@ export function notEarlierThan(original: string) {
   styleUrls: ['../../../../shared/styles/marketplace-page.scss', './casting-wizard.component.scss'],
 })
 export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChanges {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly translate = inject(TranslateService);
   private readonly casting = inject(CastingService);
@@ -89,7 +91,6 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   loadError = signal<string | null>(null);
   saving = signal(false);
   saveError = signal<string | null>(null);
-  savedNotice = signal(false);
   me = signal<UserProfile | null>(null);
   quote = signal<ServiceQuote | null>(null);
   quoteError = signal<string | null>(null);
@@ -289,7 +290,6 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     const req: Observable<CastingCall> = id ? this.casting.updateCall(id, payload) : this.casting.createCall(payload as CastingCallPayload);
     this.saving.set(true);
     this.saveError.set(null);
-    this.savedNotice.set(false);
     req.subscribe({
       next: (call) => {
         this.saving.set(false);
@@ -299,7 +299,7 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
         this.details.markAsPristine();
         this.drafts.clear('casting:new');
         if (onSaved) onSaved(call);
-        else this.savedNotice.set(true);
+        else this.toast.success('marketplace.postCasting.draftSaved');
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -316,7 +316,7 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   saveLiveChanges(): void {
     this.saveDraft((call) => {
       this.originalDeadline = toLocalInput(call.deadline_at);
-      const finish = () => { this.goTo('result'); this.savedNotice.set(true); };
+      const finish = () => { this.goTo('result'); this.toast.success('marketplace.postCasting.changesLive'); };
       if (this.pendingPoster) this.uploadPoster(this.pendingPoster, finish);
       else finish();
     });
@@ -467,7 +467,6 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   private goTo(step: CastingWizardStep): void {
     this.step.set(step);
     this.saveError.set(null);
-    this.savedNotice.set(false);
     this.persist();
     if (!isPlatformBrowser(this.platformId)) return;
     setTimeout(() => this.stepHeading()?.nativeElement.focus());

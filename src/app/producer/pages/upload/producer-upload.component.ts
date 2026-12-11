@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, inject, signal, computed } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
@@ -34,6 +35,7 @@ const ALL_GENRES = [
   styleUrl: './producer-upload.component.scss',
 })
 export class ProducerUploadComponent {
+  private readonly toast = inject(ToastService);
   private readonly fb              = inject(FormBuilder);
   private readonly producerService = inject(ProducerService);
   private readonly uploader        = inject(MultipartUploadService);
@@ -337,6 +339,7 @@ export class ProducerUploadComponent {
         else           this.movieUploadPct.set(pct);
       },
     }).then(key => {
+      this.toast.success('feedback.videoUploaded');
       if (isTrailer) {
         this.trailerKey.set(key);
         this.isUploadingTrailer.set(false);

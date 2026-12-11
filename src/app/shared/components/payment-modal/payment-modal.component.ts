@@ -1,3 +1,4 @@
+import { ToastService } from '../../services/toast.service';
 import {
   AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output,
   PLATFORM_ID, inject, signal, viewChild,
@@ -46,6 +47,7 @@ export interface PayableMovie {
   styleUrls: ['./payment-modal.component.scss']
 })
 export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   @Input() movie!: PayableMovie;
   /** Non-movie purchase (marketplace fees). When set, `movie` is ignored. */
   @Input() service: ServicePurchase | null = null;
@@ -73,7 +75,6 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
   openPayment     = signal<{ depositId: string; paymentUrl: string | null } | null>(null);
   error           = signal('');
   errorKey        = signal('');       // translated error when there is no backend message
-  notice          = signal('');       // neutral, translated (e.g. "cancelled — you can start again")
   chargedAmount   = signal<number | null>(null);
   quote = signal<ServiceQuote | null>(null);
   quoteLoading = signal(false);
@@ -246,7 +247,6 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadingMessage.set('paymentModal.processing');
     this.error.set('');
     this.errorKey.set('');
-    this.notice.set('');
 
     const start: Observable<StartResponse> = this.service
       ? this.service.initiate(phone)
@@ -328,7 +328,7 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
         this.settle();
         this.paymentService.forgetReturn(open.depositId);
         this.openPayment.set(null);
-        this.notice.set('paymentModal.cancelled');
+        this.toast.info('paymentModal.cancelled');
       },
       error: (err: unknown) => {
         this.loading.set(false);
