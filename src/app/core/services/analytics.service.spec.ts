@@ -23,7 +23,7 @@ describe('AnalyticsService', () => {
 
   it('batches events and sends them with keepalive, without query strings', () => {
     service.track('page_view', { path: '/films?genre=drama&token=abc' });
-    service.track('trailer_play', { movie_id: 7, props: { source: 'detail' } });
+    service.track('trailer_play', { path: '/movie/7', movie_id: 7, props: { source: 'detail' } });
     expect(fetchSpy).not.toHaveBeenCalled();
     service.flush();
 

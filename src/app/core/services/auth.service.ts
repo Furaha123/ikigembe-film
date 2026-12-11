@@ -428,7 +428,7 @@ export class AuthService {
    * If the API rejects the refresh, the session is over: it is cleared and the
    * user is sent to sign in.
    */
-  refreshAccessToken(rejected?: string): Observable<string> {
+  refreshAccessToken(rejected?: string, background = false): Observable<string> {
     if (rejected && this.accessToken && this.accessToken !== rejected) return of(this.accessToken);
     if (!this.refreshInFlight) {
       this.refreshInFlight = defer(() => this.withRefreshLock(() => firstValueFrom(this.requestRefresh()))).pipe(
@@ -436,7 +436,18 @@ export class AuthService {
         shareReplay({ bufferSize: 1, refCount: false }),
       );
     }
-    return this.refreshInFlight;
+    if (background) return this.refreshInFlight;
+    return this.refreshInFlight.pipe(catchError((err: unknown) => {
+      const ended = err instanceof HttpErrorResponse && (err.status === 400 || err.status === 401);
+      if (ended && this.isLoggedIn()) {
+        this.clearSession();
+        const here = safeReturnUrl(this.router.url);
+        void this.router.navigateByUrl(here && here !== '/'
+          ? this.router.createUrlTree(['/login'], { queryParams: { [RETURN_URL_PARAM]: here } })
+          : '/login');
+      }
+      return throwError(() => err);
+    }));
   }
 
   private requestRefresh(): Observable<string> {
@@ -453,18 +464,6 @@ export class AuthService {
         localStorage.removeItem(LEGACY_TOKEN_KEY);
         localStorage.removeItem(LEGACY_REFRESH_KEY);
         return res.access;
-      }),
-      catchError((err: unknown) => {
-        const ended = err instanceof HttpErrorResponse && (err.status === 400 || err.status === 401);
-        if (ended && this.isLoggedIn()) {
-          this.clearSession();
-          // Come back to the same page after signing in again ('/' only redirects to /login).
-          const here = safeReturnUrl(this.router.url);
-          void this.router.navigateByUrl(here && here !== '/'
-            ? this.router.createUrlTree(['/login'], { queryParams: { [RETURN_URL_PARAM]: here } })
-            : '/login');
-        }
-        return throwError(() => err);
       }),
     );
   }
