@@ -698,3 +698,7 @@
   align-items: center;
   gap: .75rem 1.25rem;
 }
+
+.trailer-pre-roll { display: grid; justify-items: stretch; align-content: center; min-height: min(45vh, 22rem);
+  background: #111; text-align: center; padding: 1rem; }
+.trailer-pre-roll .btn-trailer { justify-self: center; }

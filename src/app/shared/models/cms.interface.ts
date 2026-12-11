@@ -29,12 +29,45 @@ export interface AdminCmsPagePayload {
 
 // ── Ads ─────────────────────────────────────────────────────────────────
 
-export type AdPlacement = 'home_hero' | 'home_banner' | 'browse_inline' | 'movie_detail' | 'sidebar';
+export type AdPlacement = 'home_hero' | 'home_banner' | 'browse_inline' | 'movie_detail' | 'sidebar'
+  | 'home_inline' | 'film_catalogue' | 'producer_profile' | 'casting' | 'pre_roll';
 
-export const AD_PLACEMENTS: AdPlacement[] = ['home_hero', 'home_banner', 'browse_inline', 'movie_detail', 'sidebar'];
+export type AdCreativeType = 'image' | 'video';
+export type AdStatus = 'draft' | 'scheduled' | 'active' | 'paused' | 'ended';
+
+export interface AdCreativeDetails {
+  advertiser_name?: string;
+  creative_type?: AdCreativeType;
+  headline?: string;
+  description?: string;
+  cta_label?: string;
+  display_duration?: number;
+}
+
+export interface AdCampaignDetails extends AdCreativeDetails {
+  placements?: AdPlacement[];
+  is_draft?: boolean;
+  frequency_limit?: number;
+}
+
+export interface AdPerformance {
+  campaign_id: number;
+  campaign_name: string;
+  placement: AdPlacement;
+  impressions: number;
+  reach: number;
+  clicks: number;
+  ctr: number;
+  video_starts: number;
+  video_completes: number;
+  completion_rate: number;
+}
+
+export const AD_PLACEMENTS: AdPlacement[] = ['home_hero', 'home_banner', 'browse_inline', 'movie_detail', 'sidebar', 'home_inline', 'film_catalogue', 'producer_profile', 'casting', 'pre_roll'];
 
 /** GET /api/ads/?placement= item — live campaigns, highest priority first. */
-export interface Ad {
+export interface Ad extends AdCreativeDetails {
+  delivery_token?: string;
   id: number;
   name: string;
   creative_url: string | null;
@@ -43,7 +76,8 @@ export interface Ad {
 }
 
 /** Admin read shape; impressions/clicks/CTR are read-only. */
-export interface AdminAd extends Ad {
+export interface AdminAd extends Ad, AdCampaignDetails {
+  status?: AdStatus;
   starts_at: string;
   ends_at: string;
   is_active: boolean;
@@ -57,7 +91,7 @@ export interface AdminAd extends Ad {
 }
 
 /** Sent as multipart/form-data. `creative` is required on create, optional on update. */
-export interface AdminAdPayload {
+export interface AdminAdPayload extends AdCampaignDetails {
   name: string;
   creative?: File | null;
   target_url: string;

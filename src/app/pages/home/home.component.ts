@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,11 +11,14 @@ import { MovieCarouselComponent } from '../../shared/components/movie-carousel/m
 import { MovieService } from '../../shared/services/movie.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
+import { AdsService } from '../../core/services/ads.service';
+import { DataSaverService } from '../../core/services/data-saver.service';
+import { Ad, AdPlacement } from '../../shared/models/cms.interface';
 import { HomepageService } from '../../core/services/homepage.service';
 import { IVideoContent } from '../../shared/models/video-content.interface';
 import { CatalogPage } from '../../shared/models/movie-api.interface';
 import {
-  HOME_SECTION_LABELS, HomeSection, HomeSectionKey, HomepageView, defaultHomepageView, isInternalHomeLink,
+  HOME_SECTION_LABELS, HomeSection, HomeSectionKey, HomepageView, defaultHomepageView, heroSettings, isInternalHomeLink,
   isSafeHomeLink,
 } from '../../shared/models/homepage.interface';
 
@@ -31,7 +34,7 @@ const GUEST_ONLY: ReadonlySet<HomeSectionKey> = new Set<HomeSectionKey>(['why', 
  * the release-aware catalog API.
  *
  * `preview` renders an admin draft instead of the published configuration (admin home page editor): no
- * header/footer, no SEO, and ad slots become placeholders so nothing is tracked.
+ * header/footer or SEO. Sponsor eligibility is previewed through the admin API.
  */
 @Component({
   selector: 'app-home',
@@ -45,6 +48,8 @@ export class HomeComponent implements OnInit {
   private readonly movies = inject(MovieService);
   private readonly seo = inject(SeoService);
   private readonly homepage = inject(HomepageService);
+  private readonly ads = inject(AdsService);
+  private readonly dataSaver = inject(DataSaverService);
   readonly auth = inject(AuthService);
 
   /** Admin preview: render this draft instead of the published configuration. */
@@ -70,8 +75,101 @@ export class HomeComponent implements OnInit {
   readonly view = computed<HomepageView>(() => this.preview() ?? this.config());
   readonly guest = computed(() => (this.isPreview() ? this.previewAsGuest() : !this.auth.isLoggedIn()));
 
+  readonly hero = computed(() => heroSettings(this.view()));
+  readonly heroAd = signal<Ad | null>(null);
+  readonly heroAdReady = signal(false);
+  private readonly motionAllowed = signal(false);
+  private readonly tabVisible = signal(false);
+  private readonly heroStep = signal(0);
+  private readonly failedHeroAd = signal(false);
+  private readonly heroAdDue = computed(() => {
+    const { hero_mode, hero_ad_frequency } = this.hero();
+    return hero_mode === 'advertisement' ||
+      (hero_mode === 'rotation' && this.heroStep() % (hero_ad_frequency + 1) === hero_ad_frequency);
+  });
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : undefined;
+      const updateMotion = () => this.motionAllowed.set(!motion?.matches);
+      const updateVisibility = () => this.tabVisible.set(!document.hidden);
+      updateMotion();
+      updateVisibility();
+      motion?.addEventListener('change', updateMotion);
+      document.addEventListener('visibilitychange', updateVisibility);
+      destroyRef.onDestroy(() => {
+        motion?.removeEventListener('change', updateMotion);
+        document.removeEventListener('visibilitychange', updateVisibility);
+      });
+    });
+
+    effect(onCleanup => {
+      const step = this.heroStep();
+      const preview = this.isPreview();
+      if (!this.tabVisible() || !this.heroAdDue() || (!preview && this.dataSaver.isActive())) return;
+      const request = this.ads.list('home_hero', preview).subscribe(list => {
+        if (this.heroStep() !== step) return;
+        const ad = list.find(item => item.creative_url) ?? null;
+        this.heroAd.set(ad);
+        this.failedHeroAd.set(!ad);
+      });
+      onCleanup(() => {
+        request.unsubscribe();
+        this.heroAd.set(null);
+        this.heroAdReady.set(false);
+        this.failedHeroAd.set(false);
+      });
+    });
+
+    effect(onCleanup => {
+      const settings = this.hero();
+      const ad = this.heroAd();
+      const ready = this.heroAdReady();
+      const failed = this.failedHeroAd();
+      this.heroStep();
+      if (!this.tabVisible() || settings.hero_mode !== 'rotation' || !settings.hero_autoplay || !this.motionAllowed()) return;
+      const seconds = this.heroAdDue()
+        ? (ready ? Math.min(settings.hero_ad_duration, ad?.display_duration || settings.hero_ad_duration) : failed ? 1 : 8)
+        : settings.hero_interval;
+      const timeout = setTimeout(() => this.nextHero(), seconds * 1000);
+      onCleanup(() => clearTimeout(timeout));
+    });
+  }
+
+  nextHero(): void {
+    this.heroStep.update(step => step + 1);
+  }
+
+  heroMediaReady(ad: Ad): void {
+    if (this.heroAd() === ad) this.heroAdReady.set(true);
+  }
+
+  heroMediaFailed(ad: Ad): void {
+    if (this.heroAd() !== ad) return;
+    this.heroAd.set(null);
+    this.heroAdReady.set(false);
+    this.failedHeroAd.set(true);
+  }
+
+  readonly rotationFilms = computed(() => {
+    const primary = this.view().featured ?? this.featured();
+    const candidates = [...(primary ? [primary] : []), ...this.latest()];
+    return candidates.filter((film, index) => candidates.findIndex(item => item.id === film.id) === index);
+  });
+
   /** The configured film when it is still listed, else the automatic one. */
-  readonly heroFilm = computed<IVideoContent | null>(() => this.view().featured ?? this.featured());
+  readonly heroFilm = computed<IVideoContent | null>(() => {
+    const films = this.rotationFilms();
+    if (this.hero().hero_mode !== 'rotation') return this.view().featured ?? this.featured();
+    const frequency = this.hero().hero_ad_frequency;
+    const step = this.heroStep();
+    const movieIndex = step - Math.floor(step / (frequency + 1)) - Number(this.heroAdDue());
+    return films[Math.max(0, movieIndex) % films.length] ?? null;
+  });
+  readonly guestTrailer = computed(() => this.hero().hero_mode === 'rotation' && !this.heroAdReady() &&
+    this.hero().hero_autoplay && this.tabVisible() && this.motionAllowed() && !this.dataSaver.isActive()
+    ? this.heroFilm()?.trailer_url : null);
   readonly heroComingSoon = computed(() => this.heroFilm()?.release_state === 'coming_soon');
   readonly heroBackground = computed(() => {
     const film = this.heroFilm();
@@ -86,7 +184,19 @@ export class HomeComponent implements OnInit {
   });
 
   readonly visibleSections = computed<HomeSection[]>(() =>
-    this.view().sections.filter(s => s.visible && (this.guest() || !GUEST_ONLY.has(s.key))));
+    this.view().sections.filter(s => s.visible && (this.guest() || !GUEST_ONLY.has(s.key)) &&
+      (s.key !== 'ad_home_hero' || !['rotation', 'advertisement'].includes(this.hero().hero_mode))));
+
+  slotIndex(section: HomeSection, placement: AdPlacement): number {
+    let index = 0;
+    for (const prior of this.visibleSections()) {
+      if (prior.key === section.key) break;
+      const adPlacement = prior.key === 'ad_home_hero' ? 'home_hero'
+        : prior.key === 'ad_home_banner' ? 'home_banner' : prior.placement;
+      if (adPlacement === placement) index++;
+    }
+    return index;
+  }
 
   /** Only claims the platform keeps: pay per film, Mobile Money, free trailers, producers paid per view. */
   readonly whyPoints = [

@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SeoService } from '../../core/services/seo.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, forkJoin, map, of, Subscription } from 'rxjs';
+import { catchError, forkJoin, map, of, Subscription, timeout } from 'rxjs';
 import { MovieService, toPlaybackSource } from '../../shared/services/movie.service';
 import { WatchProgressService } from '../../shared/services/watch-progress.service';
 import { MovieDetailResponse, PlaybackProgress, PlaybackSource } from '../../shared/models/movie-api.interface';
@@ -21,6 +21,8 @@ import { ViewingAccessComponent } from '../../shared/components/viewing-access/v
 import { AuthService } from '../../core/services/auth.service';
 import { ShareButtonComponent } from '../../shared/components/share-button/share-button.component';
 import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
+import { AdsService } from '../../core/services/ads.service';
+import { Ad } from '../../shared/models/cms.interface';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 
@@ -38,6 +40,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   private readonly movieService   = inject(MovieService);
   private readonly paymentService = inject(PaymentService);
   private readonly seo            = inject(SeoService);
+  private readonly ads = inject(AdsService);
   private readonly analytics      = inject(AnalyticsService);
   private readonly watchProgress  = inject(WatchProgressService);
   private readonly translate      = inject(TranslateService);
@@ -48,6 +51,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   similarMovies    = signal<IVideoContent[]>([]);
   moreFromProducer = signal<IVideoContent[]>([]);
   videoSrc         = signal<string>('');   // trailer only
+  readonly preRollPending = signal(false);
+  readonly preRoll = signal<Ad | null>(null);
+  private preRollRequest?: Subscription;
+  private preRollTimer?: ReturnType<typeof setTimeout>;
   playback         = signal<PlaybackSource | null>(null); // full movie, from /stream/ — never persisted
   /** Saved position (GET /progress/) the full movie resumes from; 0 = from the start. */
   startAt          = signal(0);
@@ -149,7 +156,44 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.startAt.set(0);
     this.videoSrc.set(trailerUrl);
     this.isPlaying.set(true);
+    if (!this.movie()?.trailer_pre_roll_enabled || this.dataSaver.isActive() ||
+        typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.finishPreRoll();
+      return;
+    }
+    this.preRollPending.set(true);
+    this.preRollRequest = this.ads.list('pre_roll').pipe(
+      timeout({ first: 1500 }),
+      catchError(() => of([])),
+    ).subscribe(ads => {
+      const creative = ads.find(ad => ad.creative_url);
+      if (!creative) {
+        this.finishPreRoll();
+        return;
+      }
+      this.preRoll.set(creative);
+      this.preRollPending.set(false);
+      this.preRollTimer = setTimeout(() => this.finishPreRoll(), 4000);
+    });
+  }
+
+  preRollReady(ad: Ad): void {
+    if (this.preRoll() !== ad) return;
+    clearTimeout(this.preRollTimer);
+    this.preRollTimer = setTimeout(() => this.finishPreRoll(),
+      Math.min(ad.display_duration || (ad.creative_type === 'video' ? 15 : 5), 15) * 1000);
+  }
+
+  finishPreRoll(): void {
+    this.clearPreRoll();
     this.analytics.track('trailer_play', { movie_id: this.movie()?.id, props: { source: 'detail' } });
+  }
+
+  private clearPreRoll(): void {
+    this.preRollRequest?.unsubscribe();
+    clearTimeout(this.preRollTimer);
+    this.preRoll.set(null);
+    this.preRollPending.set(false);
   }
 
   watchFullMovie() {
@@ -244,6 +288,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   private resetPlayer() {
+    this.clearPreRoll();
     this.isPlaying.set(false);
     this.playback.set(null);
     this.startAt.set(0);
@@ -255,6 +300,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.clearPreRoll();
     this.movieRequests.unsubscribe();
     this.seo.removeJsonLd();
   }

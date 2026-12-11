@@ -243,16 +243,20 @@ main { padding-bottom: 3rem; }
   .home-hero { min-height: 420px; padding-top: 3rem; }
 }
 
-.home-ad-placeholder {
-  margin: 1.5rem 4%;
-  padding: 1rem;
-  border: 1px dashed #444;
-  border-radius: 8px;
-  color: #888;
-  font-size: 0.85rem;
-  text-align: center;
-}
-
 @media (max-width: 600px) {
   .home-casting { margin: 2rem 16px 0; }
+}
+
+.home-hero-stage { position: relative; }
+.home-hero-movie--covered { visibility: hidden; }
+.home-hero-sponsor { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.home-hero-sponsor--ready { opacity: 1; pointer-events: auto; }
+.home-hero-next { position: absolute; bottom: .75rem; right: .75rem; z-index: 2; }
+.home-hero-stage:has(.home-hero-next) .home-hero-sponsor { bottom: 3.5rem; }
+
+@container homepage-preview (max-width: 600px) {
+  .home-preview .home-hero { min-height: 460px; padding: 3rem 16px 2.5rem; }
+  .home-hero__actions .home-btn { flex: 1 1 100%; justify-content: center; }
+  .home-genres, .home-why { padding-inline: 16px; }
+  .home-cta { margin: 2.5rem 16px 0; }
 }

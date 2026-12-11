@@ -1,0 +1,10 @@
+
+:host { display: block; padding-block: 1rem; }
+.campaign-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.field { display: grid; gap: .35rem; }
+input, select, button { padding: .5rem; background: var(--ik-surface, #141414); color: inherit;
+  border: 1px solid var(--ik-border-strong, #555); border-radius: .45rem; }
+button { color: var(--ik-gold, #c3a250); cursor: pointer; }
+.table-wrap { overflow: auto; margin-top: 1rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .65rem; border-bottom: 1px solid var(--ik-border-strong, #555); text-align: start; }

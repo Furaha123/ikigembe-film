@@ -36,6 +36,22 @@
         </div>
 
         <div class="field">
+          <label for="ad-advertiser">Advertiser name</label>
+          <input id="ad-advertiser" formControlName="advertiser_name" maxlength="255" />
+        </div>
+        <div class="field">
+          <label for="ad-headline">Headline</label>
+          <input id="ad-headline" formControlName="headline" maxlength="100" />
+        </div>
+        <div class="field">
+          <label for="ad-description">Description</label>
+          <textarea id="ad-description" formControlName="description" maxlength="280" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="ad-cta">CTA label</label>
+          <input id="ad-cta" formControlName="cta_label" maxlength="40" />
+        </div>
+        <div class="field">
           <label for="ad-url">{{ 'admin.cms.targetUrl' | translate }}</label>
           <input id="ad-url" type="url" formControlName="target_url" placeholder="https://" [attr.aria-invalid]="invalid('target_url')" />
           @if (invalid('target_url')) { <span class="cms-field-error">{{ 'admin.cms.urlInvalid' | translate }}</span> }
@@ -44,10 +60,10 @@
 
         <div class="field">
           <label for="ad-placement">{{ 'admin.cms.placement' | translate }}</label>
-          <select id="ad-placement" formControlName="placement" [attr.aria-invalid]="invalid('placement')">
+          <select id="ad-placement" formControlName="placements" multiple size="4" [attr.aria-invalid]="invalid('placements')">
             @for (p of placements; track p) { <option [value]="p">{{ 'admin.cms.placements.' + p | translate }}</option> }
           </select>
-          @if (invalid('placement')) { <span class="cms-field-error">{{ 'marketplace.errors.required' | translate }}</span> }
+          @if (invalid('placements')) { <span class="cms-field-error">{{ 'marketplace.errors.required' | translate }}</span> }
         </div>
 
         <div class="field">
@@ -79,6 +95,17 @@
           @if (fieldErrs()['ends_at']) { <span class="cms-field-error">{{ fieldErrs()['ends_at'] }}</span> }
         </div>
       </div>
+      <div class="cms-grid">
+        <label class="field">Display duration (seconds, 0 for automatic)
+          <input type="number" min="0" max="120" formControlName="display_duration" />
+        </label>
+        <label class="field">Impressions per visitor in 24 hours (0 for unlimited)
+          <input type="number" min="0" max="100" formControlName="frequency_limit" />
+        </label>
+      </div>
+      <label class="cms-check ad-active">
+        <input type="checkbox" formControlName="is_draft" /> Save as draft
+      </label>
       <label class="cms-check ad-active">
         <input type="checkbox" formControlName="is_active" role="switch" />
         {{ 'admin.cms.active' | translate }}
@@ -87,18 +114,24 @@
 
       <section class="ad-section ad-section--creative" aria-labelledby="ad-banner-heading">
         <h3 id="ad-banner-heading">{{ 'admin.cms.creativeBanner' | translate }}</h3>
+        <div class="field">
+          <label for="ad-creative-type">Creative type</label>
+          <select id="ad-creative-type" formControlName="creative_type" (change)="clearCreative()">
+            <option value="image">Image</option><option value="video">Video</option>
+          </select>
+        </div>
         <div class="field banner-field">
           <label for="ad-creative">{{ 'admin.cms.creative' | translate }}{{ editing() ? '' : ' *' }}</label>
           <div class="banner-dropzone" [class.banner-dropzone--over]="dragging()"
                (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
             <span class="banner-dropzone__icon" aria-hidden="true">↑</span>
             <strong>{{ 'admin.cms.bannerDrop' | translate }}</strong>
-            <span id="ad-creative-hint" class="cms-hint">{{ 'admin.cms.bannerFormats' | translate }}</span>
-            <input #creativeInput id="ad-creative" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp"
+            <span id="ad-creative-hint" class="cms-hint">{{ form.controls.creative_type.value === 'video' ? 'H.264 MP4 up to 25 MB and 60 seconds' : 'JPEG, PNG or WebP up to 5 MB' }}</span>
+            <input #creativeInput id="ad-creative" class="sr-only" type="file" [accept]="form.controls.creative_type.value === 'video' ? 'video/mp4,.mp4' : 'image/jpeg,image/png,image/webp'"
                    (change)="onCreative($event)" [attr.aria-invalid]="!!creativeError()" aria-describedby="ad-creative-hint ad-dimension-guide ad-creative-error" />
             <button type="button" class="action-btn neutral" (click)="creativeInput.click()">{{ 'admin.cms.bannerBrowse' | translate }}</button>
           </div>
-          <p id="ad-dimension-guide" class="cms-hint">{{ 'admin.cms.bannerWideGuide' | translate }}</p>
+          <p id="ad-dimension-guide" class="cms-hint">Maximum dimensions 4096 × 4096 pixels.</p>
           @if (editing() && !creative()) { <span class="cms-hint">{{ 'admin.cms.creativeKeep' | translate }}</span> }
           <div id="ad-creative-error" aria-live="polite">
             @if (creativeError()) { <span class="cms-field-error" role="alert">{{ creativeError()! | translate }}</span> }
@@ -108,7 +141,11 @@
           @if (previewUrl(); as preview) {
             <figure class="banner-preview">
               <div class="banner-preview__frame">
-              <img [src]="preview" [alt]="form.controls.name.value || ('admin.cms.creative' | translate)" />
+              @if (form.controls.creative_type.value === 'video') {
+                <video [src]="preview" controls muted playsinline preload="metadata"></video>
+              } @else {
+                <img [src]="preview" [alt]="form.controls.name.value || ('admin.cms.creative' | translate)" />
+              }
               </div>
               <figcaption>
                 @if (creative(); as file) {
@@ -140,6 +177,26 @@
     </form>
   }
 
+  <div class="cms-toolbar campaign-filters">
+    <label class="field">Search campaigns
+      <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" />
+    </label>
+    <label class="field">Placement
+      <select [value]="placementFilter()" (change)="placementFilter.set($any($event.target).value)">
+        <option value="">All placements</option>
+        @for (p of placements; track p) { <option [value]="p">{{ 'admin.cms.placements.' + p | translate }}</option> }
+      </select>
+    </label>
+    <label class="field">Status
+      <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+        <option value="">All statuses</option>
+        @for (status of ['statusDraft', 'statusScheduled', 'statusActive', 'statusPaused', 'statusEnded']; track status) {
+          <option [value]="status">{{ 'admin.cms.' + status | translate }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
   @if (loading()) {
     <div class="table-skeleton" aria-busy="true">@for (i of [1,2,3]; track i) { <div class="row-skeleton"></div> }</div>
   } @else {
@@ -162,22 +219,32 @@
           </tr>
         </thead>
         <tbody>
-          @for (ad of ads(); track ad.id) {
+          @for (ad of filteredAds(); track ad.id) {
             <tr>
               <td class="title-cell">
                 <div class="campaign-summary">
                   <div class="campaign-thumbnail">
                     @if (ad.creative_url && !failedThumbnails().has(ad.creative_url)) {
+                      @if (ad.creative_type === 'video') {
+                        <video class="cms-thumb" width="64" height="36" [src]="ad.creative_url" muted playsinline preload="metadata"
+                               (error)="onThumbnailError(ad.creative_url)"></video>
+                      } @else {
                       <img width="64" height="36" decoding="async" class="cms-thumb" [src]="ad.creative_url" [alt]="ad.name" loading="lazy" (error)="onThumbnailError(ad.creative_url)" />
+                      }
                     } @else { <span aria-hidden="true">IK</span> }
                   </div>
                 <div class="campaign-identity">
                   <strong class="campaign-name" [title]="ad.name">{{ ad.name }}</strong>
-                  <span class="campaign-url" [title]="ad.target_url">{{ ad.target_url }}</span>
+                  <span class="campaign-url" [title]="ad.target_url">{{ ad.advertiser_name || ad.target_url }}</span>
                 </div>
                 </div>
               </td>
-              <td class="muted" [attr.data-label]="'admin.cms.placement' | translate"><span class="campaign-truncate" [title]="('admin.cms.placements.' + ad.placement | translate) + ' · P' + ad.priority">{{ 'admin.cms.placements.' + ad.placement | translate }} · P{{ ad.priority }}</span></td>
+              <td class="muted" [attr.data-label]="'admin.cms.placement' | translate">
+                @for (placement of ad.placements || [ad.placement]; track placement) {
+                  <span class="campaign-truncate">{{ 'admin.cms.placements.' + placement | translate }}</span>
+                }
+                <span class="campaign-truncate">P{{ ad.priority }}</span>
+              </td>
               <td class="muted" [attr.data-label]="'admin.cms.runs' | translate" [title]="(ad.starts_at | date:'d MMM yyyy, HH:mm') + ' – ' + (ad.ends_at | date:'d MMM yyyy, HH:mm')">
                 <span class="campaign-truncate">{{ ad.starts_at | date:'d MMM yyyy, HH:mm' }}</span>
                 <span class="campaign-truncate">– {{ ad.ends_at | date:'d MMM yyyy, HH:mm' }}</span>
@@ -185,7 +252,7 @@
               <td [attr.data-label]="'admin.marketplace.status' | translate">
                 <div class="campaign-status">
                 <span class="ik-badge ad-status" [class.ik-badge--success]="statusKey(ad) === 'statusActive'">{{ 'admin.cms.' + statusKey(ad) | translate }}</span>
-                <button type="button" class="ad-status-toggle" role="switch" [attr.aria-checked]="ad.is_active" [attr.aria-label]="('admin.cms.active' | translate) + ': ' + ad.name" [attr.aria-busy]="busyAd() === ad.id" [disabled]="busyAd() !== null || saving() || editorOpen()" (click)="toggleActive(ad)">
+                <button type="button" class="ad-status-toggle" role="switch" [attr.aria-checked]="ad.is_active" [attr.aria-label]="('admin.cms.active' | translate) + ': ' + ad.name" [attr.aria-busy]="busyAd() === ad.id" [disabled]="ad.is_draft || busyAd() !== null || saving() || editorOpen()" (click)="toggleActive(ad)">
                   {{ (busyAd() === ad.id ? 'marketplace.common.saving' : ad.is_active ? 'admin.cms.pauseAd' : 'admin.cms.enableAd') | translate }}
                 </button>
                 </div>
@@ -207,6 +274,11 @@
       </table>
     </div>
   }
+
+  <details id="ad-performance" class="campaign-performance" (toggle)="showPerformance.set($any($event.target).open)">
+    <summary>Campaign performance</summary>
+    @if (showPerformance()) { <app-ad-performance /> }
+  </details>
 
   @if (confirmDelete(); as ad) {
     <div class="overlay" appModalBackdrop (dismiss)="!deleting() && confirmDelete.set(null)">

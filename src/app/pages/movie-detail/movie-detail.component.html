@@ -243,6 +243,18 @@
             <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
           </svg>
         </button>
+        @if (!playback() && (preRollPending() || preRoll())) {
+          <section class="trailer-pre-roll">
+            @if (preRoll(); as ad) {
+              <app-ad-slot placement="pre_roll" [selectedAd]="ad"
+                           (creativeReady)="preRollReady($event)" (creativeFailed)="finishPreRoll()"
+                           (creativeEnded)="finishPreRoll()" />
+            } @else {
+              <p role="status">{{ 'browse.loading' | translate }}</p>
+            }
+            <button type="button" class="btn-trailer" (click)="finishPreRoll()">Skip to trailer</button>
+          </section>
+        } @else {
         <app-video-player
           [src]="videoSrc()"
           [source]="playback()"
@@ -255,6 +267,7 @@
           (progressUpdate)="onPlaybackProgress($event)"
           (closed)="closePlayer()">
         </app-video-player>
+        }
       </div>
     </div>
   }

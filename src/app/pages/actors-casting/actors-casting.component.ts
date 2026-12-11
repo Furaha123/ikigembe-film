@@ -1,3 +1,4 @@
+import { AdSlotComponent } from '../../shared/components/ad-slot/ad-slot.component';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,7 +17,7 @@ import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
 @Component({
   selector: 'app-actors-casting',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, HeaderComponent, FooterComponent],
+  imports: [AdSlotComponent, RouterLink, TranslatePipe, HeaderComponent, FooterComponent],
   styleUrls: ['../../shared/styles/marketplace-page.scss', './actors-casting.component.scss'],
   template: `
     <app-header #header [userImg]="''" />
@@ -84,7 +85,8 @@ import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
       </div>
     </main>
 
-    <app-footer />
+    <app-ad-slot placement="casting" />
+<app-footer />
   `,
 })
 export class ActorsCastingComponent {

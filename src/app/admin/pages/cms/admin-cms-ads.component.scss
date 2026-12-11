@@ -61,3 +61,9 @@
   .campaign-table .title-cell, .campaign-table .campaign-actions-cell, .campaign-table .campaign-empty td { grid-column: 1 / -1; }
   .campaign-table .campaign-actions { justify-content: flex-end; }
 }
+
+.banner-preview video { display: block; width: 100%; max-height: 320px; }
+.campaign-thumbnail video { display: block; object-fit: cover; }
+.campaign-filters { flex-wrap: wrap; align-items: end; margin-block: 1rem; }
+.campaign-performance { margin-block: 1.5rem; padding: 1rem; border: 1px solid var(--ik-border); border-radius: .5rem; }
+.campaign-performance summary { color: var(--ik-gold); font-weight: 600; cursor: pointer; }

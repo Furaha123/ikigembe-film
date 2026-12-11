@@ -1,0 +1,34 @@
+    <div class="cms-toolbar campaign-filters">
+      <label class="field">Start date <input #start type="date" [value]="reportStart" (change)="reportStart = start.value" /></label>
+      <label class="field">End date <input #end type="date" [value]="reportEnd" (change)="reportEnd = end.value" /></label>
+      <label class="field">Placement
+        <select #placementSelect [value]="placement" (change)="placement = placementSelect.value">
+          <option value="">All placements</option>
+          @for (item of placements; track item) { <option [value]="item">{{ 'admin.cms.placements.' + item | translate }}</option> }
+        </select>
+      </label>
+      <button type="button" class="action-btn neutral" [disabled]="reportsBusy()" (click)="loadPerformance()">Run report</button>
+      <button type="button" class="action-btn neutral" [disabled]="reportsBusy()" (click)="loadPerformance(true)">Export CSV</button>
+    </div>
+    @if (performance(); as rows) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th scope="col">Campaign</th><th scope="col">Placement</th><th scope="col">Impressions</th>
+            <th scope="col">Reach</th><th scope="col">Clicks</th><th scope="col">CTR</th>
+            <th scope="col">Video starts</th><th scope="col">Completions</th><th scope="col">Completion rate</th>
+          </tr></thead>
+          <tbody>
+            @for (row of rows; track row.campaign_id + ':' + row.placement) {
+              <tr>
+                <td>{{ row.campaign_name }}</td><td>{{ 'admin.cms.placements.' + row.placement | translate }}</td>
+                <td>{{ row.impressions | number }}</td><td>{{ row.reach | number }}</td>
+                <td>{{ row.clicks | number }}</td><td>{{ row.ctr | percent:'1.1-2' }}</td>
+                <td>{{ row.video_starts | number }}</td><td>{{ row.video_completes | number }}</td>
+                <td>{{ row.completion_rate | percent:'1.1-2' }}</td>
+              </tr>
+            } @empty { <tr><td colspan="9">No campaign events in this date range.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    }

@@ -1,5 +1,7 @@
 import { ToastService } from '../../../shared/services/toast.service';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AdPlacement } from '../../../shared/models/cms.interface';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,7 +18,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { IVideoContent } from '../../../shared/models/video-content.interface';
 import {
-  HERO_IMAGE_EXTENSIONS, HERO_IMAGE_MAX_BYTES, HOME_SECTION_LABELS, HOME_TEXT_LIMITS, HomeSection, HomepageAdminState,
+  heroSettings, HOME_HERO_DEFAULTS, HOME_AD_PLACEMENTS, HERO_IMAGE_EXTENSIONS, HERO_IMAGE_MAX_BYTES, HOME_SECTION_LABELS, HOME_TEXT_LIMITS, HomeSection, HomepageAdminState,
   HomepageContent, HomepageView, isSafeHomeLink, normalizeSections,
 } from '../../../shared/models/homepage.interface';
 
@@ -42,7 +44,7 @@ export function moveSection(list: HomeSection[], index: number, delta: number): 
 @Component({
   selector: 'app-admin-homepage',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TranslatePipe, HomeComponent, AdminSectionTabsComponent, CmsTabsComponent],
+  imports: [RouterLink, CommonModule, ReactiveFormsModule, TranslatePipe, HomeComponent, AdminSectionTabsComponent, CmsTabsComponent],
   templateUrl: './admin-homepage.component.html',
   styleUrls: ['../movies/admin-movies.component.scss', '../cms/admin-cms.scss', './admin-homepage.component.scss'],
 })
@@ -53,7 +55,33 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
   private readonly movies = inject(MovieService);
 
   readonly limits = HOME_TEXT_LIMITS;
-  readonly labels = HOME_SECTION_LABELS;
+  readonly adPlacements = HOME_AD_PLACEMENTS;
+  readonly previewWidths = { desktop: 1120, tablet: 768, mobile: 390 };
+  private readonly previewFrame = viewChild<ElementRef<HTMLElement>>('previewFrame');
+  private readonly previewSpace = signal(0);
+  readonly previewWidth = computed(() => this.previewWidths[this.previewDevice()]);
+  readonly previewScale = computed(() => Math.min(1, (this.previewSpace() || this.previewWidth()) / this.previewWidth()));
+  private readonly removedSponsorSections = signal<HomeSection[]>([]);
+  readonly removedSponsors = this.removedSponsorSections.asReadonly();
+
+  constructor() {
+    effect(onCleanup => {
+      const frame = this.previewFrame()?.nativeElement;
+      if (!frame || typeof ResizeObserver === 'undefined') return;
+      const resize = new ResizeObserver(entries => this.previewSpace.set(entries[0].contentRect.width));
+      resize.observe(frame);
+      onCleanup(() => resize.disconnect());
+    });
+  }
+  readonly previewDevice = signal<keyof typeof this.previewWidths>('desktop');
+  readonly previewDevices = ['desktop', 'tablet', 'mobile'] as const;
+  readonly customSlotCount = computed(() => this.sections().filter(section => this.isCustomSlot(section)).length);
+  private draggedIndex: number | null = null;
+
+  sectionLabel(section: HomeSection): string {
+    const key = section.key;
+    return key in HOME_SECTION_LABELS ? HOME_SECTION_LABELS[key as keyof typeof HOME_SECTION_LABELS] : 'Advertisement slot';
+  }
   readonly imageAccept = HERO_IMAGE_EXTENSIONS.join(',');
 
   state = signal<HomepageAdminState | null>(null);
@@ -78,6 +106,11 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
   private searchSub?: Subscription;
 
   form = this.fb.nonNullable.group({
+    hero_mode: [HOME_HERO_DEFAULTS.hero_mode],
+    hero_interval: [10, [Validators.required, Validators.min(5), Validators.max(120)]],
+    hero_ad_frequency: [3, [Validators.required, Validators.min(3), Validators.max(20)]],
+    hero_autoplay: [true],
+    hero_ad_duration: [10, [Validators.required, Validators.min(5), Validators.max(120)]],
     hero_title:       ['', [Validators.maxLength(HOME_TEXT_LIMITS.heroTitle)]],
     hero_description: ['', [Validators.maxLength(HOME_TEXT_LIMITS.heroDescription)]],
     cta_label:        ['', [Validators.maxLength(HOME_TEXT_LIMITS.ctaLabel)]],
@@ -94,6 +127,7 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
     const label = v.cta_label.trim();
     return {
       published: false,
+      ...heroSettings(v),
       hero_title: v.hero_title.trim(),
       hero_description: v.hero_description.trim(),
       cta_label: label && isSafeHomeLink(link) ? label : '',
@@ -131,6 +165,11 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.searchSub?.unsubscribe();
   }
 
+  @HostListener('window:beforeunload', ['$event'])
+  confirmPageExit(event: BeforeUnloadEvent): void {
+    if (this.dirty()) event.preventDefault();
+  }
+
   hasUnsavedChanges(): boolean {
     return this.dirty();
   }
@@ -166,6 +205,60 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
   }
 
   // ── Sections ──────────────────────────────────────────
+  isCustomSlot(section: HomeSection): boolean {
+    return section.key.startsWith('ad_slot_');
+  }
+
+  addSlot(): void {
+    if (this.customSlotCount() >= 8) return;
+    const id = globalThis.crypto.randomUUID().replaceAll('-', '');
+    this.sections.update(list => [...list, { key: `ad_slot_${id}`, visible: true, title: '', placement: 'home_inline' }]);
+    this.markDirty();
+  }
+
+  restoreSlot(section: HomeSection): void {
+    this.removedSponsorSections.update(list => list.filter(item => item.key !== section.key));
+    this.sections.update(list => [...list, { key: section.key, visible: true, title: section.title }]);
+    this.markDirty();
+  }
+
+  removeSlot(index: number): void {
+    const section = this.sections()[index];
+    if (!section || !this.isAdSection(section)) return;
+    if (!this.isCustomSlot(section)) {
+      this.removedSponsorSections.update(list => [...list, { ...section, visible: false, removed: true }]);
+    }
+    this.sections.update(list => list.filter((_, item) => item !== index));
+    this.markDirty();
+  }
+
+  setSlotPlacement(index: number, placement: AdPlacement): void {
+    this.sections.update(list => list.map((section, item) => item === index ? { ...section, placement } : section));
+    this.markDirty();
+  }
+
+  startDrag(index: number, event: DragEvent): void {
+    this.draggedIndex = index;
+    event.dataTransfer?.setData('text/plain', this.sections()[index].key);
+  }
+
+  endDrag(): void {
+    this.draggedIndex = null;
+  }
+
+  dropSection(target: number, event: DragEvent): void {
+    if (this.draggedIndex === null) return;
+    event.preventDefault();
+    const from = this.draggedIndex;
+    this.endDrag();
+    if (from === target) return;
+    const list = [...this.sections()];
+    const [section] = list.splice(from, 1);
+    list.splice(target, 0, section);
+    this.sections.set(list);
+    this.markDirty();
+  }
+
   move(index: number, delta: number): void {
     this.sections.set(moveSection(this.sections(), index, delta));
     this.markDirty();
@@ -215,12 +308,13 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
   content(): HomepageContent {
     const v = this.form.getRawValue();
     return {
+      ...heroSettings(v),
       hero_title: v.hero_title.trim(),
       hero_description: v.hero_description.trim(),
       cta_label: v.cta_label.trim(),
       cta_link: v.cta_link.trim(),
       featured_movie_id: this.featured()?.id ?? null,
-      sections: this.sections().map(s => ({ key: s.key, visible: s.visible, title: s.title.trim() })),
+      sections: [...this.sections(), ...this.removedSponsors()].map(s => ({ ...s, title: s.title.trim() })),
     };
   }
 
@@ -294,9 +388,12 @@ export class AdminHomepageComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.state.set(s);
     const d = s.draft;
     this.form.reset({
+      ...heroSettings(d),
       hero_title: d.hero_title, hero_description: d.hero_description, cta_label: d.cta_label, cta_link: d.cta_link,
     }, { emitEvent: true });
-    this.sections.set(normalizeSections(d.sections));
+    const layout = normalizeSections(d.sections);
+    this.sections.set(layout.filter(section => !section.removed));
+    this.removedSponsorSections.set(layout.filter(section => section.removed));
     this.featured.set(d.featured);
     this.dirty.set(false);
   }

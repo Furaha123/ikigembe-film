@@ -19,6 +19,7 @@ export interface ProductionTerms {
 }
 
 export interface MovieDetailResponse extends IVideoContent {
+  trailer_pre_roll_enabled?: boolean;
   /** Admin-only agreement summary; absent on older API responses. */
   production_terms?: ProductionTerms | null;
   /** The producer's display name (detail responses only). */

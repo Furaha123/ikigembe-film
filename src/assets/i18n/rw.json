@@ -1538,6 +1538,7 @@
       "creativeImage": "The creative must be an image.",
       "active": "Active",
       "statusActive": "Active",
+      "statusDraft": "Umushinga",
       "statusPaused": "Paused",
       "runs": "Runs",
       "impressions": "Impressions",
@@ -1551,6 +1552,11 @@
       "placements": {
         "home_hero": "Home — below hero",
         "home_banner": "Home — banner",
+        "home_inline": "Hagati y’ibice by’urupapuro rw’ibanze",
+        "film_catalogue": "Urutonde rwa filime",
+        "producer_profile": "Umwirondoro w’utunganya filime",
+        "casting": "Abakinnyi n’amahirwe yo gukina",
+        "pre_roll": "Kwamamaza mbere y’integuza",
         "browse_inline": "Browse — between rows",
         "movie_detail": "Movie detail",
         "sidebar": "Sidebar"

@@ -1,16 +1,28 @@
-@if (loading()) {
+@if (loading() && !hero) {
   <aside [class]="'ad-slot ad-slot--' + placement" aria-busy="true" [attr.aria-label]="'ads.sponsored' | translate">
     <div class="ad-link ad-skeleton" aria-hidden="true"></div>
   </aside>
 } @else {
 @if (ad(); as a) {
-  <aside [class]="'ad-slot ad-slot--' + placement" [attr.aria-busy]="mediaLoading()" [attr.aria-label]="'ads.sponsored' | translate">
-    <a #creative class="ad-link" [href]="a.target_url" target="_blank" rel="noopener noreferrer sponsored"
-       [attr.aria-label]="('ads.sponsored' | translate) + ': ' + displayName() + ' · ' + ('ads.newTab' | translate)"
-       (click)="onClick(a)">
+  <aside [class]="'ad-slot ad-slot--' + placement" [class.ad-slot--hero]="hero" [attr.aria-busy]="mediaLoading()" [attr.aria-label]="'ads.sponsored' | translate">
+    <div #creative class="ad-link" [class.ad-link--video]="a.creative_type === 'video'">
       @if (creativeSource(); as source) {
+        @if (a.creative_type === 'video') {
+          <video #video class="ad-img" [class.ad-img--loaded]="loadedUrl() === source"
+                 [attr.src]="videoNear() ? source : null" muted playsinline
+                 [attr.preload]="videoNear() ? 'auto' : 'none'"
+                 (loadeddata)="onVideoReady(a)" (playing)="onVideoStart(a, video)"
+                 (pause)="onVideoPause()" (ended)="onVideoComplete(a)" (error)="rejectCreative(a)"></video>
+          @if (!preview && loadedUrl()) {
+            <button type="button" class="ad-video-control" (click)="toggleVideo(video)"
+                    [attr.aria-label]="videoPlaying() ? 'Pause sponsored video' : 'Play sponsored video'">
+              <span aria-hidden="true">{{ videoPlaying() ? 'Ⅱ' : '▶' }}</span>
+            </button>
+          }
+        } @else {
         <img class="ad-img" [class.ad-img--loaded]="loadedUrl() === source" [src]="source" [alt]="displayName()"
              loading="lazy" decoding="async" (load)="onImageLoad(a)" (error)="rejectCreative(a)" />
+        }
       } @else {
       <div class="ad-fallback" aria-hidden="true">
         <svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="5" stroke="currentColor" stroke-width="2"/><path d="m20 17 12 7-12 7V17Z" fill="currentColor"/></svg>
@@ -24,8 +36,20 @@
       }
       <span class="ad-shade" aria-hidden="true"></span>
       <span class="ad-label">{{ 'ads.sponsored' | translate }}</span>
-      <span class="ad-arrow" aria-hidden="true">↗</span>
-    </a>
+      @if (a.headline || a.description || a.advertiser_name) {
+        <div class="ad-copy">
+          <strong>{{ a.headline || displayName() }}</strong>
+          @if (a.description) { <p>{{ a.description }}</p> }
+        </div>
+      }
+      @if (safeTarget(a.target_url); as target) {
+        <a class="ad-destination" [href]="target" target="_blank" rel="noopener noreferrer sponsored"
+           [attr.aria-label]="(a.cta_label || ('ads.discover' | translate)) + ' · ' + displayName() + ' · ' + ('ads.newTab' | translate)"
+           (click)="onClick(a)">
+          <span class="ad-arrow" [class.ad-arrow--text]="a.cta_label">{{ a.cta_label }} <span aria-hidden="true">↗</span></span>
+        </a>
+      }
+    </div>
   </aside>
 }
 }

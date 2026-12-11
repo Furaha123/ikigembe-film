@@ -1,12 +1,14 @@
 import { ToastService } from '../../../shared/services/toast.service';
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminCmsService } from '../../services/admin-cms.service';
-import { AD_PLACEMENTS, AdPlacement, AdminAd, AdminAdPayload } from '../../../shared/models/cms.interface';
+import { AD_PLACEMENTS, AdCreativeType, AdPlacement, AdminAd, AdminAdPayload } from '../../../shared/models/cms.interface';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
+import { AdPerformanceComponent } from '../reports/ad-performance/ad-performance.component';
 import { CmsTabsComponent } from './cms-tabs.component';
 import { fieldErrors } from './admin-cms-pages.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
@@ -20,17 +22,16 @@ export function endsAfterStarts(group: AbstractControl): ValidationErrors | null
 }
 
 const TARGET_URL = (control: AbstractControl): ValidationErrors | null => {
+  if (!String(control.value ?? '').trim()) return null;
   try {
     const url = new URL(String(control.value).trim());
-    return ['http:', 'https:'].includes(url.protocol) && !!url.hostname ? null : { url: true };
+    return ['http:', 'https:'].includes(url.protocol) && !!url.hostname && !url.username && !url.password ? null : { url: true };
   } catch { return { url: true }; }
 };
 const NON_BLANK = (control: AbstractControl): ValidationErrors | null => String(control.value ?? '').trim() ? null : { required: true };
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_BANNER_BYTES = 5 * 1024 * 1024;
-/** Allow a 10% deviation from the recommended 3:1 banner ratio. */
-export const BANNER_ASPECT_RATIO = 3;
-export const BANNER_RATIO_TOLERANCE = 0.1;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 
 /** `datetime-local` value (local time) for an ISO timestamp. */
 function toLocalInput(iso: string): string {
@@ -43,7 +44,7 @@ function toLocalInput(iso: string): string {
   selector: 'app-admin-cms-ads',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, TranslatePipe, CmsTabsComponent, AdminSectionTabsComponent],
+  imports: [AdPerformanceComponent, ModalBackdropDirective, CommonModule, ReactiveFormsModule, TranslatePipe, CmsTabsComponent, AdminSectionTabsComponent],
   templateUrl: './admin-cms-ads.component.html',
   styleUrls: ['../movies/admin-movies.component.scss', './admin-cms.scss', './admin-cms-ads.component.scss'],
 })
@@ -51,6 +52,7 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly cms = inject(AdminCmsService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly previewUrl = signal<string | null>(null);
   readonly dimensions = signal<{ width: number; height: number } | null>(null);
@@ -67,6 +69,19 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   private imageVersion = 0;
 
   readonly placements = AD_PLACEMENTS;
+  readonly placementFilter = signal<AdPlacement | ''>('');
+  readonly statusFilter = signal('');
+  readonly query = signal('');
+  readonly filteredAds = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    const placement = this.placementFilter();
+    const status = this.statusFilter();
+    return this.ads().filter(ad =>
+      (!query || `${ad.name} ${ad.advertiser_name || ''}`.toLowerCase().includes(query)) &&
+      (!placement || (ad.placements ?? [ad.placement]).includes(placement)) &&
+      (!status || this.statusKey(ad) === status));
+  });
+  readonly showPerformance = signal(false);
 
   ads          = signal<AdminAd[]>([]);
   loading      = signal(true);
@@ -82,8 +97,16 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
 
   form = this.fb.nonNullable.group({
     name:       ['', [Validators.required, NON_BLANK, Validators.maxLength(255)]],
-    target_url: ['', [Validators.required, TARGET_URL, Validators.maxLength(500)]],
-    placement:  ['home_banner' as AdPlacement, [Validators.required, (control: AbstractControl) => AD_PLACEMENTS.includes(control.value) ? null : { placement: true }]],
+    advertiser_name: ['', Validators.maxLength(255)],
+    creative_type: ['image' as AdCreativeType],
+    headline: ['', Validators.maxLength(100)],
+    description: ['', Validators.maxLength(280)],
+    cta_label: ['', Validators.maxLength(40)],
+    target_url: ['', [TARGET_URL, Validators.maxLength(500)]],
+    placements: [['home_banner'] as AdPlacement[], Validators.required],
+    is_draft: [true],
+    display_duration: [0, [Validators.required, Validators.min(0), Validators.max(120)]],
+    frequency_limit: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
     starts_at:  ['', Validators.required],
     ends_at:    ['', Validators.required],
     is_active:  [true],
@@ -91,6 +114,8 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   }, { validators: endsAfterStarts });
 
   ngOnInit(): void {
+    const placement = this.route.snapshot.queryParamMap.get('placement');
+    if (AD_PLACEMENTS.includes(placement as AdPlacement)) this.placementFilter.set(placement as AdPlacement);
     this.load();
   }
 
@@ -109,7 +134,7 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   openNew(): void {
     if (this.saving()) return;
     this.editing.set(null);
-    this.form.reset({ name: '', target_url: '', placement: 'home_banner', starts_at: '', ends_at: '', is_active: true, priority: 0 });
+    this.form.reset();
     this.openEditor();
   }
 
@@ -117,9 +142,13 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
     if (this.saving() || this.busyAd() === ad.id) return;
     this.editing.set(ad);
     this.form.reset({
-      name: ad.name, target_url: ad.target_url, placement: ad.placement,
+      name: ad.name, target_url: ad.target_url,
       starts_at: toLocalInput(ad.starts_at), ends_at: toLocalInput(ad.ends_at),
-      is_active: ad.is_active, priority: ad.priority,
+      is_active: ad.is_active, priority: ad.priority, is_draft: !!ad.is_draft,
+      advertiser_name: ad.advertiser_name ?? '', creative_type: ad.creative_type ?? 'image',
+      headline: ad.headline ?? '', description: ad.description ?? '', cta_label: ad.cta_label ?? '',
+      placements: ad.placements ?? [ad.placement], display_duration: ad.display_duration ?? 0,
+      frequency_limit: ad.frequency_limit ?? 0,
     });
     this.openEditor();
   }
@@ -159,31 +188,62 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
     if (this.saving()) return;
     this.resetCreative();
     this.creativeError.set(null);
-    if (!IMAGE_TYPES.includes(file.type)) { this.creativeError.set('admin.cms.bannerFormat'); return; }
-    if (!file.size || file.size > MAX_BANNER_BYTES) { this.creativeError.set('admin.cms.bannerSize'); return; }
+    const video = this.form.controls.creative_type.value === 'video';
+    if (video ? (file.type !== 'video/mp4' && (file.type || !/\.mp4$/i.test(file.name))) : !IMAGE_TYPES.includes(file.type)) {
+      this.creativeError.set('Select a JPEG, PNG, WebP or MP4 matching the creative type.');
+      return;
+    }
+    const limit = video ? MAX_VIDEO_BYTES : MAX_BANNER_BYTES;
+    if (!file.size || file.size > limit) {
+      this.creativeError.set(`The file must be between 1 byte and ${this.fileSize(limit)}.`);
+      return;
+    }
     const version = this.imageVersion;
     this.validating.set(true);
     const url = URL.createObjectURL(file);
     try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
+      const dimensions = video ? await this.readVideo(url) : await this.readImage(url);
       if (version !== this.imageVersion) { URL.revokeObjectURL(url); return; }
-      if (!image.naturalWidth || !image.naturalHeight) throw new Error('Invalid image');
+      if (!dimensions.width || !dimensions.height || dimensions.width > 4096 || dimensions.height > 4096) {
+        throw new Error('Invalid dimensions');
+      }
       this.localPreview = url;
       this.creative.set(file);
-      this.dimensions.set({ width: image.naturalWidth, height: image.naturalHeight });
+      this.dimensions.set(dimensions);
       this.previewUrl.set(url);
-      const ratio = image.naturalWidth / image.naturalHeight;
-      if (Math.abs(ratio - BANNER_ASPECT_RATIO) > BANNER_ASPECT_RATIO * BANNER_RATIO_TOLERANCE) {
-        this.creativeError.set('admin.cms.bannerAspectRatio');
-      }
     } catch {
       URL.revokeObjectURL(url);
-      if (version === this.imageVersion) this.creativeError.set('admin.cms.bannerUnreadable');
+      if (version === this.imageVersion) this.creativeError.set('Use readable media up to 4096 × 4096 pixels. MP4 videos can be up to 60 seconds.');
     } finally {
       if (version === this.imageVersion) this.validating.set(false);
     }
+  }
+
+  private async readImage(url: string): Promise<{ width: number; height: number }> {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  }
+
+  private readVideo(url: string): Promise<{ width: number; height: number }> {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    return new Promise((resolve, reject) => {
+      const finish = () => {
+        const dimensions = { width: video.videoWidth, height: video.videoHeight };
+        const valid = Number.isFinite(video.duration) && video.duration > 0 && video.duration <= 60;
+        clearTimeout(timeout);
+        video.onloadedmetadata = video.onerror = null;
+        video.removeAttribute('src');
+        video.load();
+        if (valid) resolve(dimensions);
+        else reject(new Error('Invalid video'));
+      };
+      const timeout = setTimeout(finish, 8000);
+      video.onloadedmetadata = video.onerror = finish;
+      video.src = url;
+    });
   }
 
   clearCreative(): void {
@@ -202,13 +262,16 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
     this.localPreview = null;
     this.creative.set(null);
     this.dimensions.set(null);
-    this.previewUrl.set(this.editing()?.creative_url ?? null);
+    const existing = this.editing();
+    this.previewUrl.set(existing && (existing.creative_type ?? 'image') === this.form.controls.creative_type.value
+      ? existing.creative_url : null);
     this.validating.set(false);
   }
 
   statusKey(ad: AdminAd): string {
-    if (!ad.is_active) return 'statusPaused';
+    if (ad.is_draft) return 'statusDraft';
     if (new Date(ad.ends_at).getTime() <= Date.now()) return 'statusEnded';
+    if (!ad.is_active) return 'statusPaused';
     if (new Date(ad.starts_at).getTime() > Date.now()) return 'statusScheduled';
     return 'statusActive';
   }
@@ -228,13 +291,16 @@ export class AdminCmsAdsComponent implements OnInit, OnDestroy {
   save(): void {
     if (this.saving() || this.validating()) return;
     this.form.markAllAsTouched();
-    const isNew = !this.editing()?.creative_url;
+    const v = this.form.getRawValue();
+    const existing = this.editing();
+    const replacement = !!existing?.creative_url && (existing.creative_type ?? 'image') !== v.creative_type;
+    const isNew = replacement || (!existing?.creative_url && !v.is_draft);
     if (isNew && !this.creative() && !this.creativeError()) this.creativeError.set('admin.cms.creativeRequired');
     if (this.form.invalid || (isNew && !this.creative()) || this.creativeError()) return;
 
-    const v = this.form.getRawValue();
     const payload: AdminAdPayload = {
       ...v,
+      placement: v.placements[0],
       name: v.name.trim(),
       target_url: v.target_url.trim(),
       starts_at: new Date(v.starts_at).toISOString(),

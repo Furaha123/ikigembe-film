@@ -1,3 +1,4 @@
+import { AdPlacement } from './cms.interface';
 import { IVideoContent } from './video-content.interface';
 
 /**
@@ -13,16 +14,34 @@ export type HomeSectionKey =
   | 'ad_home_banner'
   | 'actors_casting'
   | 'why'
-  | 'join_cta';
+  | 'join_cta'
+  | `ad_slot_${string}`;
+
+export type HomeHeroMode = 'trailer' | 'image' | 'rotation' | 'advertisement';
+export const HOME_AD_PLACEMENTS = ['home_inline', 'home_banner', 'home_hero'] as const;
+export const HOME_HERO_DEFAULTS = {
+  hero_mode: 'trailer' as HomeHeroMode,
+  hero_interval: 10,
+  hero_ad_frequency: 3,
+  hero_autoplay: true,
+  hero_ad_duration: 10,
+};
 
 export interface HomeSection {
   key: HomeSectionKey;
   visible: boolean;
+  placement?: AdPlacement;
+  removed?: boolean;
   /** Custom heading (≤ 60); empty = the built-in one. Ignored for ad slots. */
   title: string;
 }
 
 export interface HomepageContent {
+  hero_mode?: HomeHeroMode;
+  hero_interval?: number;
+  hero_ad_frequency?: number;
+  hero_autoplay?: boolean;
+  hero_ad_duration?: number;
   hero_title: string;
   hero_description: string;
   featured_movie_id: number | null;
@@ -79,7 +98,7 @@ export const DEFAULT_HOME_SECTIONS: readonly HomeSection[] = [
 export const HOME_SECTION_KEYS: readonly HomeSectionKey[] = DEFAULT_HOME_SECTIONS.map(s => s.key);
 
 /** Translation key of each section's built-in name (headings and the admin list). */
-export const HOME_SECTION_LABELS: Record<HomeSectionKey, string> = {
+export const HOME_SECTION_LABELS: Record<Exclude<HomeSectionKey, `ad_slot_${string}`>, string> = {
   new_releases: 'home.latest',
   most_watched: 'home.popular',
   ad_home_hero: 'admin.homepage.sections.adHomeHero',
@@ -100,6 +119,7 @@ export const HERO_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 
 export function defaultHomepageView(): HomepageView {
   return {
+    ...HOME_HERO_DEFAULTS,
     published: false,
     hero_title: '', hero_description: '', featured_movie_id: null, cta_label: '', cta_link: '',
     hero_image_url: null, featured: null,
@@ -117,10 +137,18 @@ export function normalizeSections(sections: unknown): HomeSection[] {
   if (Array.isArray(sections)) {
     for (const s of sections) {
       if (!s || typeof s !== 'object') continue;
-      const { key, visible, title } = s as Partial<HomeSection>;
-      if (!key || !HOME_SECTION_KEYS.includes(key) || seen.has(key)) continue;
+      const { key, visible, title, placement, removed } = s as Partial<HomeSection>;
+      if (typeof key !== 'string' || seen.has(key)) continue;
+      const custom = /^ad_slot_[a-z0-9]{1,32}$/.test(key);
+      if (!custom && !HOME_SECTION_KEYS.includes(key)) continue;
       seen.add(key);
-      out.push({ key, visible: !!visible, title: typeof title === 'string' ? title : '' });
+      const section: HomeSection = { key, visible: !!visible, title: typeof title === 'string' ? title : '' };
+      if (removed === true && (key === 'ad_home_hero' || key === 'ad_home_banner')) {
+        section.removed = true;
+        section.visible = false;
+      }
+      if (custom) section.placement = HOME_AD_PLACEMENTS.find(value => value === placement) ?? 'home_inline';
+      out.push(section);
     }
   }
   for (const d of DEFAULT_HOME_SECTIONS) {
@@ -138,6 +166,7 @@ export function normalizeHomepage(raw: Partial<HomepageView> | null | undefined)
   const label = str(raw.cta_label);
   const safe = !!label && isSafeHomeLink(link);
   return {
+    ...heroSettings(raw),
     published: !!raw.published,
     hero_title: str(raw.hero_title),
     hero_description: str(raw.hero_description),
@@ -147,6 +176,16 @@ export function normalizeHomepage(raw: Partial<HomepageView> | null | undefined)
     hero_image_url: typeof raw.hero_image_url === 'string' && raw.hero_image_url ? raw.hero_image_url : null,
     featured: raw.featured && typeof raw.featured === 'object' ? raw.featured : null,
     sections: normalizeSections(raw.sections),
+  };
+}
+
+export function heroSettings(raw: Partial<HomepageContent>): typeof HOME_HERO_DEFAULTS {
+  return {
+    hero_mode: raw.hero_mode ?? HOME_HERO_DEFAULTS.hero_mode,
+    hero_interval: raw.hero_interval ?? HOME_HERO_DEFAULTS.hero_interval,
+    hero_ad_frequency: raw.hero_ad_frequency ?? HOME_HERO_DEFAULTS.hero_ad_frequency,
+    hero_autoplay: raw.hero_autoplay ?? HOME_HERO_DEFAULTS.hero_autoplay,
+    hero_ad_duration: raw.hero_ad_duration ?? HOME_HERO_DEFAULTS.hero_ad_duration,
   };
 }
 

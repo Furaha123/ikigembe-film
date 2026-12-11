@@ -1,11 +1,11 @@
 import { Component, DestroyRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataSaverService } from '../../services/data-saver.service';
 
 @Component({
   selector: 'app-banner',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './banner.component.html',
   styleUrl: './banner.component.scss'
 })
@@ -14,6 +14,7 @@ export class BannerComponent {
   private dataSaver = inject(DataSaverService);
 
   // ── Existing inputs (unchanged) ─────────────────────
+  customCta = input<{ label: string; link: string; internal: boolean } | null>(null);
   bannerTitle       = input<string>('');
   bannerOverview    = input<string>('');
   trailerUrl        = input<string>('');

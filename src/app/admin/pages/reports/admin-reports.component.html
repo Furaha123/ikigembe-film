@@ -78,6 +78,7 @@
       </div>
 
     </div>
+    @if (activeReport() !== 'ads') {
     <div class="filter-toolbar">
       <div class="filter-toolbar__filters">
         <!-- Quick range presets -->
@@ -115,6 +116,8 @@
       </div>
     </div>
 
+    }
+
     <!-- Active report section -->
     <div class="report-area" [class.no-chart]="!showChart()">
       @switch (activeReport()) {
@@ -123,6 +126,7 @@
         @case ('users')       { <app-user-growth /> }
         @case ('withdrawals') { <app-withdrawal-summary /> }
         @case ('paying')      { <app-paying-users /> }
+        @case ('ads') { <app-ad-performance /> }
       }
     </div>
 

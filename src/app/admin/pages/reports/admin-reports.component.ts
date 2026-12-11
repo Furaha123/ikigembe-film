@@ -7,10 +7,11 @@ import { TopMoviesComponent }         from './top-movies/top-movies.component';
 import { UserGrowthComponent }        from './user-growth/user-growth.component';
 import { WithdrawalSummaryComponent } from './withdrawal-summary/withdrawal-summary.component';
 import { PayingUsersComponent }       from './paying-users/paying-users.component';
+import { AdPerformanceComponent } from './ad-performance/ad-performance.component';
 import { DatePickerComponent, type DateRange } from '../../../shared/components/date-picker/date-picker';
 import { toLocalDateString } from '../../../shared/utils/local-date';
 
-type ReportKey    = 'revenue' | 'movies' | 'users' | 'withdrawals' | 'paying';
+type ReportKey    = 'revenue' | 'movies' | 'users' | 'withdrawals' | 'paying' | 'ads';
 type RangePreset  = '7D' | '14D' | '28D' | '1M' | '3M' | '6M' | '1Y';
 
 @Component({
@@ -23,6 +24,7 @@ type RangePreset  = '7D' | '14D' | '28D' | '1M' | '3M' | '6M' | '1Y';
     UserGrowthComponent,
     WithdrawalSummaryComponent,
     PayingUsersComponent,
+    AdPerformanceComponent,
     DatePickerComponent,
     TranslatePipe,
     RouterLink,
@@ -50,6 +52,7 @@ export class AdminReportsComponent {
     { key: 'revenue',     label: 'admin.reports.list.revenue.label',     sub: 'admin.reports.list.revenue.sub',     color: '#c3a250' },
     { key: 'movies',      label: 'admin.reports.list.movies.label',      sub: 'admin.reports.list.movies.sub',      color: '#2dd4bf' },
     { key: 'users',       label: 'admin.reports.list.users.label',       sub: 'admin.reports.list.users.sub',       color: '#60a5fa' },
+    { key: 'ads', label: 'Campaign performance', sub: 'Impressions, reach, clicks and video', color: '#c3a250' },
     { key: 'withdrawals', label: 'admin.reports.list.withdrawals.label', sub: 'admin.reports.list.withdrawals.sub', color: '#34d399' },
     { key: 'paying',      label: 'admin.reports.list.paying.label',      sub: 'admin.reports.list.paying.sub',      color: '#818cf8' },
   ];
@@ -58,6 +61,7 @@ export class AdminReportsComponent {
     revenue:     ['admin.reports.extras.platformCommission', 'admin.reports.extras.producerShare', 'admin.reports.extras.totalPurchaseCount'],
     movies:      ['admin.reports.extras.commissionPerMovie', 'admin.reports.extras.revenuePerView', 'admin.reports.extras.uniqueViewers'],
     users:       ['admin.reports.extras.allProducers', 'admin.reports.extras.crossProducerPaying', 'admin.reports.extras.activeUserCount'],
+    ads:         ['Reach', 'Click-through rate', 'Video completion rate'],
     withdrawals: ['admin.reports.extras.withdrawalStatuses', 'admin.reports.extras.monthlyRequestVolume'],
     paying:      ['admin.reports.extras.allUsers', 'admin.reports.extras.perUserHistory', 'admin.reports.extras.contactInfo'],
   };

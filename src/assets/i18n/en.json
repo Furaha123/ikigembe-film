@@ -1538,6 +1538,7 @@
       "creativeImage": "The creative must be an image.",
       "active": "Active",
       "statusActive": "Active",
+      "statusDraft": "Draft",
       "statusPaused": "Paused",
       "runs": "Runs",
       "impressions": "Impressions",
@@ -1551,6 +1552,11 @@
       "placements": {
         "home_hero": "Home — below hero",
         "home_banner": "Home — banner",
+        "home_inline": "Between homepage sections",
+        "film_catalogue": "Film catalogue",
+        "producer_profile": "Producer profile",
+        "casting": "Actors and casting",
+        "pre_roll": "Trailer pre-roll",
         "browse_inline": "Browse — between rows",
         "movie_detail": "Movie detail",
         "sidebar": "Sidebar"

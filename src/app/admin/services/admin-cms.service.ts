@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AdminAd, AdminAdPayload, AdminCmsPage, AdminCmsPagePayload } from '../../shared/models/cms.interface';
+import { AdminAd, AdminAdPayload, AdPerformance, AdminCmsPage, AdminCmsPagePayload } from '../../shared/models/cms.interface';
 
 const BASE = `${environment.apiUrl}/admin/dashboard/cms`;
 
@@ -38,6 +38,14 @@ export class AdminCmsService {
     return this.http.get<AdminAd[]>(`${BASE}/ads/`);
   }
 
+  adPerformance(start: string, end: string, placement = ''): Observable<AdPerformance[]> {
+    return this.http.get<AdPerformance[]>(`${BASE}/ads/performance/`, { params: { start, end, placement } });
+  }
+
+  exportAdPerformance(start: string, end: string, placement = ''): Observable<Blob> {
+    return this.http.get(`${BASE}/ads/performance/`, { params: { start, end, placement, export: 'csv' }, responseType: 'blob' });
+  }
+
   createAd(payload: AdminAdPayload): Observable<AdminAd> {
     return this.http.post<AdminAd>(`${BASE}/ads/`, toAdFormData(payload));
   }
@@ -61,6 +69,11 @@ export function toAdFormData(p: AdminAdPayload): FormData {
   fd.append('ends_at', p.ends_at);
   fd.append('is_active', String(p.is_active));
   fd.append('priority', String(p.priority));
+  for (const key of ['advertiser_name', 'creative_type', 'headline', 'description', 'cta_label',
+    'display_duration', 'frequency_limit', 'is_draft'] as const) {
+    if (p[key] !== undefined) fd.append(key, String(p[key]));
+  }
+  p.placements?.forEach((placement, index) => fd.append(`placements[${index}]`, placement));
   if (p.creative) fd.append('creative', p.creative, p.creative.name);
   return fd;
 }

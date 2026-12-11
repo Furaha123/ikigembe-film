@@ -2,23 +2,28 @@
   <app-header [userImg]="''" />
 }
 <main [class.home-preview]="isPreview()" [attr.inert]="isPreview() ? '' : null">
-  @if (loading() && !guest() && !heroFilm() && isEmpty) {
+  @if (loading() && !guest() && !heroFilm() && isEmpty && !heroAd()) {
     <div class="home-state" role="status">
       <div class="loader-ring" aria-hidden="true"></div>
       <p>{{ 'browse.loading' | translate }}</p>
     </div>
-  } @else if (failed()) {
+  } @else if (failed() && !heroAd()) {
     <div class="home-state" role="alert">
       <h1>{{ 'home.errorTitle' | translate }}</h1>
       <p>{{ 'home.errorText' | translate }}</p>
       <button type="button" class="home-btn" (click)="load()">{{ 'home.retry' | translate }}</button>
     </div>
   } @else {
-    <!-- 1. Hero: guests get the pitch over the featured film's backdrop; signed-in viewers get the film itself. -->
+    <div class="home-hero-stage">
+    <div [class.home-hero-movie--covered]="heroAdReady()" [attr.aria-hidden]="heroAdReady() ? true : null"
+         [attr.inert]="heroAdReady() ? '' : null">
     @if (guest()) {
       <section class="home-hero" aria-labelledby="home-hero-title">
         @if (heroBackground(); as bg) {
           <img class="home-hero__bg" [src]="bg" fetchpriority="high" alt="" />
+        }
+        @if (guestTrailer(); as trailer) {
+          <video class="home-hero__bg" [src]="trailer" aria-hidden="true" autoplay muted loop playsinline></video>
         }
         <div class="home-hero__shade" aria-hidden="true"></div>
         <div class="home-hero__body">
@@ -58,15 +63,16 @@
     } @else {
       @if (heroFilm(); as f) {
         <app-banner
-          [bannerTitle]="f.title"
-          [bannerOverview]="f.overview"
-          [trailerUrl]="f.trailer_url ?? ''"
+          [bannerTitle]="view().hero_title || f.title"
+          [bannerOverview]="view().hero_description || f.overview"
+          [trailerUrl]="!heroAdReady() && hero().hero_mode !== 'image' && hero().hero_autoplay ? f.trailer_url ?? '' : ''"
           [bannerBackdropUrl]="view().hero_image_url || f.backdrop_url || f.thumbnail_url"
           [movieId]="f.id"
           [releaseDate]="f.release_date"
           [durationMinutes]="f.duration_minutes"
           [movieRating]="f.rating"
           [comingSoon]="heroComingSoon()"
+          [customCta]="customCta()"
         />
       } @else {
         <section class="home-intro">
@@ -75,6 +81,20 @@
         </section>
       }
     }
+
+    </div>
+    @if (heroAd(); as ad) {
+      <div class="home-hero-sponsor" [class.home-hero-sponsor--ready]="heroAdReady()"
+           [attr.inert]="!heroAdReady() ? '' : null">
+        <app-ad-slot placement="home_hero" [selectedAd]="ad" [hero]="true" [preview]="isPreview()"
+                     [autoplay]="hero().hero_autoplay && heroAdReady()"
+                     (creativeReady)="heroMediaReady($event)" (creativeFailed)="heroMediaFailed($event)" />
+      </div>
+    }
+    @if (hero().hero_mode === 'rotation' && !isPreview()) {
+      <button type="button" class="home-btn home-btn--ghost home-hero-next" (click)="nextHero()">Next slide</button>
+    }
+    </div>
 
     @if (!loading() && isEmpty) {
       <p class="home-empty">{{ 'home.empty' | translate }}</p>
@@ -117,17 +137,14 @@
           }
         }
         @case ('ad_home_hero') {
-          @if (isPreview()) {
-            <p class="home-ad-placeholder">{{ 'home.preview.adSlot' | translate: { placement: 'home_hero' } }}</p>
-          } @else {
-            <app-ad-slot placement="home_hero" />
-          }
+          <app-ad-slot placement="home_hero" [candidateIndex]="slotIndex(s, 'home_hero')" [preview]="isPreview()" />
         }
         @case ('ad_home_banner') {
-          @if (isPreview()) {
-            <p class="home-ad-placeholder">{{ 'home.preview.adSlot' | translate: { placement: 'home_banner' } }}</p>
-          } @else {
-            <app-ad-slot placement="home_banner" />
+          <app-ad-slot placement="home_banner" [candidateIndex]="slotIndex(s, 'home_banner')" [preview]="isPreview()" />
+        }
+        @default {
+          @if (s.placement; as placement) {
+            <app-ad-slot [placement]="placement" [candidateIndex]="slotIndex(s, placement)" [preview]="isPreview()" />
           }
         }
         @case ('actors_casting') {

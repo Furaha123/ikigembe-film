@@ -1,3 +1,4 @@
+import { AdSlotComponent } from '../../shared/components/ad-slot/ad-slot.component';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-producer-profile',
   standalone: true,
-  imports: [CommonModule, RouterLink, HeaderComponent, FooterComponent, TranslatePipe],
+  imports: [AdSlotComponent, CommonModule, RouterLink, HeaderComponent, FooterComponent, TranslatePipe],
   templateUrl: './producer-profile.component.html',
   styleUrls: ['./producer-profile.component.scss']
 })

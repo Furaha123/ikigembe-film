@@ -33,7 +33,7 @@ describe('AdSlotComponent', () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const observer = () => FakeObserver.instances[FakeObserver.instances.length - 1];
 
-  const setup = (platform: 'browser' | 'server' = 'browser') => {
+  const setup = (platform: 'browser' | 'server' = 'browser', preview = false) => {
     TestBed.configureTestingModule({
       imports: [AdSlotComponent],
       providers: [
@@ -45,6 +45,7 @@ describe('AdSlotComponent', () => {
     });
     fixture = TestBed.createComponent(AdSlotComponent);
     fixture.componentRef.setInput('placement', 'home_banner');
+    fixture.componentRef.setInput('preview', preview);
     fixture.detectChanges();
   };
 
@@ -171,6 +172,16 @@ describe('AdSlotComponent', () => {
     fixture.detectChanges();
     expect(ads.trackImpression).toHaveBeenCalledTimes(1);
   }));
+
+  it('renders preview media without creating an impression observer or tracking clicks', () => {
+    setup('browser', true);
+    expect(ads.list).toHaveBeenCalledOnceWith('home_banner', true);
+    expect(el().querySelector('img')?.getAttribute('src')).toBe(AD.creative_url);
+    expect(FakeObserver.instances.length).toBe(0);
+    fixture.componentInstance.onClick(AD);
+    expect(ads.trackClick).not.toHaveBeenCalled();
+    expect(ads.trackImpression).not.toHaveBeenCalled();
+  });
 
   it('does not count a glimpse shorter than 1 s or less than half visible', fakeAsync(() => {
     setup();

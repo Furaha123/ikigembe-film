@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Subject, of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AdsService } from '../../core/services/ads.service';
 import { HomeComponent } from './home.component';
 import { MovieService } from '../../shared/services/movie.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -44,6 +45,15 @@ describe('homepage model', () => {
       ['new_releases', 'most_watched', 'ad_home_hero', 'genres', 'coming_soon', 'ad_home_banner', 'why', 'join_cta']);
     expect(d.featured).toBeNull();
     expect(d.hero_title).toBe('');
+  });
+
+  it('keeps independent advertisement slots in their configured order', () => {
+    const slots = [
+      { key: 'ad_slot_first', placement: 'home_inline', visible: true },
+      { key: 'ad_slot_second', placement: 'home_banner', visible: false },
+    ] as const;
+    const result = normalizeSections(slots);
+    expect(result.slice(0, 2)).toEqual(slots.map(slot => ({ ...slot, title: '' })));
   });
 
   it('drops an unsafe button link', () => {
@@ -110,6 +120,7 @@ describe('HomeComponent configuration', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: MovieService, useValue: movies },
+        { provide: AdsService, useValue: { list: () => of([]) } },
         { provide: HomepageService, useValue: homepage },
         { provide: AuthService, useValue: { isLoggedIn: loggedIn } },
         { provide: SeoService, useValue: jasmine.createSpyObj('SeoService', ['setTranslated']) },

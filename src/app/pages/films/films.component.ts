@@ -1,3 +1,4 @@
+import { AdSlotComponent } from '../../shared/components/ad-slot/ad-slot.component';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -38,7 +39,7 @@ export function catalogFiltersFromParams(params: ParamMap): CatalogFilters {
 @Component({
   selector: 'app-films',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent],
+  imports: [AdSlotComponent, CommonModule, FormsModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent],
   templateUrl: './films.component.html',
   styleUrl: './films.component.scss',
 })

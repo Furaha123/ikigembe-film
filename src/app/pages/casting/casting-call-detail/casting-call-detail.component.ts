@@ -1,3 +1,4 @@
+import { AdSlotComponent } from '../../../shared/components/ad-slot/ad-slot.component';
 import { ToastService } from '../../../shared/services/toast.service';
 import {
   Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal, viewChild,
@@ -43,7 +44,7 @@ interface ApplyDraft {
 @Component({
   selector: 'app-casting-call-detail',
   standalone: true,
-  imports: [
+  imports: [AdSlotComponent,
     CommonModule, RouterLink, TranslatePipe,
     HeaderComponent, FooterComponent, MarketplaceNavComponent, WizardStepsComponent,
     ReportButtonComponent, ProducerIdentityComponent,

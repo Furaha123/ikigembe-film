@@ -1,3 +1,4 @@
+import { AdSlotComponent } from '../../../shared/components/ad-slot/ad-slot.component';
 import {
   Component, DestroyRef, OnInit, inject, signal,
 } from '@angular/core';
@@ -19,7 +20,7 @@ import { castingIsOpen } from '../../../shared/utils/marketplace-status';
 @Component({
   selector: 'app-casting-calls',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, MarketplaceNavComponent, ProducerIdentityComponent],
+  imports: [AdSlotComponent, CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, MarketplaceNavComponent, ProducerIdentityComponent],
   templateUrl: './casting-calls.component.html',
   styleUrls: ['../../../shared/styles/marketplace-page.scss', './casting-calls.component.scss'],
 })
