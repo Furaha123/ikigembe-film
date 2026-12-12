@@ -1,5 +1,6 @@
 export interface GoogleAuthPayload {
   id_token: string;
+  analytics_visitor?: string;
 }
 
 export interface RegisterPayload {
@@ -11,6 +12,7 @@ export interface RegisterPayload {
   role?: string;
   phone_number?: string;
   studio_name?: string;
+  analytics_visitor?: string;
 }
 
 /** The backend's `account_status`; only `active` accounts may use the actor and producer features. */

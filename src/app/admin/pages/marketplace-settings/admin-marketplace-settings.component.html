@@ -15,7 +15,9 @@
   <div class="ms-header">
     <div class="ms-header__left">
       <h1 class="ms-title">{{ 'admin.marketplaceSettings.title' | translate }}</h1>
-      <p class="ms-subtitle">{{ 'admin.marketplaceSettings.subtitle' | translate }}</p>
+      <app-admin-info panelId="marketplace-settings-info" topicKey="admin.marketplaceSettings.title">
+        {{ 'admin.marketplaceSettings.subtitle' | translate }}
+      </app-admin-info>
     </div>
     @if (updatedAt) {
       <p class="ms-updated">
@@ -40,11 +42,15 @@
 
       <!-- Actor membership (yearly) -->
       <section class="ms-section">
-        <h2 class="ms-section__title">
-          <span class="ms-section__icon" aria-hidden="true">🎬</span>
-          {{ 'admin.marketplaceSettings.sectionActorMembership' | translate }}
-        </h2>
-        <p class="ms-section__desc">{{ 'admin.marketplaceSettings.sectionActorMembershipDesc' | translate }}</p>
+        <div class="ms-section__heading">
+          <h2 class="ms-section__title">
+            <span class="ms-section__icon" aria-hidden="true">🎬</span>
+            {{ 'admin.marketplaceSettings.sectionActorMembership' | translate }}
+          </h2>
+          <app-admin-info panelId="marketplace-sectionActorMembership-info" topicKey="admin.marketplaceSettings.sectionActorMembership">
+            {{ 'admin.marketplaceSettings.sectionActorMembershipDesc' | translate }}
+          </app-admin-info>
+        </div>
 
         <div class="ms-fields">
           <div class="ms-field" [class.ms-field--error]="fieldError('actor_membership_fee')">
@@ -62,11 +68,15 @@
 
       <!-- Producer plans (yearly) -->
       <section class="ms-section">
-        <h2 class="ms-section__title">
-          <span class="ms-section__icon" aria-hidden="true">🔍</span>
-          {{ 'admin.marketplaceSettings.sectionProducerPlans' | translate }}
-        </h2>
-        <p class="ms-section__desc">{{ 'admin.marketplaceSettings.sectionProducerPlansDesc' | translate }}</p>
+        <div class="ms-section__heading">
+          <h2 class="ms-section__title">
+            <span class="ms-section__icon" aria-hidden="true">🔍</span>
+            {{ 'admin.marketplaceSettings.sectionProducerPlans' | translate }}
+          </h2>
+          <app-admin-info panelId="marketplace-sectionProducerPlans-info" topicKey="admin.marketplaceSettings.sectionProducerPlans">
+            {{ 'admin.marketplaceSettings.sectionProducerPlansDesc' | translate }}
+          </app-admin-info>
+        </div>
 
         <div class="ms-fields">
           <div class="ms-field" [class.ms-field--error]="fieldError('producer_full_plan_fee')">
@@ -94,11 +104,15 @@
 
       <!-- Casting call fee (per call, without the Full plan) -->
       <section class="ms-section">
-        <h2 class="ms-section__title">
-          <span class="ms-section__icon" aria-hidden="true">📢</span>
-          {{ 'admin.marketplaceSettings.sectionCasting' | translate }}
-        </h2>
-        <p class="ms-section__desc">{{ 'admin.marketplaceSettings.sectionCastingDesc' | translate }}</p>
+        <div class="ms-section__heading">
+          <h2 class="ms-section__title">
+            <span class="ms-section__icon" aria-hidden="true">📢</span>
+            {{ 'admin.marketplaceSettings.sectionCasting' | translate }}
+          </h2>
+          <app-admin-info panelId="marketplace-sectionCasting-info" topicKey="admin.marketplaceSettings.sectionCasting">
+            {{ 'admin.marketplaceSettings.sectionCastingDesc' | translate }}
+          </app-admin-info>
+        </div>
 
         <div class="ms-fields">
           <div class="ms-field" [class.ms-field--error]="fieldError('casting_announcement_fee')">
@@ -116,11 +130,15 @@
 
       <!-- Talent video limits -->
       <section class="ms-section">
-        <h2 class="ms-section__title">
-          <span class="ms-section__icon" aria-hidden="true">📏</span>
-          {{ 'admin.marketplaceSettings.sectionLimits' | translate }}
-        </h2>
-        <p class="ms-section__desc">{{ 'admin.marketplaceSettings.sectionLimitsDesc' | translate }}</p>
+        <div class="ms-section__heading">
+          <h2 class="ms-section__title">
+            <span class="ms-section__icon" aria-hidden="true">📏</span>
+            {{ 'admin.marketplaceSettings.sectionLimits' | translate }}
+          </h2>
+          <app-admin-info panelId="marketplace-sectionLimits-info" topicKey="admin.marketplaceSettings.sectionLimits">
+            {{ 'admin.marketplaceSettings.sectionLimitsDesc' | translate }}
+          </app-admin-info>
+        </div>
         <div class="ms-fields">
           <div class="ms-field" [class.ms-field--error]="fieldError('talent_video_max_mb')">
             <label class="ms-label" for="max-mb">{{ 'admin.marketplaceSettings.maxSize' | translate }} <span class="ms-label__unit">MB</span></label>

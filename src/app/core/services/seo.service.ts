@@ -21,7 +21,7 @@ export interface SeoConfig {
 }
 
 const SITE_NAME = 'Ikigembe';
-const BASE_URL  = 'https://ikigembe.com';
+const BASE_URL  = 'https://ikigembefilmarts.rw';
 const DEFAULT_IMAGE = `${BASE_URL}/assets/ikigembe.png`;
 const DEFAULT_DESC  = 'Stream award-winning African cinema — movies, short films, and documentaries from across the continent.';
 

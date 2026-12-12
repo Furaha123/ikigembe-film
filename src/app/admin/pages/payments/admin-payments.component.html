@@ -146,6 +146,7 @@
               <th scope="col">{{ 'admin.payments.user' | translate }}</th>
               <th scope="col">{{ 'admin.payments.item' | translate }}</th>
               <th scope="col" class="num">{{ 'admin.payments.amount' | translate }}</th>
+              <th scope="col">{{ 'admin.payments.channel.label' | translate }}</th>
               <th scope="col">{{ 'admin.payments.status' | translate }}</th>
               <th scope="col"><span class="sr-only">{{ 'admin.payments.open' | translate }}</span></th>
             </tr>
@@ -164,6 +165,7 @@
                   RWF {{ r.amount | number }}
                   @if (r.refunded_amount) { <span class="muted block">−{{ r.refunded_amount | number }}</span> }
                 </td>
+                <td><app-payment-channel-badge [payment]="r" /></td>
                 <td>
                   <span [class]="statusClass(r.status)">{{ 'admin.payments.statusLabel.' + r.status | translate }}</span>
                   @if (r.refund_state !== 'none' && r.status !== 'Refunded') {

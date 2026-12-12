@@ -1,0 +1,8 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./app/admin/pages/payments";
+@source "./app/admin/pages/access";
+@source "./app/admin/pages/abuse-reports";
+@source "./app/producer/pages/contracts/status-widget";
+@source "./app/pages/actor/actor-profile";

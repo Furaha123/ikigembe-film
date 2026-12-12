@@ -407,16 +407,20 @@ describe('VideoPlayerComponent', () => {
       video().dispatchEvent(new Event('seeking'));
       position.and.returnValue(900);
       video().dispatchEvent(new Event('timeupdate'));
+      video().dispatchEvent(new Event('waiting'));
       clock.and.returnValue(14000);
       video().dispatchEvent(new Event('timeupdate'));
       window.dispatchEvent(new Event('pagehide'));
-      expect(events[0].watchSession).toEqual({ id: jasmine.any(String), seconds: 4 });
+      expect(reasons()).toEqual(['started', 'buffering', 'unload']);
+      expect(events[2].watchSession).toEqual({ id: jasmine.any(String), seconds: 4 });
 
+      video().dispatchEvent(new Event('playing'));
       clock.and.returnValue(17000);
       position.and.returnValue(903);
       video().dispatchEvent(new Event('timeupdate'));
       window.dispatchEvent(new Event('pagehide'));
-      expect(events[1].watchSession).toEqual({ id: events[0].watchSession!.id, seconds: 7 });
+      expect(reasons().slice(-2)).toEqual(['resumed', 'unload']);
+      expect(events.at(-1)?.watchSession).toEqual({ id: events[0].watchSession!.id, seconds: 7 });
     });
 
     it('emits unload on pagehide and when the page becomes hidden', () => {

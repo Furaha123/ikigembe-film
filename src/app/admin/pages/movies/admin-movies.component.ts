@@ -44,6 +44,11 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
   // ── Catalog (existing) ──────────────────────────────
   movies    = signal<AdminMovie[]>([]);
   isLoading = signal(true);
+  catalogTotal = signal<number | null>(null);
+  catalogPage = signal(1);
+  catalogPages = signal(0);
+  catalogError = signal(false);
+  private catalogRequest = 0;
   actionId  = signal<number | null>(null);
   confirmDelete = signal<number | null>(null);
 
@@ -212,11 +217,30 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.loadSubmissions();
   }
 
-  loadMovies() {
+  loadMovies(page = this.catalogPage()) {
+    const request = ++this.catalogRequest;
     this.isLoading.set(true);
-    this.adminService.getMovies().subscribe({
-      next: (data) => { this.movies.set(data); this.isLoading.set(false); },
-      error: () => this.isLoading.set(false),
+    this.catalogError.set(false);
+    this.catalogPage.set(page);
+    this.adminService.getMovies(page).subscribe({
+      next: (data) => {
+        if (request !== this.catalogRequest) return;
+        this.catalogTotal.set(data.total_results);
+        this.catalogPages.set(data.total_pages);
+        if (page > Math.max(1, data.total_pages)) {
+          this.loadMovies(Math.max(1, data.total_pages));
+          return;
+        }
+        this.catalogPage.set(data.page);
+        this.movies.set(data.results);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        if (request !== this.catalogRequest) return;
+        this.catalogTotal.set(null);
+        this.catalogError.set(true);
+        this.isLoading.set(false);
+      },
     });
   }
 
@@ -314,6 +338,7 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     request.subscribe({
       next: (res) => {
         this.applyLifecycle(res);
+        this.loadMovies();
         this.toast.success('feedback.filmUpdated');
         this.lifecycleBusy.set(false);
         this.lifecycleDialog.set(null);
@@ -494,7 +519,7 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
       next: () => {
         this.toast.success('feedback.filmRemoved');
         this.submissions.update(list => list.filter(s => s.id !== id));
-        this.movies.update(list => list.filter(m => m.id !== id));
+        this.loadMovies();
         this.isRemoving.set(false);
         this.removeConfirmId.set(null);
       },
@@ -524,7 +549,7 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.adminService.deleteMovie(id).subscribe({
       next: () => {
         this.toast.success('feedback.filmRemoved');
-        this.movies.update(list => list.filter(m => m.id !== id));
+        this.loadMovies();
         this.actionId.set(null);
         this.confirmDelete.set(null);
       },

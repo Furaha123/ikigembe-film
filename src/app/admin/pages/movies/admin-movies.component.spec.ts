@@ -30,7 +30,7 @@ describe('AdminMoviesComponent — publication', () => {
     api = jasmine.createSpyObj<AdminService>('AdminService', [
       'getMovies', 'getFilmSubmissions', 'scheduleFilm', 'publishFilm', 'unpublishFilm',
     ]);
-    api.getMovies.and.returnValue(of([]));
+    api.getMovies.and.returnValue(of({ page: 1, results: [], total_results: 0, total_pages: 0 }));
     api.getFilmSubmissions.and.returnValue(of({ submissions: rows, total_results: rows.length, total_pages: 1 }));
     TestBed.configureTestingModule({
       imports: [AdminMoviesComponent],
@@ -40,6 +40,21 @@ describe('AdminMoviesComponent — publication', () => {
     c = fixture.componentInstance;
     fixture.detectChanges();
   }
+
+  it('shows the complete catalog total in the heading across catalog pages', () => {
+    setup([]);
+    api.getMovies.and.returnValues(
+      of({ page: 1, results: [], total_results: 1234, total_pages: 62 }),
+      of({ page: 2, results: [], total_results: 1234, total_pages: 62 }),
+    );
+    c.loadMovies(1);
+    fixture.detectChanges();
+    expect(el().querySelector('h1')?.textContent).toContain('(1,234)');
+    c.loadMovies(2);
+    fixture.detectChanges();
+    expect(api.getMovies).toHaveBeenCalledWith(2);
+    expect(el().querySelector('h1')?.textContent).toContain('(1,234)');
+  });
 
   it('shows the lifecycle badge and only the actions the status allows', () => {
     setup([

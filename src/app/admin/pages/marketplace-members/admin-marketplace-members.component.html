@@ -5,9 +5,12 @@
   ]" ariaLabel="admin.nav.marketplace" />
 
   <div class="page-header">
-    <div>
+    <div class="member-heading">
       <h1>{{ 'admin.members.title' | translate }}</h1>
-      <p>{{ 'admin.members.subtitle' | translate }}</p>
+      <app-admin-info panelId="subscription-info" topicKey="admin.members.title">
+        {{ 'admin.members.subtitle' | translate }}<br />
+        {{ 'admin.members.filmUploadNote' | translate }}
+      </app-admin-info>
     </div>
     <div class="header-actions">
       <button type="button" class="btn" (click)="export()" [disabled]="exporting()" [attr.aria-busy]="exporting()">
@@ -17,25 +20,29 @@
   </div>
 
   @if (data(); as d) {
-    <ul class="member-kpis" [attr.aria-label]="'admin.members.activeNow' | translate">
+    <h2 class="member-summary-title" id="active-subscriptions">{{ 'admin.members.activeNow' | translate }}</h2>
+    <ul class="member-kpis" aria-labelledby="active-subscriptions">
       @for (p of plans; track p) {
         <li>
           <button type="button" [class]="'member-kpi member-kpi--' + p" [class.member-kpi--on]="filters.plan === p && filters.status === 'active'"
                   [attr.aria-pressed]="filters.plan === p && filters.status === 'active'" (click)="showActive(p)">
             <span class="member-kpi__value">{{ d.active[p] | number }}</span>
             <span class="member-kpi__label">{{ 'admin.members.activePlan.' + p | translate }}</span>
-            <span class="member-kpi__description">{{ 'admin.members.planDetails.' + p | translate }}</span>
           </button>
+          <app-admin-info [panelId]="'subscription-plan-' + p" [topicKey]="'admin.members.activePlan.' + p">
+            {{ 'admin.members.planDetails.' + p | translate }}
+          </app-admin-info>
         </li>
       }
     </ul>
-    <p class="member-plan-note">{{ 'admin.members.filmUploadNote' | translate }}</p>
 
     <section class="member-revenue" aria-labelledby="member-revenue-title" [attr.aria-busy]="loading()">
       <header class="member-revenue__header">
-        <div>
+        <div class="member-heading">
           <h2 id="member-revenue-title">{{ 'admin.members.revenue.title' | translate }}</h2>
-          <p>{{ 'admin.members.revenue.scope' | translate }}</p>
+          <app-admin-info panelId="subscription-revenue-info" topicKey="admin.members.revenue.title">
+            {{ 'admin.members.revenue.scope' | translate }}
+          </app-admin-info>
         </div>
         @if (d.revenue?.simulated) { <span class="member-revenue__demo">{{ 'admin.members.revenue.simulated' | translate }}</span> }
       </header>
@@ -74,7 +81,7 @@
       <span>{{ 'admin.members.plan' | translate }}</span>
       <select name="plan" [(ngModel)]="filters.plan">
         <option value="">{{ 'admin.members.allPlans' | translate }}</option>
-        @for (p of plans; track p) { <option [value]="p">{{ 'admin.members.planFilter.' + p | translate }}</option> }
+        @for (p of plans; track p) { <option [value]="p">{{ 'admin.members.planLabel.' + p | translate }}</option> }
       </select>
     </label>
     <label class="field">
@@ -105,7 +112,7 @@
     @if (d.results.length === 0) {
       <div class="empty-state">{{ 'admin.members.empty' | translate }}</div>
     } @else {
-      <div class="table-wrap member-table bg-[#18181b] border border-[#27272a]" [class.is-loading]="loading()">
+      <div class="table-wrap member-table" [class.is-loading]="loading()">
         <table class="ledger">
           <thead>
             <tr>

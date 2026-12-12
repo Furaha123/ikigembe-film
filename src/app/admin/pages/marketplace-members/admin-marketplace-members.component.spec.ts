@@ -76,8 +76,16 @@ describe('AdminMarketplaceMembersComponent', () => {
   });
 
   it('explains every plan and shows the actor/producer revenue breakdown', () => {
-    expect(el().querySelectorAll('.member-kpi__description').length).toBe(3);
-    expect(el().querySelector('.member-plan-note')?.textContent).toContain('admin.members.filmUploadNote');
+    const info = el().querySelector<HTMLButtonElement>('[popovertarget="subscription-plan-actor"]')!;
+    const panel = el().querySelector<HTMLElement>('#subscription-plan-actor')!;
+    expect(panel.matches(':popover-open')).toBeFalse();
+    info.click();
+    expect(panel.matches(':popover-open')).toBeTrue();
+    expect(panel.textContent).toContain('admin.members.planDetails.actor');
+    expect(el().querySelectorAll('.member-kpis [popover]').length).toBe(3);
+    expect(el().querySelector('#subscription-info')?.textContent).toContain('admin.members.filmUploadNote');
+    expect(el().querySelector('#subscription-revenue-info')?.textContent).toContain('admin.members.revenue.scope');
+    panel.hidePopover();
     const cards = el().querySelectorAll('.revenue-card');
     expect(cards.length).toBe(2);
     expect(cards[0].textContent).toContain('12,500');

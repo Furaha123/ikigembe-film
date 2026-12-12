@@ -76,7 +76,26 @@
                   <button type="button" class="link" (click)="toggle(e.id)" [attr.aria-expanded]="expanded() === e.id">
                     {{ (expanded() === e.id ? 'admin.audit.hide' : 'admin.audit.show') | translate }}
                   </button>
-                  @if (expanded() === e.id) { <pre class="detail-json">{{ json(e.detail) }}</pre> }
+                  @if (expanded() === e.id) {
+                    @if (permissionChange(e); as change) {
+                      <dl class="access-audit-detail">
+                        <div>
+                          <dt>{{ 'admin.access.auditBefore' | translate }}</dt>
+                          <dd>{{ change.before.join(', ') || ('admin.access.noAssignedGroups' | translate) }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'admin.access.auditAfter' | translate }}</dt>
+                          <dd>{{ change.after.join(', ') || ('admin.access.noAssignedGroups' | translate) }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ 'admin.access.auditOutcome' | translate }}</dt>
+                          <dd>{{ 'admin.access.auditApplied' | translate }}</dd>
+                        </div>
+                      </dl>
+                    } @else {
+                      <pre class="detail-json">{{ json(e.detail) }}</pre>
+                    }
+                  }
                 </td>
               </tr>
             }

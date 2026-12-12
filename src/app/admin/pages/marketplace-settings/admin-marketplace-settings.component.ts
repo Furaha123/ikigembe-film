@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ToastService } from '../../../shared/services/toast.service';
 import { firstFieldError } from '../../../shared/utils/api-error';
+import { AdminInfoComponent } from '../../shared/components/admin-info.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import {
   AdminMarketplaceService, MarketplaceSettings, MarketplaceSettingsPayload,
@@ -13,7 +14,7 @@ import {
 @Component({
   selector: 'app-admin-marketplace-settings',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, AdminSectionTabsComponent],
+  imports: [AdminInfoComponent, CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, AdminSectionTabsComponent],
   templateUrl: './admin-marketplace-settings.component.html',
   styleUrl: './admin-marketplace-settings.component.scss',
 })

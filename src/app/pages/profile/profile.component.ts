@@ -1,5 +1,8 @@
 import { ToastService } from '../../shared/services/toast.service';
-import { Component, inject, OnInit, PLATFORM_ID, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ProducerProfile } from '../../shared/models/movie-api.interface';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,9 +15,17 @@ import { ProducerWithdrawalsComponent } from '../../producer/pages/withdrawals/p
 import { ProducerStatementsComponent } from '../../producer/pages/statements/producer-statements.component';
 import { ProducerTransactionsComponent } from '../../producer/pages/billing/producer-transactions.component';
 import { HeaderComponent } from '../../core/components/header/header.component';
+import { environment } from '../../../environments/environment';
 
 
 import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.directive';
+type ProfileImage = 'avatar' | 'cover';
+type ImageEdit = { file?: File; preview?: string; remove?: boolean; error?: boolean };
+
+interface EditableProducerProfile extends ProducerProfile {
+  display_name: string;
+}
+
 @Component({
   selector: 'app-profile',
   imports: [RouterLink, ProducerWalletComponent, ProducerWithdrawalsComponent, ProducerStatementsComponent, ProducerTransactionsComponent, ModalBackdropDirective, CommonModule, ReactiveFormsModule, HeaderComponent, TranslatePipe],
@@ -28,13 +39,35 @@ export class ProfileComponent implements OnInit {
   private readonly fb             = inject(FormBuilder);
   private readonly translate      = inject(TranslateService);
   private readonly platformId     = inject(PLATFORM_ID);
+  private readonly http           = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly publicBioUrl   = `${environment.apiUrl}/producer/profile/`;
 
   readonly userRole = this.authService.userRole;
   /** True under /producer/settings and /admin/settings, where the dashboard layout provides navigation. */
   readonly embedded = !!inject(ActivatedRoute).snapshot.data['embedded'];
 
   readonly route = inject(ActivatedRoute);
-  readonly billingTab = signal(this.route.snapshot.queryParamMap.get('tab') === 'billing');
+  private readonly settingsTab = signal(this.route.snapshot.queryParamMap.get('tab'));
+  readonly billingTab = computed(() => this.settingsTab() === 'billing');
+  readonly publicProfileTab = computed(() => this.settingsTab() === 'public-profile');
+
+  readonly editableProfile = signal<EditableProducerProfile | null>(null);
+  readonly displayName = this.fb.nonNullable.control('');
+  readonly imageFields = ['avatar', 'cover'] as const;
+  readonly imageEdits = signal<Record<ProfileImage, ImageEdit>>({ avatar: {}, cover: {} });
+  readonly publicBio = this.fb.nonNullable.control('');
+  readonly publicBioLoadState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly publicBioSaveState = signal<'idle' | 'saving'>('idle');
+
+  get publicBioLength(): number {
+    return Array.from(this.publicBio.value.trim()).length;
+  }
+
+  get publicBioValid(): boolean {
+    const length = this.publicBioLength;
+    return this.publicBio.value === (this.editableProfile()?.bio ?? '') || (length >= 20 && length <= 400);
+  }
 
   profile = signal<UserProfile | null>(null);
   notifications = signal<NotificationPreferences | null>(null);
@@ -79,8 +112,17 @@ export class ProfileComponent implements OnInit {
     notify_promotions:   [false],
   });
 
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearImageEdits());
+  }
+
   ngOnInit() {
-    this.route.queryParamMap.subscribe(params => this.billingTab.set(params.get('tab') === 'billing'));
+    this.route.queryParamMap.subscribe(params => {
+      this.settingsTab.set(params.get('tab'));
+      if (this.userRole() === 'Producer' && this.publicProfileTab() && this.publicBioLoadState() === 'idle') {
+        this.loadPublicBio();
+      }
+    });
     this.authService.getMe().subscribe({
       next: (data) => { this.profile.set(data); this.isLoadingProfile.set(false); },
       error: () => this.isLoadingProfile.set(false),
@@ -99,6 +141,102 @@ export class ProfileComponent implements OnInit {
       },
       error: () => this.isLoadingNotifs.set(false),
     });
+  }
+
+  loadPublicBio(): void {
+    this.publicBioLoadState.set('loading');
+    this.http.get<EditableProducerProfile>(this.publicBioUrl)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: profile => {
+          this.setEditableProfile(profile);
+          this.publicBioLoadState.set('ready');
+        },
+        error: () => this.publicBioLoadState.set('error'),
+      });
+  }
+
+  profileImage(field: ProfileImage): string | null {
+    const edit = this.imageEdits()[field];
+    if (edit.remove) return null;
+    return edit.preview ?? this.editableProfile()?.[field === 'avatar' ? 'avatar_url' : 'cover_url'] ?? null;
+  }
+
+  selectProfileImage(field: ProfileImage, input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024 || !file.size) {
+      this.imageEdits.update(edits => ({ ...edits, [field]: { ...edits[field], error: true } }));
+      this.publicBioSaveState.set('idle');
+      return;
+    }
+
+    this.setImageEdit(field, { file, preview: URL.createObjectURL(file) });
+  }
+
+  removeProfileImage(field: ProfileImage): void {
+    this.setImageEdit(field, { remove: true });
+  }
+
+  profileImageFailed(field: ProfileImage, image: HTMLImageElement): void {
+    image.hidden = true;
+    if (this.imageEdits()[field].preview === image.getAttribute('src')) {
+      this.imageEdits.update(edits => ({ ...edits, [field]: { ...edits[field], error: true } }));
+    }
+  }
+
+  private setImageEdit(field: ProfileImage, edit: ImageEdit): void {
+    const previous = this.imageEdits()[field].preview;
+    if (previous) URL.revokeObjectURL(previous);
+    this.imageEdits.update(edits => ({ ...edits, [field]: edit }));
+    this.publicBioSaveState.set('idle');
+  }
+
+  private clearImageEdits(): void {
+    for (const field of this.imageFields) {
+      const preview = this.imageEdits()[field].preview;
+      if (preview) URL.revokeObjectURL(preview);
+    }
+    this.imageEdits.set({ avatar: {}, cover: {} });
+  }
+
+  private setEditableProfile(profile: EditableProducerProfile): void {
+    this.editableProfile.set(profile);
+    this.displayName.reset(profile.display_name ?? '');
+    this.publicBio.reset(profile.bio ?? '');
+  }
+
+  savePublicBio(): void {
+    this.publicBio.markAsTouched();
+    const profile = this.editableProfile();
+    if (!profile || !this.publicBioValid || this.publicBioSaveState() === 'saving') return;
+
+    const data = new FormData();
+    const displayName = this.displayName.value.trim();
+    if (displayName !== (profile.display_name ?? '')) data.set('display_name', displayName);
+    if (this.publicBio.value !== (profile.bio ?? '')) data.set('bio', this.publicBio.value.trim());
+    for (const field of this.imageFields) {
+      const edit = this.imageEdits()[field];
+      if (edit.error) return;
+      if (edit.file) data.set(field, edit.file);
+      if (edit.remove) data.set(`remove_${field}`, 'true');
+    }
+
+    this.publicBioSaveState.set('saving');
+    this.http.patch<EditableProducerProfile>(this.publicBioUrl, data)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: updated => {
+          this.setEditableProfile(updated);
+          this.clearImageEdits();
+          this.publicBioSaveState.set('idle');
+          this.toast.success('profile.publicBio.saved');
+        },
+        error: () => {
+          this.publicBioSaveState.set('idle');
+          this.toast.error('profile.publicBio.saveFailed');
+        },
+      });
   }
 
   openProfileEdit(): void {

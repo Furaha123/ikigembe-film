@@ -1,0 +1,254 @@
+<section class="access-page" aria-labelledby="access-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="access-title">{{ 'admin.access.heading' | translate }}</h1>
+      <p>{{ 'admin.access.subtitle' | translate }}</p>
+    </div>
+    @if (canCreate()) {
+      <button type="button" class="ik-button ik-button--primary" [disabled]="loading() || saving()" (click)="createDialog.open()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        {{ 'admin.access.create' | translate }}
+      </button>
+    }
+  </header>
+  <app-create-admin-dialog #createDialog (created)="adminCreated($event.id)" />
+
+  @if (canAssign()) {
+    @let selected = account();
+    @let reason = readOnlyReason();
+    <div class="access-workspace">
+      <div class="account-column">
+        <section class="access-panel" aria-labelledby="admin-lookup-label">
+          <form role="search" (submit)="$event.preventDefault(); lookup()">
+            <h2><label id="admin-lookup-label" for="admin-lookup">{{ 'admin.access.findAccount' | translate }}</label></h2>
+            <div class="search-row">
+              <div class="search-control">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" />
+                </svg>
+                <input #searchInput class="ik-control" id="admin-lookup" type="text" autocomplete="off" maxlength="254"
+                  [formControl]="search" [readOnly]="loading() || saving()" [placeholder]="'admin.access.lookupPlaceholder' | translate">
+              </div>
+              <button class="ik-button lookup-button" type="submit" [disabled]="loading() || saving() || !search.value.trim()">
+                {{ 'admin.access.load' | translate }}
+              </button>
+            </div>
+          </form>
+
+          <div class="lookup-feedback" aria-live="polite">
+            @if (lookupError()) {
+              <p class="feedback feedback--error" role="alert">{{ lookupError() | translate }}</p>
+            } @else if (searchState() === 'searching') {
+              <p class="hint">{{ 'admin.access.searching' | translate }}</p>
+              <div class="skeleton skeleton--result" aria-hidden="true"></div>
+            } @else if (searchState() === 'empty') {
+              <p class="hint">{{ 'admin.access.noMatches' | translate }}</p>
+            } @else if (searchState() === 'error') {
+              <p class="feedback feedback--error" role="alert">{{ 'admin.access.searchFailed' | translate }}</p>
+            } @else if (matches().length) {
+              <p class="hint" id="admin-lookup-results">{{ 'admin.access.selectAccount' | translate }}</p>
+            }
+          </div>
+          @if (matches().length) {
+            <ul class="search-results" aria-labelledby="admin-lookup-results">
+              @for (match of matches(); track match.id) {
+                <li>
+                  <button type="button" class="search-result" [disabled]="saving()" (click)="load(match.id, true)">
+                    <span class="avatar avatar--small" aria-hidden="true">{{ initials(match) }}</span>
+                    <span class="identity">
+                      <strong>{{ match.name || match.email || ('admin.access.unnamedAccount' | translate) }}</strong>
+                      @if (match.name && match.email && match.name !== match.email) {
+                        <span>{{ match.email }}</span>
+                      }
+                    </span>
+                    <svg class="result-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        @if (loading()) {
+          <section class="access-panel" role="status">
+            <p class="hint">{{ 'admin.access.loading' | translate }}</p>
+            <div class="skeleton skeleton--account" aria-hidden="true"></div>
+          </section>
+        } @else if (selected) {
+          <section #overview tabindex="-1" class="access-panel overview" aria-labelledby="account-overview">
+            <header class="panel-heading">
+              <h2 id="account-overview">{{ 'admin.access.overview' | translate }}</h2>
+              <button type="button" class="text-button" (click)="clearSelection()" [disabled]="saving()">
+                {{ 'admin.access.clearAccount' | translate }}
+              </button>
+            </header>
+            <div class="account-profile">
+              <span class="avatar" aria-hidden="true">{{ initials(selected) }}</span>
+              <div class="identity">
+                <strong>{{ selected.name || selected.email || ('admin.access.unnamedAccount' | translate) }}</strong>
+                @if (selected.name && selected.email && selected.name !== selected.email) {
+                  <span>{{ selected.email }}</span>
+                }
+              </div>
+            </div>
+            <dl class="account-info">
+              <div>
+                <dt>{{ 'admin.access.status' | translate }}</dt>
+                <dd><span class="status" [attr.data-status]="selected.status">{{ ('admin.users.status.' + selected.status) | translate }}</span></dd>
+              </div>
+              <div>
+                <dt>{{ 'admin.access.assignedGroups' | translate }}</dt>
+                <dd>{{ savedGroups().length }}</dd>
+              </div>
+              @if (dateJoined(); as joined) {
+                <div>
+                  <dt>{{ 'admin.access.dateJoined' | translate }}</dt>
+                  <dd>{{ joined | date:'mediumDate' }}</dd>
+                </div>
+              }
+            </dl>
+            @if (selected.is_staff || selected.is_superuser || selected.has_full_access || selected.has_direct_permissions) {
+              <ul class="account-flags">
+                @if (selected.is_superuser) {
+                  <li>{{ 'admin.access.superuser' | translate }}</li>
+                } @else if (selected.has_full_access) {
+                  <li>{{ 'admin.access.fullAccess' | translate }}</li>
+                }
+                @if (selected.is_staff) {
+                  <li>{{ 'admin.access.staff' | translate }}</li>
+                }
+                @if (selected.has_direct_permissions) {
+                  <li>{{ 'admin.access.individualPermissions' | translate }}</li>
+                }
+              </ul>
+            }
+            @if (canViewAudit()) {
+              <a class="audit-link" routerLink="/admin/audit-log" [queryParams]="{ action: 'update_admin_groups', target: selected.id }">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5" />
+                </svg>
+                {{ 'admin.access.viewAudit' | translate }}
+              </a>
+            }
+          </section>
+        }
+      </div>
+
+      <section class="access-panel permissions" aria-labelledby="access-groups" [attr.aria-busy]="loading() || saving()">
+        <header class="panel-heading permissions-heading">
+          <div>
+            <h2 id="access-groups">{{ 'admin.access.groups' | translate }}</h2>
+            @if (account() && !loading() && !reason) {
+              <p class="hint">{{ 'admin.access.groupHelp' | translate }}</p>
+            }
+          </div>
+          @if (account() && !loading()) {
+            <span class="group-count">{{ 'admin.access.selectedCount' | translate: { count: groups().length } }}</span>
+          }
+        </header>
+
+        @if (loading()) {
+          <div class="skeleton-list" aria-hidden="true">
+            <div class="skeleton skeleton--group"></div>
+            <div class="skeleton skeleton--group"></div>
+          </div>
+        } @else if (!account()) {
+          <div class="group-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z" /><path d="m9.5 12 1.5 1.5 3.5-3.5" />
+            </svg>
+            <p>{{ 'admin.access.chooseAccount' | translate }}</p>
+          </div>
+        } @else if (reason) {
+          <p class="feedback">{{ ('admin.access.readOnly.' + reason) | translate }}</p>
+          <ul class="read-only-groups">
+            @for (group of savedGroups(); track group) {
+              <li>{{ groupDescriptions[group] ? (('admin.access.groupNames.' + group) | translate) : group }}</li>
+            } @empty {
+              <li class="hint">{{ 'admin.access.noAssignedGroups' | translate }}</li>
+            }
+          </ul>
+        } @else {
+          <fieldset class="group-list" aria-labelledby="access-groups" [disabled]="saving() || refreshError()">
+            @for (group of choices(); track group; let index = $index) {
+              @let assigned = savedGroups().includes(group);
+              @let checked = groups().includes(group);
+              <label class="group-card" [class.group-card--selected]="checked" [class.group-card--removed]="assigned && !checked">
+                <input #choice type="checkbox" [checked]="checked"
+                       [attr.aria-labelledby]="'access-group-name-' + index"
+                       [attr.aria-describedby]="'access-group-description-' + index + ' access-group-state-' + index"
+                       (change)="toggle(group, choice.checked)">
+                <span class="group-copy">
+                  <strong [id]="'access-group-name-' + index">{{ groupDescriptions[group] ? (('admin.access.groupNames.' + group) | translate) : group }}</strong>
+                  <span [id]="'access-group-description-' + index">{{ (groupDescriptions[group] || 'admin.access.groupDescriptionUnavailable') | translate }}</span>
+                </span>
+                <span class="group-state" [class.group-state--changed]="assigned !== checked" [id]="'access-group-state-' + index">
+                  {{ (assigned ? (checked ? 'admin.access.assigned' : 'admin.access.willRemove') : (checked ? 'admin.access.willAdd' : 'admin.access.unassigned')) | translate }}
+                </span>
+              </label>
+            } @empty {
+              <p class="hint">{{ 'admin.access.noGroups' | translate }}</p>
+            }
+          </fieldset>
+          @if (saveError()) {
+            <p class="feedback feedback--error" role="alert">{{ saveError() | translate }}</p>
+          }
+          @if (refreshError()) {
+            <div class="feedback feedback--error" role="alert">
+              {{ 'admin.access.refreshFailed' | translate }}
+              <button type="button" class="text-button" (click)="load(account()!.id)">{{ 'admin.access.reload' | translate }}</button>
+            </div>
+          }
+          <footer class="permissions-footer">
+            <p class="hint" role="status" [class.unsaved]="dirty()">
+              {{ (saving() ? 'admin.access.saving' : dirty() ? 'admin.access.unsaved' : 'admin.access.noChanges') | translate }}
+            </p>
+            <div class="action-row">
+              @if (dirty()) {
+                <button class="ik-button" type="button" [disabled]="saving()" (click)="discard()">{{ 'admin.access.discard' | translate }}</button>
+              }
+              <button class="ik-button ik-button--primary" type="button" [disabled]="!dirty() || saving() || refreshError()" (click)="reviewChanges()">
+                {{ 'admin.access.save' | translate }}
+              </button>
+            </div>
+          </footer>
+        }
+      </section>
+    </div>
+  }
+</section>
+
+<dialog #confirmation class="access-confirm" aria-labelledby="confirm-access-title" aria-describedby="confirm-access-description">
+  <h2 id="confirm-access-title">{{ 'admin.access.reviewTitle' | translate }}</h2>
+  <p id="confirm-access-description" class="hint">
+    {{ 'admin.access.reviewDescription' | translate: { name: account()?.name || account()?.email || ('admin.access.unnamedAccount' | translate) } }}
+  </p>
+  @if (added().length) {
+    <div class="change-summary">
+      <h3>{{ 'admin.access.addGroups' | translate }}</h3>
+      <ul>
+        @for (group of added(); track group) {
+          <li>{{ groupDescriptions[group] ? (('admin.access.groupNames.' + group) | translate) : group }}</li>
+        }
+      </ul>
+    </div>
+  }
+  @if (removed().length) {
+    <div class="change-summary">
+      <h3>{{ 'admin.access.removeGroups' | translate }}</h3>
+      <ul>
+        @for (group of removed(); track group) {
+          <li>{{ groupDescriptions[group] ? (('admin.access.groupNames.' + group) | translate) : group }}</li>
+        }
+      </ul>
+    </div>
+  }
+  <div class="action-row">
+    <button class="ik-button" type="button" (click)="confirmation.close()">{{ 'admin.users.cancel' | translate }}</button>
+    <button class="ik-button ik-button--primary" type="button" (click)="save()">{{ 'admin.access.confirmChanges' | translate }}</button>
+  </div>
+</dialog>

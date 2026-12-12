@@ -25,6 +25,7 @@ export const adminRoutes: Routes = [
       },
       {
         path: 'access',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages/access/admin-access.component').then(m => m.AdminAccessComponent),
       },
       {
@@ -58,18 +59,6 @@ export const adminRoutes: Routes = [
       {
         path: 'audit-log',
         loadComponent: () => import('./pages/audit-log/admin-audit-log.component').then(m => m.AdminAuditLogComponent),
-      },
-      {
-        path: 'diagnostics',
-        loadComponent: () => import('./pages/diagnostics/admin-diagnostics.component').then(m => m.AdminDiagnosticsComponent),
-      },
-      {
-        path: 'usage',
-        loadComponent: () => import('./pages/usage/admin-usage.component').then(m => m.AdminUsageComponent),
-      },
-      {
-        path: 'email-outbox',
-        loadComponent: () => import('./pages/email-outbox/admin-email-outbox.component').then(m => m.AdminEmailOutboxComponent),
       },
       {
         path: 'producers',

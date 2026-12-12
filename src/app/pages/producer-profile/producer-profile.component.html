@@ -36,8 +36,13 @@
       <circle cx="12" cy="12" r="10"/>
       <path d="m15 9-6 6M9 9l6 6"/>
     </svg>
-    <h1>{{ 'producersPage.profile.notFoundTitle' | translate }}</h1>
-    <p>{{ 'producersPage.profile.notFoundBody' | translate }}</p>
+    @if (error() === 'missing') {
+      <h1>{{ 'producersPage.profile.notFoundTitle' | translate }}</h1>
+      <p>{{ 'producersPage.profile.notFoundBody' | translate }}</p>
+    } @else {
+      <h1>{{ 'profile.publicBio.loadFailed' | translate }}</h1>
+      <button type="button" class="pp-pag-btn" (click)="retry()">{{ 'profile.publicBio.retry' | translate }}</button>
+    }
     <a routerLink="/producers" class="pp-back-link">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
         <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/>
@@ -59,12 +64,17 @@
     </a>
     <div class="pp-profile-card">
       <div class="pp-cover" aria-hidden="true">
-        @if (backdropUrl(); as artwork) {
-          <img class="pp-cover__art" [src]="artwork" alt="" (error)="heroArt.hidden = true" #heroArt />
+        @if (coverUrl(); as artwork) {
+          <img class="pp-cover__art" [src]="artwork" alt="" (error)="heroArt.hidden = true" (load)="heroArt.hidden = false" #heroArt />
         }
       </div>
       <div class="pp-profile">
-        <span class="pp-avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="pp-avatar" aria-hidden="true">
+          {{ initials() }}
+          @if (p.avatar_url; as avatar) {
+            <img [src]="avatar" alt="" (error)="portrait.hidden = true" (load)="portrait.hidden = false" #portrait />
+          }
+        </span>
         <div class="pp-profile__identity">
           <h1 class="pp-producer-name" id="pp-producer-name">{{ p.name }}</h1>
           <div class="pp-profile__meta">
@@ -109,7 +119,12 @@
       }
     </div>
 
-    @if (loading()) {
+    @if (error()) {
+      <div class="pp-empty" role="status">
+        <p>{{ 'producersPage.profile.filmsLoadFailed' | translate }}</p>
+        <button type="button" class="pp-pag-btn" (click)="retry()">{{ 'profile.publicBio.retry' | translate }}</button>
+      </div>
+    } @else if (loading()) {
       <div class="pp-grid">
         @for (s of skeletons; track $index) {
           <div class="pp-skeleton-card">
@@ -132,29 +147,7 @@
     } @else {
       <div class="pp-grid">
         @for (movie of movies(); track movie.id) {
-          <a class="pp-card" [routerLink]="['/preview', movie.id]">
-            <div class="pp-card-poster">
-              <img [src]="movie.thumbnail_url" [alt]="movie.title" loading="lazy" />
-              <div class="pp-card-overlay">
-                <div class="pp-play-circle">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="white">
-                    <path d="M8 5v14l11-7z"/>
-                  </svg>
-                </div>
-              </div>
-              @if (movie.has_free_preview) {
-                <span class="pp-badge pp-badge--free">{{ 'producersPage.profile.free' | translate }}</span>
-              }
-            </div>
-            <div class="pp-card-info">
-              <p class="pp-card-title">{{ movie.title }}</p>
-              <div class="pp-card-meta">
-                @if (movie.release_date) {
-                  <span class="pp-card-year">{{ movie.release_date.substring(0, 4) }}</span>
-                }
-              </div>
-            </div>
-          </a>
+          <app-movie-card [film]="movie" />
         }
       </div>
 

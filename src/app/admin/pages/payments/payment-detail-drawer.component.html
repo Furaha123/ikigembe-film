@@ -1,168 +1,275 @@
-<div class="drawer-overlay" appModalBackdrop (dismiss)="closed.emit()">
-  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pd-title">
-    <header class="drawer-header">
-      <h2 id="pd-title">{{ 'admin.payments.detailTitle' | translate }}</h2>
-      <button type="button" class="btn ghost small" (click)="closed.emit()">{{ 'admin.payments.close' | translate }}</button>
+<dialog #dialog class="drawer-overlay fixed inset-0" aria-modal="true" aria-labelledby="pd-title"
+  appModalBackdrop [class.is-closing]="closing()" (dismiss)="requestClose()" (cancel)="requestClose($event)">
+  <div class="drawer-scrim absolute inset-0 bg-black/65 backdrop-blur-[2px] transition-opacity duration-200"
+    aria-hidden="true"></div>
+  <div class="drawer bg-[#111114] text-zinc-100 border-l border-[#27272a] transition-transform duration-300 ease-out"
+    [attr.inert]="closing() ? '' : null" (transitionend)="onPanelTransitionEnd($event)">
+    <header class="drawer-header sticky top-0 z-10 border-b border-[#27272a] bg-[#111114]/95 backdrop-blur">
+      <div class="drawer-header-row">
+        <div class="payment-heading">
+          <h2 id="pd-title">{{ 'admin.payments.detailTitle' | translate }}</h2>
+          @if (detail(); as d) {
+            <div class="payment-badges">
+              <span class="status-badge !m-0" [class.status-completed]="d.status === 'Completed'"
+                [class.status-pending]="d.status === 'Pending'" [class.status-failed]="d.status === 'Failed'"
+                [class.status-refunded]="d.status === 'Refunded'">
+                {{ 'admin.payments.statusLabel.' + d.status | translate }}
+              </span>
+              <app-payment-channel-badge [payment]="d" />
+            </div>
+          }
+        </div>
+        <button type="button" class="btn ghost small transition-colors duration-150" autofocus (click)="requestClose()">
+          {{ 'admin.payments.close' | translate }}
+        </button>
+      </div>
     </header>
 
-    @if (loading()) {
-      <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
-    } @else if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-      <button type="button" class="btn ghost" (click)="load()">{{ 'admin.payments.retry' | translate }}</button>
-    } @else if (detail()) {
-    @let d = detail()!;
-      <dl class="facts">
-        <dt>{{ 'admin.payments.reference' | translate }}</dt><dd class="mono">{{ d.reference }}</dd>
-        <dt>{{ 'admin.payments.user' | translate }}</dt><dd>{{ d.user.name || '—' }} · {{ d.user.email || d.user.phone_number }}</dd>
-        <dt>{{ 'admin.payments.item' | translate }}</dt><dd>{{ d.item }}</dd>
-        <dt>{{ 'admin.payments.amount' | translate }}</dt><dd>RWF {{ d.amount | number }}</dd>
-        <dt>{{ 'admin.payments.status' | translate }}</dt>
-        <dd>{{ 'admin.payments.statusLabel.' + d.status | translate }} @if (d.failure_reason) { ({{ d.failure_reason }}) }</dd>
-        <dt>{{ 'admin.payments.gateway' | translate }}</dt>
-        <dd>{{ d.gateway }} @if (d.gateway_status) { · {{ d.gateway_status }} } @if (d.gateway_ref) { · {{ d.gateway_ref }} }</dd>
-        <dt>{{ 'admin.payments.date' | translate }}</dt><dd>{{ d.created_at | date:'medium' }}</dd>
-        @if (d.completed_at) { <dt>{{ 'admin.payments.completedAt' | translate }}</dt><dd>{{ d.completed_at | date:'medium' }}</dd> }
-        @if (d.benefit) {
-          <dt>{{ 'admin.payments.benefit' | translate }}</dt>
-          <dd>{{ 'admin.payments.benefitKind.' + d.benefit.kind | translate }}: {{ d.benefit.label }} — {{ d.benefit.state }}</dd>
-        }
-        <dt>{{ 'admin.payments.refunded' | translate }}</dt><dd>RWF {{ d.refunded_amount | number }}</dd>
-        @if (d.provider_fee?.basis; as basis) {
-          <dt>{{ 'admin.fees.fee' | translate }}</dt>
-          <dd>
-            <span class="status-badge" [class.status-completed]="basis === 'actual'" [class.status-pending]="basis !== 'actual'">{{ 'admin.fees.basis.' + basis | translate }}</span>
-            @if (d.provider_fee!.amount !== null) { RWF {{ d.provider_fee!.amount | number }} } @else { {{ 'admin.fees.unknownAmount' | translate }} }
-            @if (d.provider_fee!.returned) { · {{ 'admin.fees.returned' | translate: { amount: (d.provider_fee!.returned | number) } }} }
-            @if (d.simulated) { · <strong>{{ 'payment.simulated' | translate }}</strong> }
-          </dd>
-        }
-      </dl>
-
-      @if (d.provider_fee_entries?.length) {
-        <h3>{{ 'admin.fees.history' | translate }}</h3>
-        <ul class="fee-history">
-          @for (e of d.provider_fee_entries; track e.id) {
-            <li>{{ 'admin.fees.kind.' + e.kind | translate }} · {{ 'admin.fees.basis.' + e.basis | translate }} ·
-              @if (e.amount !== null) { RWF {{ e.amount | number }} } @else { {{ 'admin.fees.unknownAmount' | translate }} }
-              · {{ e.source }} @if (e.reference) { · {{ e.reference }} } · {{ e.booked_at | date:'medium' }}</li>
-          }
-        </ul>
-      }
-
-      <div aria-live="polite">
-        @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
-      </div>
-
-      <div class="drawer-actions">
-        @if (canMutate() && d.status === 'Pending') {
-          <button type="button" class="btn" (click)="recheck()" [disabled]="busy()">{{ 'admin.payments.recheck' | translate }}</button>
-        }
-        @if (canMutate() && (d.status === 'Completed' || d.status === 'Refunded') && !feeOpen()) {
-          <button type="button" class="btn" (click)="feeOpen.set(true)">{{ 'admin.fees.recordActual' | translate }}</button>
-        }
-        @if (canMutate() && d.status === 'Completed' && d.refundable_amount > 0 && d.refund_state !== 'in_progress' && !refundOpen()) {
-          <button type="button" class="btn danger" (click)="refundOpen.set(true)">{{ 'admin.payments.refundAction' | translate }}</button>
-        }
-      </div>
-
-      @if (canMutate() && feeOpen()) {
-        <form class="refund-form" (ngSubmit)="submitFee()">
-          <h3>{{ 'admin.fees.recordActual' | translate }}</h3>
-          <p class="muted">{{ 'admin.fees.recordHint' | translate }}</p>
-          <label for="fee-amount">{{ 'admin.fees.amountLabel' | translate }}</label>
-          <input id="fee-amount" name="feeAmount" type="number" min="0" [max]="d.amount" step="1" [(ngModel)]="feeAmount" required />
-          <label for="fee-ref">{{ 'admin.fees.referenceLabel' | translate }}</label>
-          <input id="fee-ref" name="feeRef" type="text" maxlength="120" [(ngModel)]="feeReference" />
-          @if (d.refunds.length) {
-            <label for="fee-refund">{{ 'admin.fees.refundLabel' | translate }}</label>
-            <select id="fee-refund" name="feeRefund" [(ngModel)]="feeRefundId">
-              <option [ngValue]="null">{{ 'admin.fees.collectionFee' | translate }}</option>
-              @for (r of d.refunds; track r.id) {
-                @if (r.status === 'completed') { <option [ngValue]="r.id">{{ 'admin.fees.returnedOn' | translate: { amount: (r.amount | number) } }}</option> }
+    <div class="drawer-body">
+      @if (loading()) {
+        <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
+      } @else if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+        <button type="button" class="btn ghost" (click)="load()">{{ 'admin.payments.retry' | translate }}</button>
+      } @else if (detail()) {
+        @let d = detail()!;
+        <section class="payment-overview" [attr.aria-label]="'admin.payments.detailTitle' | translate">
+          <div class="payment-reference">
+            <p class="payment-label">{{ 'admin.payments.reference' | translate }}</p>
+            <div class="payment-reference-row">
+              <span class="mono text-zinc-100">{{ d.reference || '—' }}</span>
+              @if (d.reference) {
+                <button type="button" class="btn ghost small transition-colors duration-150" (click)="copyReference(d.reference)">
+                  {{ 'admin.payments.copyReference' | translate }}
+                </button>
               }
-            </select>
-          }
-          <div class="drawer-actions">
-            <button type="submit" class="btn" [disabled]="busy() || feeAmount === null">{{ 'admin.fees.save' | translate }}</button>
-            <button type="button" class="btn ghost" (click)="feeOpen.set(false)">{{ 'admin.payments.cancel' | translate }}</button>
+            </div>
           </div>
-        </form>
-      }
+          @if (d.failure_reason) { <p class="error">{{ d.failure_reason }}</p> }
+          <dl class="payment-summary">
+            <div>
+              <dt class="payment-label">{{ 'admin.payments.amount' | translate }}</dt>
+              <dd class="font-semibold tabular-nums">{{ d.currency }} {{ d.amount | number }}</dd>
+            </div>
+            <div>
+              <dt class="payment-label">{{ 'admin.payments.refunded' | translate }}</dt>
+              <dd class="font-semibold tabular-nums">{{ d.currency }} {{ d.refunded_amount | number }}</dd>
+            </div>
+            <div>
+              <dt class="payment-label">{{ 'admin.payments.net' | translate }}</dt>
+              <dd class="font-semibold tabular-nums text-[#c3a250]">
+                {{ d.currency }} {{ ((d.status === 'Completed' || d.status === 'Refunded' ? d.amount : 0) - d.refunded_amount) | number }}
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-      @if (canMutate() && refundOpen()) {
-        <form class="refund-form" (ngSubmit)="submitRefund()">
-          <h3>{{ 'admin.payments.refundAction' | translate }}</h3>
-          <p class="muted">{{ 'admin.payments.refundHelp' | translate }}</p>
-          <label class="field">
-            <span>{{ 'admin.payments.amount' | translate }} (RWF, ≤ {{ d.refundable_amount | number }})</span>
-            <input type="number" name="amount" min="1" [max]="d.refundable_amount" step="1" [(ngModel)]="refundAmount" required />
-          </label>
-          <fieldset class="field">
-            <legend>{{ 'admin.payments.methodLabel' | translate }}</legend>
-            <label class="check">
-              <input type="radio" name="method" value="provider" [(ngModel)]="refundMethod" [disabled]="!d.provider_refunds_supported" />
-              {{ 'admin.payments.methodProvider' | translate }}
-            </label>
-            @if (!d.provider_refunds_supported) { <span class="muted block">{{ 'admin.payments.providerUnsupported' | translate }}</span> }
-            <label class="check">
-              <input type="radio" name="method" value="manual" [(ngModel)]="refundMethod" />
-              {{ 'admin.payments.methodManual' | translate }}
-            </label>
-          </fieldset>
-          <label class="field">
-            <span>{{ 'admin.payments.reason' | translate }}</span>
-            <textarea name="reason" rows="3" [(ngModel)]="refundReason" required></textarea>
-          </label>
-          @if (refundAmount >= d.amount - d.refunded_amount) {
-            <p class="warn">{{ 'admin.payments.fullRefundWarning' | translate }}</p>
-          }
-          <div class="drawer-actions">
-            <button type="button" class="btn ghost" (click)="refundOpen.set(false)">{{ 'admin.payments.cancel' | translate }}</button>
-            <button type="submit" class="btn danger" [disabled]="busy()" [attr.aria-busy]="busy()">{{ 'admin.payments.submitRefund' | translate }}</button>
-          </div>
-        </form>
-      }
+        <div aria-live="polite">
+          @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+        </div>
 
-      <h3>{{ 'admin.payments.refunds' | translate }}</h3>
-      @if (d.refunds.length === 0) {
-        <p class="muted">{{ 'admin.payments.noRefunds' | translate }}</p>
-      } @else {
-        <ul class="refund-list">
-          @for (r of d.refunds; track r.id) {
-            <li>
-              <div class="row-between">
-                <strong>RWF {{ r.amount | number }}</strong>
-                <span class="status-badge status-refund">{{ 'admin.payments.refundStatus.' + r.status | translate }}</span>
-              </div>
-              <p class="muted">
-                {{ 'admin.payments.methods.' + r.method | translate }} · {{ r.created_at | date:'medium' }}
-                @if (r.requested_by) { · {{ r.requested_by }} }
-              </p>
-              <p>{{ r.reason }}</p>
-              @if (r.reference) { <p class="muted">{{ 'admin.payments.transferRef' | translate }}: {{ r.reference }}</p> }
-              @if (r.failure_reason) { <p class="error">{{ r.failure_reason }}</p> }
-              @if (canMutate() && r.method === 'manual' && (r.status === 'requested' || r.status === 'processing')) {
-                @if (resolving()?.refund?.id === r.id) {
-                  <label class="field">
-                    <span>{{ (resolving()!.action === 'complete' ? 'admin.payments.transferRef' : 'admin.payments.reason') | translate }}</span>
-                    <input type="text" [(ngModel)]="resolveText" name="resolve-{{ r.id }}" />
-                  </label>
-                  <div class="drawer-actions">
-                    <button type="button" class="btn ghost" (click)="resolving.set(null)">{{ 'admin.payments.cancel' | translate }}</button>
-                    <button type="button" class="btn" (click)="confirmResolve()" [disabled]="busy()">{{ 'admin.payments.confirm' | translate }}</button>
-                  </div>
-                } @else {
-                  <div class="drawer-actions">
-                    <button type="button" class="btn" (click)="startResolve(r, 'complete')">{{ 'admin.payments.markPaidOut' | translate }}</button>
-                    <button type="button" class="btn ghost" (click)="startResolve(r, 'fail')">{{ 'admin.payments.markFailed' | translate }}</button>
-                  </div>
+        <section class="payment-section" aria-labelledby="pd-customer">
+          <h3 id="pd-customer" class="font-semibold">{{ 'admin.payments.customerPurchase' | translate }}</h3>
+          <div class="payment-customer">
+            <div class="payment-card">
+              <p class="payment-label">{{ 'admin.payments.user' | translate }}</p>
+              <p class="break-words font-medium">{{ d.user.name || '—' }}</p>
+              <p class="break-words text-zinc-300">{{ d.user.email || d.user.phone_number || '—' }}</p>
+            </div>
+            <div class="payment-card">
+              <h4 class="payment-label">{{ 'admin.payments.benefit' | translate }}</h4>
+              @if (d.benefit; as benefit) {
+                @let kind = 'admin.payments.benefitKind.' + benefit.kind | translate;
+                @let purchase = benefit.title || benefit.label;
+                <p class="break-words font-medium">{{ kind }}</p>
+                <p class="break-words text-zinc-300">
+                  @if (purchase !== kind) { {{ purchase }} · }
+                  {{ benefit.state }}
+                </p>
+                @if (benefit.expires_at) {
+                  <p class="text-xs tabular-nums text-zinc-400">
+                    {{ 'admin.payments.benefitExpires' | translate }} {{ benefit.expires_at | date:'medium' }}
+                  </p>
                 }
+              } @else {
+                <p class="break-words font-medium">{{ d.item }}</p>
               }
-            </li>
+            </div>
+          </div>
+        </section>
+
+        <section class="payment-section" aria-labelledby="pd-provider">
+          <div class="row-between">
+            <h3 id="pd-provider" class="font-semibold">{{ 'admin.payments.timestampsAndFees' | translate }}</h3>
+            @if (canMutate() && (d.status === 'Completed' || d.status === 'Refunded') && !feeOpen()) {
+              <button type="button" class="btn transition-colors duration-150" (click)="feeOpen.set(true)">{{ 'admin.fees.recordActual' | translate }}</button>
+            }
+          </div>
+          <dl class="payment-facts">
+            <div>
+              <dt class="payment-label">{{ 'admin.payments.date' | translate }}</dt>
+              <dd class="tabular-nums">{{ d.created_at | date:'medium' }}</dd>
+            </div>
+            <div>
+              <dt class="payment-label">{{ 'admin.payments.completedAt' | translate }}</dt>
+              <dd class="tabular-nums">{{ (d.completed_at | date:'medium') || '—' }}</dd>
+            </div>
+            <div class="payment-fact-wide">
+              <dt class="payment-label">{{ 'admin.payments.gateway' | translate }}</dt>
+              <dd class="break-all text-zinc-300">
+                {{ d.gateway === 'pawapay' ? 'PawaPay' : d.gateway === 'dpo' ? 'DPO' : d.gateway === 'demo' ? 'Demo' : (d.gateway || '—') }}
+                @if (d.gateway_status) { · {{ d.gateway_status }} }
+                @if (d.gateway_ref) { · <span class="mono">{{ d.gateway_ref }}</span> }
+              </dd>
+            </div>
+            <div class="payment-fact-wide">
+              <dt class="payment-label">{{ 'admin.fees.fee' | translate }}</dt>
+              <dd class="tabular-nums">
+                @if (d.provider_fee?.basis; as basis) {
+                  <span class="status-badge" [class.status-completed]="basis === 'actual'" [class.status-pending]="basis !== 'actual'">{{ 'admin.fees.basis.' + basis | translate }}</span>
+                  @if (d.provider_fee!.amount !== null) { {{ d.currency }} {{ d.provider_fee!.amount | number }} }
+                  @else { {{ 'admin.fees.unknownAmount' | translate }} }
+                  @if (d.provider_fee!.returned) { · {{ 'admin.fees.returned' | translate: { amount: (d.provider_fee!.returned | number) } }} }
+                  @if (d.simulated || d.gateway === 'demo') {
+                    <span class="status-badge">{{ 'payment.simulated' | translate }}</span>
+                  }
+                } @else { — }
+              </dd>
+            </div>
+          </dl>
+          @if (d.provider_fee_entries?.length) {
+            <div class="payment-fee-history">
+              <h4 class="text-sm font-medium">{{ 'admin.fees.history' | translate }}</h4>
+              <ul class="payment-fee-list">
+                @for (e of d.provider_fee_entries; track e.id) {
+                  <li class="payment-fee-entry">
+                    <div class="row-between">
+                      <strong>
+                        @if (e.amount !== null) { {{ e.currency }} {{ e.amount | number }} }
+                        @else { {{ 'admin.fees.unknownAmount' | translate }} }
+                      </strong>
+                      <span class="status-badge" [class.status-completed]="e.basis === 'actual'">
+                        {{ 'admin.fees.basis.' + e.basis | translate }}
+                      </span>
+                    </div>
+                    <p>{{ 'admin.fees.kind.' + e.kind | translate }} · {{ e.source }} · {{ e.booked_at | date:'medium' }}</p>
+                    @if (e.reference) { <p class="mono">{{ e.reference }}</p> }
+                    @if (e.simulated) { <span class="status-badge">{{ 'payment.simulated' | translate }}</span> }
+                  </li>
+                }
+              </ul>
+            </div>
           }
-        </ul>
+          @if (canMutate() && d.status === 'Pending') {
+            <button type="button" class="btn" (click)="recheck()" [disabled]="busy()">{{ 'admin.payments.recheck' | translate }}</button>
+          }
+          @if (canMutate() && feeOpen()) {
+            <form class="refund-form" (ngSubmit)="submitFee()">
+              <h3>{{ 'admin.fees.recordActual' | translate }}</h3>
+              <p class="muted">{{ 'admin.fees.recordHint' | translate }}</p>
+              <label for="fee-amount">{{ 'admin.fees.amountLabel' | translate }}</label>
+              <input id="fee-amount" name="feeAmount" type="number" min="0" [max]="d.amount" step="1" [(ngModel)]="feeAmount" required />
+              <label for="fee-ref">{{ 'admin.fees.referenceLabel' | translate }}</label>
+              <input id="fee-ref" name="feeRef" type="text" maxlength="120" [(ngModel)]="feeReference" />
+              @if (d.refunds.length) {
+                <label for="fee-refund">{{ 'admin.fees.refundLabel' | translate }}</label>
+                <select id="fee-refund" name="feeRefund" [(ngModel)]="feeRefundId">
+                  <option [ngValue]="null">{{ 'admin.fees.collectionFee' | translate }}</option>
+                  @for (r of d.refunds; track r.id) {
+                    @if (r.status === 'completed') { <option [ngValue]="r.id">{{ 'admin.fees.returnedOn' | translate: { amount: (r.amount | number) } }}</option> }
+                  }
+                </select>
+              }
+              <div class="drawer-actions">
+                <button type="submit" class="btn transition-colors duration-150" [disabled]="busy() || feeAmount === null">{{ 'admin.fees.save' | translate }}</button>
+                <button type="button" class="btn ghost" (click)="feeOpen.set(false)">{{ 'admin.payments.cancel' | translate }}</button>
+              </div>
+            </form>
+          }
+        </section>
+
+        <section class="payment-section" aria-labelledby="pd-refunds">
+          <div class="row-between">
+            <h3 id="pd-refunds" class="font-semibold">{{ 'admin.payments.refunds' | translate }}</h3>
+            @if (canMutate() && d.status === 'Completed' && d.refundable_amount > 0 && d.refund_state !== 'in_progress' && !refundOpen()) {
+              <button type="button" class="btn danger transition-colors duration-150" (click)="refundOpen.set(true)">{{ 'admin.payments.refundAction' | translate }}</button>
+            }
+          </div>
+          @if (canMutate() && refundOpen()) {
+            <form class="refund-form" (ngSubmit)="submitRefund()">
+              <h3>{{ 'admin.payments.refundAction' | translate }}</h3>
+              <p class="muted">{{ 'admin.payments.refundHelp' | translate }}</p>
+              <label class="field">
+                <span>{{ 'admin.payments.amount' | translate }} (RWF, ≤ {{ d.refundable_amount | number }})</span>
+                <input type="number" name="amount" min="1" [max]="d.refundable_amount" step="1" [(ngModel)]="refundAmount" required />
+              </label>
+              <fieldset class="field">
+                <legend>{{ 'admin.payments.methodLabel' | translate }}</legend>
+                <label class="check">
+                  <input type="radio" name="method" value="provider" [(ngModel)]="refundMethod" [disabled]="!d.provider_refunds_supported" />
+                  {{ 'admin.payments.methodProvider' | translate }}
+                </label>
+                @if (!d.provider_refunds_supported) { <span class="muted block">{{ 'admin.payments.providerUnsupported' | translate }}</span> }
+                <label class="check">
+                  <input type="radio" name="method" value="manual" [(ngModel)]="refundMethod" />
+                  {{ 'admin.payments.methodManual' | translate }}
+                </label>
+              </fieldset>
+              <label class="field">
+                <span>{{ 'admin.payments.reason' | translate }}</span>
+                <textarea name="reason" rows="3" [(ngModel)]="refundReason" required></textarea>
+              </label>
+              @if (refundAmount >= d.amount - d.refunded_amount) {
+                <p class="warn">{{ 'admin.payments.fullRefundWarning' | translate }}</p>
+              }
+              <div class="drawer-actions">
+                <button type="button" class="btn ghost" (click)="refundOpen.set(false)">{{ 'admin.payments.cancel' | translate }}</button>
+                <button type="submit" class="btn danger transition-colors duration-150" [disabled]="busy()" [attr.aria-busy]="busy()">{{ 'admin.payments.submitRefund' | translate }}</button>
+              </div>
+            </form>
+          }
+
+          @if (d.refunds.length === 0) {
+            <p class="payment-empty">{{ 'admin.payments.noRefunds' | translate }}</p>
+          } @else {
+            <ul class="refund-list">
+              @for (r of d.refunds; track r.id) {
+                <li>
+                  <div class="row-between">
+                    <strong class="tabular-nums">RWF {{ r.amount | number }}</strong>
+                    <span class="status-badge status-refund">{{ 'admin.payments.refundStatus.' + r.status | translate }}</span>
+                  </div>
+                  <p class="muted">
+                    {{ 'admin.payments.methods.' + r.method | translate }} · {{ r.created_at | date:'medium' }}
+                    @if (r.requested_by) { · {{ r.requested_by }} }
+                  </p>
+                  <p>{{ r.reason }}</p>
+                  @if (r.reference) { <p class="muted">{{ 'admin.payments.transferRef' | translate }}: {{ r.reference }}</p> }
+                  @if (r.failure_reason) { <p class="error">{{ r.failure_reason }}</p> }
+                  @if (canMutate() && r.method === 'manual' && (r.status === 'requested' || r.status === 'processing')) {
+                    @if (resolving()?.refund?.id === r.id) {
+                      <label class="field">
+                        <span>{{ (resolving()!.action === 'complete' ? 'admin.payments.transferRef' : 'admin.payments.reason') | translate }}</span>
+                        <input type="text" [(ngModel)]="resolveText" name="resolve-{{ r.id }}" />
+                      </label>
+                      <div class="drawer-actions">
+                        <button type="button" class="btn ghost" (click)="resolving.set(null)">{{ 'admin.payments.cancel' | translate }}</button>
+                        <button type="button" class="btn" (click)="confirmResolve()" [disabled]="busy()">{{ 'admin.payments.confirm' | translate }}</button>
+                      </div>
+                    } @else {
+                      <div class="drawer-actions">
+                        <button type="button" class="btn" (click)="startResolve(r, 'complete')">{{ 'admin.payments.markPaidOut' | translate }}</button>
+                        <button type="button" class="btn ghost" (click)="startResolve(r, 'fail')">{{ 'admin.payments.markFailed' | translate }}</button>
+                      </div>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
       }
-    }
-  </aside>
-</div>
+    </div>
+  </div>
+  <app-toast [outlet]="toastOutlet" />
+</dialog>

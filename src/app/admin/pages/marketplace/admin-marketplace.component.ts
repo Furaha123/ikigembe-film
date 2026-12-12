@@ -7,6 +7,7 @@ import { forkJoin, of, Observable, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminMarketplaceService } from '../../services/admin-marketplace.service';
+import { AdminInfoComponent } from '../../shared/components/admin-info.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
 import { ProducerIdentityComponent } from '../../../shared/components/producer-identity/producer-identity.component';
@@ -37,7 +38,7 @@ const CALL_STATUSES: (CastingCallStatus | '')[] = ['', 'published', 'draft', 'cl
 @Component({
   selector: 'app-admin-marketplace',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent, ActionMenuComponent],
+  imports: [AdminInfoComponent, ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent, ActionMenuComponent],
   templateUrl: './admin-marketplace.component.html',
   styleUrls: [
     '../movies/admin-movies.component.scss',

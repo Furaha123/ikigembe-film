@@ -22,7 +22,33 @@
         {{ (generating() ? 'admin.monthlyReports.generating' : 'admin.monthlyReports.generate') | translate }}
       </button>
     </form>
+    <details class="refund-form report-recipients">
+      <summary>{{ 'admin.monthlyReports.recipients' | translate }}</summary>
+      <form class="report-toolbar" (ngSubmit)="saveRecipients()">
+        <label class="report-field">
+          {{ 'admin.monthlyReports.recipientHelp' | translate }}
+          <textarea name="recipients" rows="3" [(ngModel)]="recipientText"
+            [disabled]="!recipientsReady() || savingRecipients()"></textarea>
+        </label>
+        <button class="btn" type="submit" [disabled]="!recipientsReady() || savingRecipients()">
+          {{ 'admin.monthlyReports.saveRecipients' | translate }}
+        </button>
+      </form>
+    </details>
     }
+
+  <div class="report-toolbar" role="group" aria-labelledby="report-filter-label">
+    <div class="report-month">
+      <span id="report-filter-label">{{ 'admin.monthlyReports.filterMonth' | translate }}</span>
+      <app-month-picker [(value)]="filterMonth" role="group" aria-labelledby="report-filter-label" />
+    </div>
+    <button class="btn small" type="button" (click)="applyFilter()">
+      {{ 'admin.monthlyReports.filter' | translate }}
+    </button>
+    <button class="btn small ghost" type="button" (click)="applyFilter(true)" [disabled]="!activeFilterMonth">
+      {{ 'admin.monthlyReports.allMonths' | translate }}
+    </button>
+  </div>
 
   <div aria-live="polite">
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -42,7 +68,9 @@
     <div class="filters" role="group" [attr.aria-label]="'admin.monthlyReports.history' | translate">
       @for (h of history(); track h.id) {
         <button type="button" class="btn small" [class.ghost]="selected()?.id !== h.id" [attr.aria-pressed]="selected()?.id === h.id" (click)="select(h.id)">
-          {{ h.month }} · {{ h.generated_at | date:'short' }}@if (h.partial) { · {{ 'admin.monthlyReports.partial' | translate }} }
+          {{ h.month }} · {{ 'admin.monthlyReports.version' | translate: { version: h.version } }} · {{ h.generated_at | date:'short' }}
+          @if (h.finalized) { · {{ 'admin.monthlyReports.finalized' | translate }} }
+          @if (h.partial) { · {{ 'admin.monthlyReports.partial' | translate }} }
         </button>
       }
     </div>
@@ -66,6 +94,42 @@
         <p class="muted">
           {{ 'admin.monthlyReports.generatedInfo' | translate: { date: (r.generated_at | date:'medium'), by: r.generated_by ?? ('admin.monthlyReports.scheduled' | translate) } }}
         </p>
+        @if (r.reason) { <p class="muted">{{ r.reason }}</p> }
+        @if (canMutate()) {
+          <form class="report-toolbar" (ngSubmit)="generate(true)">
+            <label class="report-field">
+              {{ 'admin.monthlyReports.regenerationReason' | translate }}
+              <input name="reason" [(ngModel)]="reason" maxlength="255" required />
+            </label>
+            <button class="btn ghost" type="submit" [disabled]="!reason.trim() || generating()">
+              {{ 'admin.monthlyReports.regenerate' | translate }}
+            </button>
+          </form>
+          <div class="row-between">
+            <h3>{{ 'admin.monthlyReports.email' | translate }}</h3>
+            <div class="filters">
+              <button class="btn small ghost" type="button" (click)="select(r.id, true)">
+                {{ 'admin.monthlyReports.refreshEmail' | translate }}
+              </button>
+              <button class="btn small ghost" type="button" (click)="resend()" [disabled]="r.partial || resending()">
+                {{ 'admin.monthlyReports.resend' | translate }}
+              </button>
+            </div>
+          </div>
+          @if (r.email?.length) {
+            <ul>
+              @for (email of r.email; track email.id) {
+                <li>
+                  {{ email.to }} · {{ ('admin.monthlyReports.emailState.' + (email.delivery_status || email.status)) | translate }}
+                  · {{ 'admin.monthlyReports.attempts' | translate: { count: email.attempts } }}
+                  · {{ (email.delivery_updated_at || email.accepted_at || email.queued_at) | date:'short' }}
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">{{ 'admin.monthlyReports.noEmail' | translate }}</p>
+          }
+        }
         @if (d.partial) { <p class="warn">{{ 'admin.monthlyReports.partialInfo' | translate }}</p> }
         @if (d.simulated) {
           <p class="warn" role="note"><strong>{{ 'payment.simulated' | translate }}</strong> {{ 'admin.monthlyReports.simulatedInfo' | translate }}</p>
@@ -115,6 +179,38 @@
             {{ 'admin.payments.totals.real' | translate: { paid: (src.real.gross | number), refunded: (src.real.refunded | number), net: (src.real.net | number) } }}
             · {{ 'admin.payments.totals.simulated' | translate: { paid: (src.simulated.gross | number), refunded: (src.simulated.refunded | number), net: (src.simulated.net | number) } }}
           </p>
+        }
+
+        @if (d.accounting; as accounting) {
+          <h3>{{ 'admin.monthlyReports.accountingTitle' | translate }}</h3>
+          <p class="muted">{{ ('admin.monthlyReports.allocationState.' + accounting.allocation_status) | translate }}</p>
+          @if (accounting.allocation_issues.length) {
+            <ul class="warn">
+              @for (issue of accounting.allocation_issues; track issue) { <li>{{ issue }}</li> }
+            </ul>
+          }
+          <dl class="facts">
+            @for (key of accountingKeys; track key) {
+              <dt>{{ ('admin.monthlyReports.accounting.' + key) | translate }}</dt>
+              <dd>
+                @if (accounting[key] != null) {
+                  {{ accounting[key] | number }}
+                } @else {
+                  {{ 'admin.monthlyReports.unavailable' | translate }}
+                }
+              </dd>
+            }
+          </dl>
+          @if (accounting.adjustments.length) {
+            <h3>{{ 'admin.monthlyReports.adjustments' | translate }}</h3>
+            <ul>
+              @for (item of accounting.adjustments; track item.reference) {
+                <li>{{ ('admin.monthlyReports.adjustmentKind.' + item.kind) | translate }} ·
+                  {{ item.amount | number }} RWF · {{ item.occurred_at | date:'mediumDate':'+0200' }} ·
+                  {{ item.reference }} · {{ item.note }}</li>
+              }
+            </ul>
+          }
         }
 
         <h3>{{ 'admin.monthlyReports.views' | translate }}</h3>

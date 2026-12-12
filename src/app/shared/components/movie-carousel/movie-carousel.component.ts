@@ -5,41 +5,27 @@ import {
   ElementRef,
   Injector,
   input,
-  signal,
   ViewEncapsulation,
   viewChild,
   inject,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import Swiper from 'swiper';
 import { Navigation } from 'swiper/modules';
 import { IVideoContent } from '../../models/video-content.interface';
-import { animate, style, transition, trigger } from '@angular/animations';
+import { MovieCardComponent } from '../movie-card/movie-card.component';
 
 @Component({
   selector: 'app-movie-carousel',
   templateUrl: './movie-carousel.component.html',
   styleUrls: ['./movie-carousel.component.scss'],
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, MovieCardComponent],
   encapsulation: ViewEncapsulation.None,
-  animations: [
-    trigger('fade', [
-      transition('void => *', [
-        style({ opacity: 0 }),
-        animate(300, style({ opacity: 1 })),
-      ]),
-    ]),
-  ],
 })
 export class MovieCarouselComponent {
-  private router = inject(Router);
-
   videoContents = input<IVideoContent[]>([]);
   title = input<string>('');
   swiperContainer = viewChild.required<ElementRef>('swiperContainer');
-  selectedContent = signal<string | null>(null);
   private swiperInstance: Swiper | null = null;
   private injector = inject(Injector);
 
@@ -102,17 +88,5 @@ export class MovieCarouselComponent {
         },
       },
     });
-  }
-
-  setHoverMovie(movie: IVideoContent) {
-    this.selectedContent.set(movie.title ?? movie.name);
-  }
-
-  clearHoverMovie() {
-    this.selectedContent.set(null);
-  }
-
-  goToMovie(movie: IVideoContent) {
-    this.router.navigate(['/movie', movie.id]);
   }
 }

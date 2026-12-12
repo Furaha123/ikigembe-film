@@ -5,6 +5,8 @@ $surface: #141414;
 $text:    #e5e5e5;
 $muted:   #888;
 
+.marketplace-heading { display: flex; align-items: center; gap: .25rem; h1 { margin: 0; } }
+
 .table-wrap table tbody td { font-size: .875rem; }
 .table-wrap table thead th { font-size: .75rem; color: #c3a250; }
 .moderation-table-frame { background: #18181b; border: 1px solid #27272a; border-radius: .75rem; overflow: hidden; }

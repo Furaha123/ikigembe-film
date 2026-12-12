@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
 import { AuthService } from '../../core/services/auth.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { SeoService } from '../../core/services/seo.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorMessage, apiErrorReference } from '../../shared/utils/api-error';
@@ -37,6 +38,7 @@ interface LoginErrors {
 export class LoginComponent implements AfterViewInit, OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   /** Page the visitor was sent here from (validated by AuthService.postLoginUrl). */
@@ -105,7 +107,7 @@ export class LoginComponent implements AfterViewInit, OnInit {
     this.googleLoading.set(true);
     this.serverErrors.set({});
 
-    this.authService.loginWithGoogle(idToken).subscribe({
+    this.authService.loginWithGoogle(idToken, this.analytics.context('/login')?.visitor).subscribe({
       next: () => {
         this.googleLoading.set(false);
         this.navigateByRole();

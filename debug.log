@@ -1,0 +1,1 @@
+[1212/103950.183:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:127] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.

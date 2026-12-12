@@ -6,7 +6,23 @@ import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { AdminDashboardComponent } from './admin-dashboard.component';
 import { AdminService } from '../../services/admin.service';
 import { AdminFinanceService } from '../../services/admin-finance.service';
-import { TransactionHistory } from '../../models/admin.interface';
+import { AdminAnalyticsService } from '../../services/admin-analytics.service';
+import { DashboardFinanceKpis, DashboardOverview, TransactionHistory } from '../../models/admin.interface';
+
+const financeKpis: DashboardFinanceKpis = {
+  filmTotals: { total_revenue: 0, platform_commission: 0, producer_share: 0 },
+  real: { film_sales: 0, services: 0 }, simulated: { film_sales: 0, services: 0 },
+  filmToday: 0, filmMonth: 0, completedPayouts: { real: 0, simulated: 0, unclassified: 0 },
+  realPlanPayments: 5, simulatedPlanPayments: 0,
+  realProviderFees: { actual: 0, estimated: 0, known_total: 0, unknown_payments: 0 },
+  currentMonth: '2026-10-01', trend: [],
+};
+const dashboard: DashboardOverview = {
+  total_viewers: 0, total_producers: 0, total_movies: 0, total_views: 0, pending_submissions: 0,
+  total_watch_seconds: 3720, web_visitors: 0, subscriptions_confirmed: 5, finance_kpis: financeKpis,
+  financials: { total_revenue: 0, producer_revenue: 0, platform_commission: 0,
+    revenue_today: 0, revenue_this_month: 0, total_paid_to_producers: 0, total_profit: 0 },
+};
 
 describe('Admin dashboard payout summary', () => {
   let finance: jasmine.SpyObj<AdminFinanceService>;
@@ -18,6 +34,7 @@ describe('Admin dashboard payout summary', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: AdminFinanceService, useValue: finance },
+        { provide: AdminAnalyticsService, useValue: { live: () => EMPTY } },
         { provide: AdminService, useValue: {
           getOverview: () => EMPTY,
           getRevenueTrend: () => EMPTY,
@@ -43,21 +60,16 @@ describe('Admin dashboard payout summary', () => {
     expect(fixture.componentInstance.loadingPayouts()).toBeFalse();
   });
 
-  it('renders recorded watching time, visitors and confirmed plan payments', async () => {
+  it('renders recorded watching time, leaves unavailable presence blank, and shows real plan payments', async () => {
     finance.pendingPayoutCount.and.returnValue(EMPTY);
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('en', { admin: { dashboard: { stats: {
+    translate.setTranslation('en', { admin: { traffic: { onlineNow: 'Online Now' }, dashboard: { stats: {
       watchingTime: 'Total Watching Time', hourMinute: '{{hours}} h {{minutes}} min',
-      webVisitors: 'Web Visitors', subscriptions: 'Subscriptions',
+      subscriptions: 'Subscriptions',
     } } } });
     translate.use('en');
     const admin = TestBed.inject(AdminService);
-    spyOn(admin, 'getOverview').and.returnValue(of({
-      total_viewers: 0, total_producers: 0, total_movies: 0, total_views: 0, pending_submissions: 0,
-      total_watch_seconds: 3720, web_visitors: 0, subscriptions_confirmed: 5,
-      financials: { total_revenue: 0, producer_revenue: 0, platform_commission: 0,
-        revenue_today: 0, revenue_this_month: 0, total_paid_to_producers: 0, total_profit: 0 },
-    }));
+    spyOn(admin, 'getOverview').and.returnValue(of(dashboard));
     const fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -65,20 +77,22 @@ describe('Admin dashboard payout summary', () => {
     const valueFor = (label: string) => cards.find(card => card.querySelector('.scard__label')?.textContent?.trim() === label)
       ?.querySelector('.scard__value')?.textContent?.trim();
     expect(valueFor('Total Watching Time')).toBe('1 h 2 min');
-    expect(valueFor('Web Visitors')).toBe('0');
+    expect(valueFor('Online Now')).not.toBe('0');
     expect(valueFor('Subscriptions')).toBe('5');
   });
 
   it('renders revenue after async data arrives without a metric click, then switches metrics', async () => {
-    const response = new Subject<unknown>();
+    const response = new Subject<DashboardOverview>();
     const admin = TestBed.inject(AdminService);
-    spyOn(admin, 'getRevenueTrend').and.returnValue(response as ReturnType<AdminService['getRevenueTrend']>);
+    spyOn(admin, 'getOverview').and.returnValue(response);
     finance.pendingPayoutCount.and.returnValue(EMPTY);
     const fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('canvas')).toBeNull();
 
-    response.next({ trend: [{ period_start: '2026-10-01', total_revenue: 1200, platform_commission: 240, producer_share: 960 }] });
+    response.next({ ...dashboard, finance_kpis: { ...financeKpis, trend: [
+      { period_start: '2026-10-01', total_revenue: 1200, platform_commission: 240, producer_share: 960 },
+    ] } });
     fixture.detectChanges();
     await fixture.whenStable();
     const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
@@ -109,16 +123,18 @@ describe('Admin dashboard payout summary', () => {
     jasmine.clock().mockDate(new Date(2026, 9, 18));
     try {
       const component = TestBed.createComponent(AdminDashboardComponent).componentInstance;
-      component.trend.set([
-        { period_start: '2026-10-01', total_revenue: 500, platform_commission: 100, producer_share: 400, failed_attempts: 0, purchase_count: 1 },
-        { period_start: '2026-04-01', total_revenue: 4000, platform_commission: 800, producer_share: 3200, failed_attempts: 0, purchase_count: 8 },
-        { period_start: '2026-09-01', total_revenue: 1000, platform_commission: 200, producer_share: 800, failed_attempts: 0, purchase_count: 2 },
-      ]);
-      expect(component.chartSummary()).toEqual(jasmine.objectContaining({ peakMonth: 'Apr 26', peakValue: 4000, currentValue: 500, change: -50 }));
+      component.overview.set({ ...dashboard, finance_kpis: { ...financeKpis, trend: [
+        { period_start: '2026-10-01', total_revenue: 500, platform_commission: 100, producer_share: 400 },
+        { period_start: '2026-08-01', total_revenue: 4000, platform_commission: 800, producer_share: 3200 },
+        { period_start: '2026-09-01', total_revenue: 1000, platform_commission: 200, producer_share: 800 },
+      ] } });
+      expect(component.chartSummary()).toEqual(jasmine.objectContaining({ peakMonth: 'Aug 26', peakValue: 4000, currentValue: 500, change: -75 }));
       component.setTab('commission');
-      expect(component.chartSummary()).toEqual(jasmine.objectContaining({ peakValue: 800, currentValue: 100, change: -50 }));
+      expect(component.chartSummary()).toEqual(jasmine.objectContaining({ peakValue: 800, currentValue: 100, change: -75 }));
       expect(component.canUseLog()).toBeTrue();
-      component.trend.set([{ period_start: '2026-09-01', total_revenue: 0, platform_commission: 0, producer_share: 0, failed_attempts: 0, purchase_count: 0 }]);
+      component.overview.set({ ...dashboard, finance_kpis: { ...financeKpis, trend: [
+        { period_start: '2026-09-01', total_revenue: 0, platform_commission: 0, producer_share: 0 },
+      ] } });
       expect(component.chartSummary()?.currentValue).toBeNull();
       expect(component.chartSummary()?.change).toBeNull();
       expect(component.canUseLog()).toBeFalse();

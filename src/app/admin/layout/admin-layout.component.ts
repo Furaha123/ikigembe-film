@@ -103,24 +103,6 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       activePaths: ['/admin/audit-log'],
     },
     {
-      labelKey: 'admin.nav.emailOutbox',
-      path: '/admin/email-outbox',
-      icon: 'mail',
-      activePaths: ['/admin/email-outbox'],
-    },
-    {
-      labelKey: 'admin.nav.diagnostics',
-      path: '/admin/diagnostics',
-      icon: 'pulse',
-      activePaths: ['/admin/diagnostics'],
-    },
-    {
-      labelKey: 'admin.nav.usage',
-      path: '/admin/usage',
-      icon: 'server',
-      activePaths: ['/admin/usage'],
-    },
-    {
       labelKey: 'admin.nav.settings',
       path: '/admin/platform-settings',
       icon: 'settings',

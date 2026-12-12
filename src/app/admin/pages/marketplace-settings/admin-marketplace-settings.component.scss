@@ -31,25 +31,21 @@ $error:   #f87171;
 // ── Header ───────────────────────────────────────────────
 .ms-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 .ms-title {
   font-size: 1.5rem;
   font-weight: 700;
   color: $text;
-  margin: 0 0 0.2rem;
-}
-
-.ms-subtitle {
-  color: $muted;
-  font-size: 0.88rem;
   margin: 0;
 }
+
+.ms-header__left { display: flex; align-items: center; gap: .25rem; }
 
 .ms-updated {
   font-size: 0.78rem;
@@ -88,15 +84,15 @@ $error:   #f87171;
   background: $surface;
   border: 1px solid $border;
   border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 1.25rem;
+  padding: 1rem;
+  margin-bottom: .75rem;
 }
 
 .ms-section__title {
   font-size: 1rem;
   font-weight: 600;
   color: $text;
-  margin: 0 0 0.35rem;
+  margin: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -104,12 +100,7 @@ $error:   #f87171;
 
 .ms-section__icon { font-size: 1.1rem; }
 
-.ms-section__desc {
-  font-size: 0.83rem;
-  color: $muted;
-  margin: 0 0 1.25rem;
-  line-height: 1.55;
-}
+.ms-section__heading { display: flex; align-items: center; gap: .25rem; margin-bottom: .5rem; }
 
 // ── Fields grid ──────────────────────────────────────────
 .ms-fields {

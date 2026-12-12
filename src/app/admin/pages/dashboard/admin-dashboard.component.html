@@ -13,16 +13,20 @@
   </div>
 
   <!-- ── Real and simulated (demo) money, never mixed silently ── -->
-  @if (overview()?.financials?.by_source; as src) {
-    <div class="money-source" role="note" [class.money-source--demo]="overview()?.financials?.demo_mode">
-      @if (overview()?.financials?.demo_mode) {
-        <strong class="money-source__flag">{{ 'payment.simulated' | translate }}</strong>
-        <span>{{ 'admin.dashboard.money.demoNote' | translate }}</span>
+  @if (finance(); as src) {
+    <div class="money-source" role="note">
+      @if (src.real; as real) {
+        <span>{{ 'admin.dashboard.money.netReal' | translate: { films: fmt(real.film_sales), services: fmt(real.services) } }}</span>
+      } @else {
+        <span>{{ 'admin.dashboard.money.ledgerIncomplete' | translate }}</span>
       }
-      <span>{{ 'admin.dashboard.money.real' | translate: { films: fmt(src.real.film_sales), services: fmt(src.real.services) } }}</span>
-      <span>{{ 'admin.dashboard.money.simulated' | translate: { films: fmt(src.simulated.film_sales), services: fmt(src.simulated.services) } }}</span>
-      @if (overview()?.financials?.provider_fees; as pf) {
-        <span>{{ 'admin.fees.totalsLine' | translate: { actual: fmt(pf.actual), estimated: fmt(pf.estimated), unknown: pf.unknown_payments } }}</span>
+      <span>{{ 'admin.dashboard.money.netSimulated' | translate: { films: fmt(src.simulated.film_sales), services: fmt(src.simulated.services) } }}</span>
+      <span>{{ 'admin.dashboard.money.completedPayouts' | translate: {
+        real: fmt(src.completedPayouts.real), simulated: fmt(src.completedPayouts.simulated),
+        unclassified: fmt(src.completedPayouts.unclassified)
+      } }}</span>
+      @if (src.realProviderFees; as pf) {
+        <span>{{ 'admin.fees.totalsLine' | translate: { actual: (pf.actual | number), estimated: (pf.estimated | number), unknown: pf.unknown_payments } }}</span>
       }
     </div>
   }
@@ -36,7 +40,7 @@
          role="button" tabindex="0" (keydown.enter)="setTab('revenue')" (keydown.space)="$event.preventDefault(); setTab('revenue')"
          [attr.aria-pressed]="activeTab() === 'revenue'">
       <div class="kpi-card__head">
-        <span class="kpi-card__label">{{ 'admin.dashboard.kpi.totalRevenue' | translate }}</span>
+        <span class="kpi-card__label">{{ 'admin.dashboard.kpi.netFilmSales' | translate }}</span>
         <div class="kpi-badge kpi-badge--gold">
           <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
         </div>
@@ -57,7 +61,7 @@
             } @else {
               <svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M7 10l5 5 5-5z"/></svg>
             }
-            {{ revenueTrend()! >= 0 ? '+' : '' }}{{ revenueTrend() }}%
+            {{ revenueTrend()! >= 0 ? '+' : '' }}{{ revenueTrend() }}% {{ 'admin.dashboard.kpi.completedMonths' | translate }}
           </span>
         }
       </div>
@@ -87,7 +91,7 @@
             } @else {
               <svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M7 10l5 5 5-5z"/></svg>
             }
-            {{ commTrend()! >= 0 ? '+' : '' }}{{ commTrend() }}% {{ 'admin.dashboard.kpi.vsLastMonth' | translate }}
+            {{ commTrend()! >= 0 ? '+' : '' }}{{ commTrend() }}% {{ 'admin.dashboard.kpi.completedMonths' | translate }}
           </span>
         }
       </div>
@@ -99,14 +103,14 @@
          role="button" tabindex="0" (keydown.enter)="setTab('producer')" (keydown.space)="$event.preventDefault(); setTab('producer')"
          [attr.aria-pressed]="activeTab() === 'producer'">
       <div class="kpi-card__head">
-        <span class="kpi-card__label">{{ 'admin.dashboard.kpi.producerPayouts' | translate }}</span>
+        <span class="kpi-card__label">{{ 'admin.dashboard.kpi.producerEarnings' | translate }}</span>
         <div class="kpi-badge kpi-badge--teal">
           <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M21 18v1c0 1.1-.9 2-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14c1.1 0 2 .9 2 2v1h-9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h9zm-9-2h10V8H12v8zm4-2.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
         </div>
       </div>
       <div class="kpi-card__value">
         @if (loadingOverview()) { <span class="skel skel-val"></span> }
-        @else { {{ fmt(producerPayout()) }} }
+        @else { {{ fmt(producerEarnings()) }} }
       </div>
       <div class="kpi-card__footer">
         <span class="kpi-sub">{{ 'admin.dashboard.kpi.allTime' | translate }}</span>
@@ -117,7 +121,7 @@
             } @else {
               <svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M7 10l5 5 5-5z"/></svg>
             }
-            {{ producerTrend()! >= 0 ? '+' : '' }}{{ producerTrend() }}% {{ 'admin.dashboard.kpi.vsLastMonth' | translate }}
+            {{ producerTrend()! >= 0 ? '+' : '' }}{{ producerTrend() }}% {{ 'admin.dashboard.kpi.completedMonths' | translate }}
           </span>
         }
       </div>
@@ -126,7 +130,7 @@
     <!-- Revenue Today -->
     <div class="kpi-card kpi-card--muted">
       <div class="kpi-card__head">
-        <span class="kpi-card__label">{{ 'admin.dashboard.kpi.revenueToday' | translate }}</span>
+        <span class="kpi-card__label">{{ 'admin.dashboard.kpi.netFilmToday' | translate }}</span>
         <div class="kpi-badge kpi-badge--gold">
           <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
         </div>
@@ -155,7 +159,7 @@
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ fmtNum(overview()?.total_viewers ?? 0) }} }
+        @else { {{ fmtNum(overview()?.total_viewers) }} }
       </div>
       <div class="scard__footer">
         <span class="scard__sub">{{ 'admin.dashboard.stats.registeredViewers' | translate }}</span>
@@ -173,10 +177,10 @@
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ fmtNum(overview()?.total_producers ?? 0) }} }
+        @else { {{ fmtNum(overview()?.total_producers) }} }
       </div>
       <div class="scard__footer">
-        <span class="scard__sub">{{ 'admin.dashboard.stats.activeProducers' | translate }}</span>
+        <span class="scard__sub">{{ 'admin.dashboard.stats.producerAccounts' | translate }}</span>
         <svg class="scard__arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
       </div>
     </a>
@@ -191,7 +195,7 @@
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ fmtNum(overview()?.total_movies ?? 0) }} }
+        @else { {{ fmtNum(overview()?.total_movies) }} }
       </div>
       <div class="scard__footer">
         @if (!loadingOverview() && (overview()?.pending_submissions ?? 0) > 0) {
@@ -236,10 +240,12 @@
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ (overview()?.subscriptions_confirmed | number) ?? '—' }} }
+        @else { {{ (finance()?.realPlanPayments | number) ?? '—' }} }
       </div>
       <div class="scard__footer">
-        <span class="scard__sub">{{ 'admin.dashboard.stats.subscriptionPayments' | translate }}</span>
+        <span class="scard__sub">{{ 'admin.dashboard.stats.realPlanPayments' | translate }}
+          @if (finance(); as f) { · {{ 'admin.dashboard.stats.simulatedPlans' | translate: { count: f.simulatedPlanPayments } }} }
+        </span>
         <svg class="scard__arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
       </div>
     </a>
@@ -269,38 +275,51 @@
       </div>
     </div>
 
-    <div class="scard">
+    <a routerLink="/admin/reports" [queryParams]="{ report: 'traffic' }" class="scard">
       <div class="scard__head">
-        <span class="scard__label">{{ 'admin.dashboard.stats.webVisitors' | translate }}</span>
-        <div class="scard__icon scard__icon--gold">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
-          </svg>
-        </div>
+        <span class="scard__label">{{ 'admin.traffic.onlineNow' | translate }}</span>
+        <span class="live-status" [class.live-status--current]="liveState() === 'live'">{{ ('admin.traffic.state.' + liveState()) | translate }}</span>
       </div>
       <div class="scard__value">
-        @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ (overview()?.web_visitors | number) ?? '—' }} }
+        @if (liveState() === 'loading') { <span class="skel skel-lg"></span> }
+        @else { {{ (live()?.onlineVisitors | number) ?? '—' }} }
       </div>
-      <div class="scard__footer">
-        <span class="scard__sub">{{ 'admin.dashboard.stats.webVisitorsScope' | translate }}</span>
+      <div class="scard__footer live-details">
+        @if (live(); as snapshot) {
+          <span class="scard__sub">{{ 'admin.traffic.liveBreakdown' | translate: { guests: (snapshot.onlineGuests | number), accounts: (snapshot.onlineAuthenticatedUsers | number) } }}</span>
+          <span class="scard__sub">{{ 'admin.traffic.refreshed' | translate: { time: (snapshot.updatedAt | date:'HH:mm:ss':'+0200') } }}</span>
+        } @else {
+          <span class="scard__sub">{{ 'admin.traffic.publicActivity' | translate }}</span>
+        }
       </div>
+    </a>
+
+    <div class="scard">
+      <div class="scard__head">
+        <span class="scard__label">{{ 'admin.traffic.watchingNow' | translate }}</span>
+        <span class="live-status" [class.live-status--current]="liveState() === 'live'">{{ ('admin.traffic.state.' + liveState()) | translate }}</span>
+      </div>
+      <div class="scard__value">
+        @if (liveState() === 'loading') { <span class="skel skel-lg"></span> }
+        @else { {{ (live()?.activeViewers | number) ?? '—' }} }
+      </div>
+      <div class="scard__footer"><span class="scard__sub">{{ 'admin.traffic.measuredPlayback' | translate }}</span></div>
     </div>
 
     <!-- Total views -->
     <a routerLink="/admin/reports" class="scard">
       <div class="scard__head">
-        <span class="scard__label">{{ 'admin.dashboard.stats.totalViews' | translate }}</span>
+          <span class="scard__label">{{ 'admin.traffic.recordedViews' | translate }}</span>
         <div class="scard__icon scard__icon--purple">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
         </div>
       </div>
       <div class="scard__value">
         @if (loadingOverview()) { <span class="skel skel-lg"></span> }
-        @else { {{ fmtNum(overview()?.total_views ?? 0) }} }
+        @else { {{ fmtNum(overview()?.measured_film_views) }} }
       </div>
       <div class="scard__footer">
-        <span class="scard__sub">{{ 'admin.dashboard.stats.filmViews' | translate }}</span>
+        <span class="scard__sub">{{ 'admin.traffic.measuredPlayback' | translate }}</span>
         <svg class="scard__arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
       </div>
     </a>
@@ -312,14 +331,14 @@
     <div class="chart-hd">
       <div>
         <h2 id="revenue-trend-title">{{ 'admin.dashboard.chart.title' | translate }}</h2>
-        <p class="chart-sub">{{ 'admin.dashboard.chart.subtitle' | translate }}</p>
+        <p class="chart-sub">{{ 'admin.traffic.financeTrend' | translate }}</p>
         @if (!loadingTrend()) {
           @if (chartSummary(); as summary) {
             <div class="chart-summary" aria-live="polite">
               <span class="chart-summary__peak">{{ 'admin.dashboard.chart.peak' | translate: { month: summary.peakMonth, value: exactCurrency(summary.peakValue) } }}</span>
               <span>{{ 'admin.dashboard.chart.current' | translate }}: <strong>{{ summary.currentValue === null ? ('admin.dashboard.chart.unavailable' | translate) : exactCurrency(summary.currentValue) }}</strong></span>
               @if (summary.change !== null) {
-                <span class="chart-summary__change" [class.chart-summary__down]="summary.change < 0">{{ summary.change > 0 ? '↑' : summary.change < 0 ? '↓' : '→' }} {{ summary.change > 0 ? '+' : '' }}{{ summary.change }}% {{ 'admin.dashboard.chart.compared' | translate: { month: summary.baselineMonth } }}</span>
+                <span class="chart-summary__change" [class.chart-summary__down]="summary.change < 0">{{ summary.change > 0 ? '↑' : summary.change < 0 ? '↓' : '→' }} {{ summary.change > 0 ? '+' : '' }}{{ summary.change }}% {{ 'admin.dashboard.chart.completedComparison' | translate: { month: summary.baselineMonth } }}</span>
               } @else {
                 <span>{{ 'admin.dashboard.chart.noBaseline' | translate }}</span>
               }
@@ -330,7 +349,7 @@
       <div class="chart-tabs" role="group" [attr.aria-label]="'admin.dashboard.chart.title' | translate">
         <button type="button" [attr.aria-pressed]="activeTab() === 'revenue'" [class.active]="activeTab() === 'revenue'" (click)="setTab('revenue')">{{ 'admin.dashboard.chart.tabRevenue' | translate }}</button>
         <button type="button" [attr.aria-pressed]="activeTab() === 'commission'" [class.active]="activeTab() === 'commission'" (click)="setTab('commission')">{{ 'admin.dashboard.chart.tabCommission' | translate }}</button>
-        <button type="button" [attr.aria-pressed]="activeTab() === 'producer'" [class.active]="activeTab() === 'producer'" (click)="setTab('producer')">{{ 'admin.dashboard.chart.tabPayouts' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'producer'" [class.active]="activeTab() === 'producer'" (click)="setTab('producer')">{{ 'admin.dashboard.chart.earnings' | translate }}</button>
       </div>
     </div>
     @if (!loadingTrend() && trend().length) {
@@ -371,6 +390,8 @@
             <span class="skel" style="width: 68px; height: 12px; margin-left: auto"></span>
           </div>
         }
+      } @else if (!txHistory()) {
+        <p class="empty-msg">{{ 'admin.traffic.transactionsUnavailable' | translate }}</p>
       } @else if (recentPayments().length === 0) {
         <p class="empty-msg">{{ 'admin.dashboard.recentPayments.empty' | translate }}</p>
       } @else {
@@ -382,7 +403,7 @@
               <span class="act-movie">{{ p.movie_title }}</span>
             </div>
             <div class="act-right">
-              <span class="act-amount">{{ fmt(p.amount) }}</span>
+              <span class="act-amount">{{ fmt(p.amount) }} @if (p.simulated) { · {{ 'payment.simulated' | translate }} }</span>
               <span class="act-date">{{ fmtDate(p.created_at) }}</span>
             </div>
           </div>

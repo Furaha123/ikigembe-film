@@ -19,3 +19,23 @@
   &:disabled { color: #71717a; cursor: default; }
 }
 .menu-trigger:focus-visible, .menu-item:focus-visible { outline: 2px solid #c3a250; outline-offset: -2px; }
+
+:host(.report-action-menu) {
+  .menu-trigger { border-color: #3f3f46; background: #111114; }
+  .menu-trigger:hover { background: #27272a; color: #fafafa; }
+  .menu-trigger[aria-expanded='true'] { border-color: #c3a250; background: #c3a250; color: #09090b; }
+  .menu-trigger[aria-expanded='true']:hover { background: #ab893c; }
+  .menu-trigger[aria-expanded='true']:focus-visible { outline-color: #09090b; }
+  .action-menu { border-color: #3f3f46; }
+  .menu-item.destructive:not(:disabled) {
+    color: #fca5a5;
+    &:hover, &:focus-visible { background: rgb(248 113 113 / .12); color: #fecaca; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-trigger, .menu-item { transition: background-color 150ms, border-color 150ms, color 150ms; }
+    .action-menu:popover-open {
+      transition: opacity 150ms, transform 150ms;
+      @starting-style { opacity: 0; transform: translateY(-3px); }
+    }
+  }
+}

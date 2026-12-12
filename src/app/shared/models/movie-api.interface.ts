@@ -57,6 +57,8 @@ export interface ProducerProfile {
   id: number;
   name: string;
   bio?: string | null;
+  avatar_url?: string | null;
+  cover_url?: string | null;
 }
 
 export interface ProducerMoviesResponse {
@@ -144,6 +146,9 @@ export interface WatchProgressPayload {
   duration_seconds: number;
   watch_session_id?: string;
   watched_seconds?: number;
+  playback_sample?: boolean;
+  playback_reason?: PlaybackProgressReason;
+  analytics?: import('../../core/services/analytics.service').VisitorContext;
 }
 
 export interface WatchProgressResponse extends WatchProgressPayload {
@@ -152,7 +157,7 @@ export interface WatchProgressResponse extends WatchProgressPayload {
   last_watched_at: string | null;
 }
 
-export type PlaybackProgressReason = 'interval' | 'pause' | 'ended' | 'close' | 'unload';
+export type PlaybackProgressReason = 'started' | 'resumed' | 'interval' | 'buffering' | 'pause' | 'ended' | 'close' | 'unload';
 
 /** Emitted by the video player; `unload` means the page is being hidden or closed. */
 export interface PlaybackProgress {

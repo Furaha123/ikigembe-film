@@ -7,6 +7,7 @@ const BASE = `${environment.apiUrl}/admin/dashboard`;
 
 export type LedgerStatus = 'Pending' | 'Completed' | 'Failed' | 'Refunded';
 export type LedgerPurpose = 'movie' | 'actor_membership' | 'producer_plan' | 'casting_announcement' | 'actor_video' | 'actor_search';
+export type PaymentChannel = 'momo' | 'card' | 'demo' | 'unknown';
 export type RefundState = 'none' | 'in_progress' | 'partial' | 'refunded';
 export type RefundMethod = 'provider' | 'manual';
 export type RefundStatus = 'requested' | 'processing' | 'completed' | 'failed';
@@ -48,6 +49,7 @@ export interface LedgerRow {
   status: LedgerStatus;
   failure_reason: string | null;
   gateway: string;
+  payment_channel?: PaymentChannel;
   gateway_status: string | null;
   payer_phone: string | null;
   created_at: string;
@@ -88,7 +90,7 @@ export interface RefundRow {
 }
 
 export interface PaymentDetail extends LedgerRow {
-  benefit: { kind: string; id: number; label: string; state: string } | null;
+  benefit: { kind: string; id: number; label: string; state: string; expires_at?: string | null; title?: string } | null;
   refunds: RefundRow[];
   refundable_amount: number;
   provider_refunds_supported: boolean;

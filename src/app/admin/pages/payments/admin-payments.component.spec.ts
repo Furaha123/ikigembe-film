@@ -1,4 +1,5 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ToastService } from '../../../shared/services/toast.service';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, Subject } from 'rxjs';
@@ -52,6 +53,24 @@ describe('AdminPaymentsComponent', () => {
     expect(text).toContain('1,000');
   });
 
+  it('renders the channel beside a separate demo indicator in the table', () => {
+    api.ledger.and.returnValue(of({ ...PAGE, results: [
+      ROW,
+      { ...ROW, id: 10, gateway: 'dpo', payment_channel: 'card' },
+      { ...ROW, id: 11, gateway: 'demo', payment_channel: 'momo', simulated: true },
+    ] }));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+
+    const badges = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody app-payment-channel-badge');
+    const labels = Array.from(badges, badge => Array.from(badge.querySelectorAll('span > span'), label => label.textContent?.trim()));
+    expect(labels).toEqual([
+      ['admin.payments.channel.momo'],
+      ['admin.payments.channel.card'],
+      ['admin.payments.channel.momo', 'admin.payments.channel.demo'],
+    ]);
+  });
+
   it('renders all four summaries from the latest filtered response', () => {
     const older = new Subject<LedgerPage>();
     const latest = new Subject<LedgerPage>();
@@ -82,7 +101,7 @@ describe('AdminPaymentsComponent', () => {
   });
 });
 
-describe('PaymentDetailDrawerComponent (refunds)', () => {
+describe('PaymentDetailDrawerComponent', () => {
   let fixture: ComponentFixture<PaymentDetailDrawerComponent>;
   let api: jasmine.SpyObj<AdminPaymentsService>;
   const DETAIL: PaymentDetail = {
@@ -117,4 +136,89 @@ describe('PaymentDetailDrawerComponent (refunds)', () => {
     cmp.submitRefund();
     expect(api.requestRefund).toHaveBeenCalledOnceWith(9, { amount: 400, reason: 'Playback failed', method: 'manual' });
   });
+
+  it('shows net after refunds alongside the method badge and groups payment details', () => {
+    fixture.componentInstance.detail.set({
+      ...DETAIL, refunded_amount: 400, gateway: 'dpo', payment_channel: 'card',
+      benefit: { kind: 'actor_membership', id: 3, label: 'Actor membership', state: 'active', expires_at: '2026-12-31T10:00:00Z' },
+    });
+    fixture.detectChanges();
+
+    const drawer = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    expect(drawer.querySelector('header app-payment-channel-badge')?.textContent).toContain('admin.payments.channel.card');
+    expect(drawer.querySelector('dl dd')?.textContent).toContain('RWF 1,000');
+    expect(drawer.querySelector('dl div:last-child dd')?.textContent).toContain('RWF 600');
+    expect(drawer.querySelector('[aria-labelledby="pd-customer"]')?.textContent).toContain('admin.payments.benefitExpires');
+    expect(drawer.querySelector('[aria-labelledby="pd-provider"]')?.textContent).toContain('admin.fees.fee');
+    expect(drawer.querySelector('[aria-labelledby="pd-refunds"]')?.textContent).toContain('admin.payments.noRefunds');
+  });
+
+  it('opens an opaque modal with a sticky header and keeps it open through the exit transition', fakeAsync(() => {
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    const panel = dialog.querySelector<HTMLElement>('.drawer')!;
+    const close = dialog.querySelector<HTMLButtonElement>('header button')!;
+    const closed = jasmine.createSpy('closed');
+    fixture.componentInstance.closed.subscribe(closed);
+
+    expect(dialog.matches(':modal')).toBeTrue();
+    expect(getComputedStyle(panel).backgroundColor).toBe('rgb(17, 17, 20)');
+    expect(getComputedStyle(dialog.querySelector('header')!).position).toBe('sticky');
+    panel.click();
+    expect(fixture.componentInstance.closing()).toBeFalse();
+
+    close.click();
+    fixture.detectChanges();
+    expect(dialog.open).toBeTrue();
+    expect(panel.inert).toBeTrue();
+    expect(closed).not.toHaveBeenCalled();
+    panel.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'transform' }));
+    tick(350);
+    expect(dialog.open).toBeFalse();
+    expect(closed).toHaveBeenCalledTimes(1);
+  }));
+
+  it('styles the financial summary at wide and narrow drawer widths', () => {
+    fixture.componentInstance.detail.set({
+      ...DETAIL, amount: 123456789, reference: 'reference-'.repeat(16),
+      user: { ...DETAIL.user, email: 'longcustomername'.repeat(8) + '@example.com' },
+    });
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.drawer')!;
+    const summary = panel.querySelector<HTMLElement>('.payment-summary')!;
+    const columns = () => getComputedStyle(summary).gridTemplateColumns.split(' ').length;
+    panel.style.width = '560px';
+    expect(getComputedStyle(summary).display).toBe('grid');
+    expect(columns()).toBe(3);
+    panel.style.width = '320px';
+    expect(columns()).toBe(1);
+    expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+  });
+
+  for (const [label, dismiss] of [
+    ['backdrop', (dialog: HTMLDialogElement) => dialog.click()],
+    ['Escape', (dialog: HTMLDialogElement) => dialog.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', bubbles: true, cancelable: true,
+    }))],
+  ] as const) {
+    it(`dismisses with ${label}`, fakeAsync(() => {
+      const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+      dismiss(dialog);
+      expect(fixture.componentInstance.closing()).toBeTrue();
+      tick(350);
+      expect(dialog.open).toBeFalse();
+    }));
+  }
+
+  it('shows a toast in the drawer after copying the reference', fakeAsync(() => {
+    const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    const copy = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.drawer-body button')!;
+    copy.click();
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(write).toHaveBeenCalledOnceWith(DETAIL.reference);
+    expect(copy.textContent?.trim()).toBe('admin.payments.copyReference');
+    expect(TestBed.inject(ToastService).activeOutlet()).toBe(fixture.componentInstance.toastOutlet);
+    expect(fixture.nativeElement.querySelector('.toast__message')?.textContent.trim()).toBe('admin.payments.referenceCopied');
+    tick(4200);
+  }));
 });

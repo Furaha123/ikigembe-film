@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { forkJoin, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
   DashboardOverview,
@@ -9,6 +9,7 @@ import {
   AdminUserFilters,
   AdminUserPage,
   AdminUserRow,
+  AdminUserStatus,
   CreateAdminPayload,
   ProducerItem,
   ProducerReport,
@@ -39,6 +40,25 @@ import { environment } from '../../../environments/environment';
 const BASE = environment.apiUrl;
 export type ProducerOption = Pick<ProducerItem, 'id' | 'name' | 'studio_name'>;
 
+export interface AdminAuthorizationAccount {
+  id: number;
+  name: string;
+  email: string | null;
+  status: AdminUserStatus;
+  is_staff: boolean;
+  is_superuser: boolean;
+  has_full_access: boolean;
+  has_direct_permissions: boolean;
+}
+
+export type AdminAccountSearchResult = Pick<AdminAuthorizationAccount, 'id' | 'name' | 'email'>;
+
+export interface AdminAuthorization {
+  account: AdminAuthorizationAccount;
+  groups: string[];
+  grantable_groups: string[];
+  read_only_reason: 'self' | 'protected' | null;
+}
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
@@ -65,17 +85,20 @@ export class AdminService {
 
 
   getAdminAuthorization(id: number) {
-    const users = BASE + '/admin/dashboard/users/';
-    return forkJoin({
-      options: this.http.get<{ grantable_groups: string[] }>(users + 'delegation/'),
-      authorization: this.http.get<{ groups: string[] }>(users + id + '/authorization/'),
-    }).pipe(map(({ options, authorization }) => ({
-      choices: options.grantable_groups, groups: authorization.groups,
-    })));
+    return this.http.get<AdminAuthorization>(`${BASE}/admin/dashboard/users/${id}/authorization/`);
   }
 
-  setAdminGroups(id: number, groups: string[]) {
-    return this.http.put<{ groups: string[] }>(BASE + '/admin/dashboard/users/' + id + '/authorization/', { groups });
+  searchAdminAccounts(search: string) {
+    return this.http.get<AdminAccountSearchResult[]>(
+      `${BASE}/admin/dashboard/users/authorization/search/`, { params: { search } },
+    );
+  }
+
+  setAdminGroups(id: number, groups: string[], expectedGroups: string[]) {
+    return this.http.put<{ groups: string[] }>(`${BASE}/admin/dashboard/users/${id}/authorization/`, {
+      groups,
+      expected_groups: expectedGroups,
+    });
   }
 
   createAdmin(payload: CreateAdminPayload): Observable<AdminUserRow> {
@@ -150,9 +173,10 @@ export class AdminService {
   }
 
   // Movies catalog
-  getMovies(): Observable<AdminMovie[]> {
-    return this.http.get<{ results: AdminMovie[] }>(`${BASE}/movies/discover/`).pipe(
-      map(res => res.results)
+  getMovies(page = 1) {
+    const params = new HttpParams().set('page', page);
+    return this.http.get<{ page: number; results: AdminMovie[]; total_results: number; total_pages: number }>(
+      `${BASE}/movies/discover/`, { params },
     );
   }
 
@@ -293,7 +317,7 @@ export class AdminService {
     startDate?: string,
     endDate?: string
   ): Observable<{ trend: RevenueTrendItem[] }> {
-    let url = `${BASE}/admin/dashboard/reports/revenue-trend/?period=${period}`;
+    let url = `${BASE}/admin/dashboard/reports/revenue-trend/?period=${period}&basis=booked`;
     if (startDate) url += `&start_date=${startDate}`;
     if (endDate)   url += `&end_date=${endDate}`;
     return this.http.get<{ trend: RevenueTrendItem[] }>(url);

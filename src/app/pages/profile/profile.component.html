@@ -6,11 +6,80 @@
 
   @if (userRole() === 'Producer') {
     <nav class="settings-tabs" aria-label="Settings">
-      <a routerLink="/producer/settings" [class.active]="!billingTab()" [attr.aria-current]="!billingTab() ? 'page' : null">{{ 'profile.account.title' | translate }}</a>
+      <a routerLink="/producer/settings" [class.active]="!billingTab() && !publicProfileTab()" [attr.aria-current]="!billingTab() && !publicProfileTab() ? 'page' : null">{{ 'profile.account.title' | translate }}</a>
+      <a routerLink="/producer/settings" [queryParams]="{tab: 'public-profile'}" [class.active]="publicProfileTab()" [attr.aria-current]="publicProfileTab() ? 'page' : null">{{ 'profile.publicBio.title' | translate }}</a>
       <a routerLink="/producer/settings" [queryParams]="{tab: 'billing'}" [class.active]="billingTab()" [attr.aria-current]="billingTab() ? 'page' : null">{{ 'finance.billing' | translate }}</a>
     </nav>
   }
-  @if (userRole() !== 'Producer' || !billingTab()) {
+  @if (userRole() === 'Producer' && publicProfileTab()) {
+    <section class="card" aria-labelledby="public-profile-title">
+      <h2 class="card-title" id="public-profile-title">{{ 'profile.publicBio.title' | translate }}</h2>
+      <p class="card-desc" id="public-bio-help">{{ 'profile.publicBio.help' | translate }}</p>
+      @if (publicBioLoadState() === 'error') {
+        <p class="error-msg" role="alert">{{ 'profile.publicBio.loadFailed' | translate }}</p>
+        <button type="button" class="btn" (click)="loadPublicBio()">{{ 'profile.publicBio.retry' | translate }}</button>
+      } @else if (publicBioLoadState() === 'ready') {
+        <a class="public-profile-link" [routerLink]="['/producers', editableProfile()?.id]">
+          {{ 'profile.publicBio.viewProfile' | translate }}
+        </a>
+        <form (submit)="$event.preventDefault(); savePublicBio()" class="edit-profile-form">
+          <div class="field">
+            <label for="public-display-name">{{ 'profile.publicBio.displayName' | translate }}</label>
+            <input id="public-display-name" type="text" maxlength="150" [formControl]="displayName"
+              [placeholder]="editableProfile()?.name ?? ''" [readOnly]="publicBioSaveState() === 'saving'"
+              (input)="publicBioSaveState.set('idle')" />
+          </div>
+          <div class="profile-images">
+            @for (field of imageFields; track field) {
+              <div class="field">
+                <label [for]="'profile-image-' + field">{{ ('profile.publicBio.' + field) | translate }}</label>
+                <div class="profile-image-preview" [class.profile-image-preview--avatar]="field === 'avatar'">
+                  @if (profileImage(field); as image) {
+                    @for (url of [image]; track url) {
+                      <img [src]="url" alt="" (error)="profileImageFailed(field, preview)" #preview />
+                    }
+                  }
+                </div>
+                <input [id]="'profile-image-' + field" type="file" accept="image/jpeg,image/png,image/webp"
+                  [disabled]="publicBioSaveState() === 'saving'"
+                  [attr.aria-invalid]="imageEdits()[field].error || null"
+                  aria-describedby="public-image-formats"
+                  (change)="selectProfileImage(field, picker)" #picker />
+                @if (profileImage(field) || imageEdits()[field].error) {
+                  <button class="btn profile-image-remove" type="button" [disabled]="publicBioSaveState() === 'saving'"
+                    (click)="removeProfileImage(field)">{{ ('profile.publicBio.remove_' + field) | translate }}</button>
+                }
+                @if (imageEdits()[field].error) {
+                  <span class="field-error" role="alert">{{ 'profile.publicBio.imageInvalid' | translate }}</span>
+                }
+              </div>
+            }
+          </div>
+          <p id="public-image-formats" class="info-label">{{ 'profile.publicBio.imageFormats' | translate }}</p>
+          <div class="field">
+            <label for="public-bio">{{ 'profile.publicBio.label' | translate }}</label>
+            <textarea id="public-bio" rows="5" [formControl]="publicBio"
+              [readOnly]="publicBioSaveState() === 'saving'"
+              [attr.aria-invalid]="publicBio.touched && !publicBioValid ? 'true' : null"
+              aria-describedby="public-bio-help public-bio-count public-bio-length"
+              (input)="publicBioSaveState.set('idle')"></textarea>
+            <span id="public-bio-count" class="info-label">{{ publicBioLength }}/400</span>
+            <span id="public-bio-length" [class.field-error]="publicBio.touched && !publicBioValid">
+              {{ 'profile.publicBio.length' | translate }}
+            </span>
+          </div>
+          <div class="edit-actions">
+            <button type="submit" class="btn gold" [disabled]="publicBioSaveState() === 'saving'">
+              {{ (publicBioSaveState() === 'saving' ? 'profile.account.saving' : 'profile.account.saveChanges') | translate }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p role="status">{{ 'profile.publicBio.loading' | translate }}</p>
+      }
+    </section>
+  }
+  @if (userRole() !== 'Producer' || (!billingTab() && !publicProfileTab())) {
   <!-- ── Account Info ── -->
   <section class="card">
     <div class="card-header-row">

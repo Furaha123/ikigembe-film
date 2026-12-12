@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AdminPaymentsService, AuditFilters, AuditPage } from '../../services/admin-payments.service';
+import { AdminPaymentsService, AuditEntry, AuditFilters, AuditPage } from '../../services/admin-payments.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 
 /** Read-only audit trail with server-side filters and pagination (filter state in the URL). */
@@ -12,7 +12,7 @@ import { apiErrorMessage } from '../../../shared/utils/api-error';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './admin-audit-log.component.html',
-  styleUrl: '../payments/admin-payments.component.scss',
+  styleUrls: ['../payments/admin-payments.component.scss', './admin-access-audit.scss'],
 })
 export class AdminAuditLogComponent implements OnInit {
   private readonly api = inject(AdminPaymentsService);
@@ -73,5 +73,16 @@ export class AdminAuditLogComponent implements OnInit {
 
   json(value: unknown): string {
     return JSON.stringify(value, null, 2);
+  }
+
+  permissionChange(entry: AuditEntry): { before: string[]; after: string[] } | null {
+    const { before_groups, after_groups } = entry.detail;
+    return entry.action === 'update_admin_groups' && this.isGroupList(before_groups) && this.isGroupList(after_groups)
+      ? { before: before_groups, after: after_groups }
+      : null;
+  }
+
+  private isGroupList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every(group => typeof group === 'string');
   }
 }

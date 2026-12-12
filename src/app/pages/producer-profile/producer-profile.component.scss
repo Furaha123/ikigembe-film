@@ -56,7 +56,6 @@ main {
   height: 100%;
   object-fit: cover;
   object-position: center 40%;
-  filter: saturate(.85);
 }
 
 .pp-profile {
@@ -70,6 +69,8 @@ main {
 }
 
 .pp-avatar {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -82,6 +83,14 @@ main {
   color: #e2c785;
   font-size: clamp(1.375rem, 4vw, 2.25rem);
   font-weight: 700;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .pp-profile__identity {
@@ -181,6 +190,10 @@ main {
 
 .pp-films-section {
   padding-block: clamp(1.75rem, 4vw, 2.5rem) 4rem;
+  max-width: none;
+  padding-inline: 3.5rem;
+
+  @media (max-width: 599px) { padding-inline: 1rem; }
 }
 
 .pp-films-header {
@@ -211,112 +224,13 @@ main {
 // ── Movie grid ────────────────────────────────────────────────────────────────
 .pp-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
 
-  @media (max-width: 1200px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 780px)  { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 480px)  { grid-template-columns: minmax(0, 1fr); }
-}
-
-.pp-card {
-  display: flex;
-  flex-direction: column;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
-
-  &:hover {
-    .pp-card-poster {
-      transform: scale(1.03);
-    }
-    .pp-card-overlay {
-      opacity: 1;
-    }
-  }
-}
-
-.pp-card-poster {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-  transition: transform 0.25s ease;
-  background: #1a1a2e;
-  aspect-ratio: 2 / 3;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-}
-
-.pp-card-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.52);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.22s;
-}
-
-.pp-play-circle {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: rgba(195, 162, 80, 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.18s;
-
-  .pp-card:hover & {
-    transform: scale(1.08);
-  }
-}
-
-.pp-badge {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-
-  &--free {
-    background: #2a6e3f;
-    color: #7fffad;
-  }
-}
-
-.pp-card-info {
-  padding: 0.65rem 0.25rem 0;
-}
-
-.pp-card-title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #e5e5e5;
-  margin: 0 0 0.3rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pp-card-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  color: #888;
+  @media (max-width: 599px) { gap: 8px; }
+  @media (min-width: 900px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 1200px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (min-width: 1500px) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 // ── Pagination ────────────────────────────────────────────────────────────────
@@ -393,7 +307,7 @@ main {
   text-align: center;
   padding: 4rem 2rem;
 
-  h2 {
+  h1 {
     font-size: 1.5rem;
     font-weight: 700;
     color: #fff;
@@ -458,7 +372,7 @@ main {
 .pp-skeleton-poster {
   @extend %shimmer-base;
   width: 100%;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 4 / 5;
 }
 
 .pp-skeleton-line {

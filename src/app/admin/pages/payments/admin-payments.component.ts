@@ -1,3 +1,4 @@
+import { PaymentChannelBadgeComponent } from './payment-channel-badge.component';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -43,7 +44,7 @@ export function filtersFromParams(params: ParamMap): LedgerFilters {
 @Component({
   selector: 'app-admin-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, PaymentDetailDrawerComponent],
+  imports: [PaymentChannelBadgeComponent, CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, PaymentDetailDrawerComponent],
   templateUrl: './admin-payments.component.html',
   styleUrl: './admin-payments.component.scss',
 })

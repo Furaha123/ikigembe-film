@@ -1,4 +1,70 @@
 {
+  "admin": {
+    "infoAbout": "À propos de {{topic}}",
+    "monthlyReports": {
+      "filterMonth": "Filtrer par période",
+      "filter": "Appliquer le filtre",
+      "allMonths": "Tous les mois",
+      "version": "Version {{version}}",
+      "finalized": "Finalisé",
+      "recipients": "Destinataires des rapports",
+      "recipientHelp": "Saisissez une adresse par ligne. Chaque destinataire doit avoir un accès actif aux finances.",
+      "saveRecipients": "Enregistrer les destinataires",
+      "recipientsSaved": "Destinataires enregistrés.",
+      "regenerationReason": "Motif de la nouvelle version",
+      "regenerate": "Créer une nouvelle version",
+      "reportReady": "Le rapport est prêt.",
+      "email": "Envoi du rapport",
+      "refreshEmail": "Actualiser le statut",
+      "resend": "Renvoyer le lien",
+      "emailUpdated": "Statut d’envoi actualisé.",
+      "attempts": "Tentatives {{count}}",
+      "noEmail": "Aucun envoi enregistré pour cette version.",
+      "unavailable": "Indisponible",
+      "accountingTitle": "Détails financiers (RWF)",
+      "adjustments": "Ajustements enregistrés",
+      "allocationState": {
+        "closed": "Clôturée",
+        "provisional": "Provisoire",
+        "blocked": "Bloquée"
+      },
+      "emailState": {
+        "pending": "En attente",
+        "accepted": "Accepté par le service d’envoi",
+        "delivered": "Livraison confirmée",
+        "failed": "Échec",
+        "captured": "Capturé en mode démo",
+        "deferred": "Livraison retardée",
+        "bounced": "Rejeté par le serveur destinataire",
+        "complained": "Signalé comme indésirable"
+      },
+      "accounting": {
+        "simulated_payouts": "Virements simulés inclus dans les paiements",
+        "unrecorded_fee_payments": "Ventes sans frais de prestataire enregistrés (nombre)",
+        "membership_net": "Revenu net des adhésions (inclus dans les ventes)",
+        "advertising": "Recettes publicitaires enregistrées",
+        "expenses": "Dépenses d’exploitation enregistrées",
+        "chargebacks": "Rétrofacturations enregistrées",
+        "net_after_recorded_charges": "Ventes après déduction des frais connus et des rétrofacturations",
+        "producer_earnings": "Revenus des producteurs",
+        "platform_commission": "Part de la plateforme après impôts",
+        "payouts": "Virements aux producteurs payés ce mois",
+        "outstanding": "Relevés clôturés restant à régler en fin de mois",
+        "allocation_difference": "Écart entre le net comptabilisé et les allocations clôturées",
+        "unbooked_payments": "Paiements confirmés absents du registre (nombre)",
+        "unbooked_refunds": "Remboursements confirmés absents du registre (nombre)",
+        "prior_sale_refunds": "Remboursements d’anciennes ventes comptabilisés ce mois",
+        "deferred_ledger_delta": "Écritures antérieures constatées ce mois",
+        "deferred_fee_delta": "Frais antérieurs constatés ce mois"
+      },
+      "adjustmentKind": {
+        "advertising": "Recette publicitaire",
+        "expense": "Dépense d’exploitation",
+        "chargeback": "Rétrofacturation",
+        "discrepancy": "Écart de rapprochement"
+      }
+    }
+  },
   "producerUi": {
     "layout": {
       "changeLanguage": "Changer de langue"

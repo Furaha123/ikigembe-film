@@ -100,6 +100,42 @@ $muted: #888;
 .hero-pin-indicator { display: inline-flex; align-items: center; color: #71717a; &.pinned { color: #c3a250; } }
 .films-page .page-header { margin-bottom: 1rem; }
 .films-page .tabs { margin-bottom: 1rem; }
+.films-page .page-header h1 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.55rem;
+}
+.catalog-total {
+  color: #c3a250;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.films-page :is(.add-btn, .tab, .page-btn):focus-visible {
+  outline: 2px solid #c3a250;
+  outline-offset: 3px;
+}
+.films-page .catalog-table {
+  thead { background: #202024; }
+  th:first-child { width: 8%; }
+  th:nth-child(2) { width: 23%; }
+  th:nth-child(7) { text-align: center; }
+  td:first-child, td:nth-child(5) { font-variant-numeric: tabular-nums; }
+}
+.catalog-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 0.75rem;
+  color: #d4d4d8;
+}
+.catalog-pagination .page-btn { font-size: 1.25rem; }
+.catalog-pagination .page-info { font-variant-numeric: tabular-nums; }
 
 /* ── Tabs ── */
 .tabs {

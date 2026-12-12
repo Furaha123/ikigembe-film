@@ -8,6 +8,7 @@ import { AdminFinanceService, MonthlyReport } from '../../services/admin-finance
 
 const REPORT: MonthlyReport = {
   id: 3, month: '2026-09', generated_at: '2026-10-01T00:10:00+02:00', generated_by: null, partial: false, net: 21000,
+  version: 1, finalized: true, reason: '',
   data: {
     schema: 1, month: '2026-09', timezone: 'Africa/Kigali', starts_at: '', ends_at: '', generated_at: '', partial: false,
     finance_period: null,
@@ -28,7 +29,8 @@ describe('AdminMonthlyReportsComponent', () => {
   let api: jasmine.SpyObj<AdminFinanceService>;
 
   beforeEach(async () => {
-    api = jasmine.createSpyObj('AdminFinanceService', ['reports', 'report', 'generateReport', 'reportFile']);
+    api = jasmine.createSpyObj('AdminFinanceService', ['reports', 'report', 'generateReport', 'reportFile', 'reportRecipients']);
+    api.reportRecipients.and.returnValue(of({ addresses: [] }));
     await TestBed.configureTestingModule({
       imports: [AdminMonthlyReportsComponent],
       providers: [provideRouter([]), provideTranslateService(), { provide: AdminFinanceService, useValue: api }],
@@ -53,6 +55,15 @@ describe('AdminMonthlyReportsComponent', () => {
     expect(api.report).toHaveBeenCalledWith(3);
     expect(el.textContent).toContain('Umurage');
     expect(el.textContent).toContain('1,000');
+  });
+
+  it('requests history for the selected period', () => {
+    api.reports.and.returnValue(of({ results: [REPORT] }));
+    api.report.and.returnValue(of(REPORT));
+    create();
+    fixture.componentInstance.filterMonth = '2026-09';
+    fixture.componentInstance.applyFilter();
+    expect(api.reports).toHaveBeenCalledWith('2026-09');
   });
 
   it('shows the API error when generating fails', () => {

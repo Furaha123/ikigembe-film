@@ -125,6 +125,12 @@ export interface MonthlyRevenueRow {
 }
 
 /** Frozen report snapshot (apps/finance/reports.py on the API). */
+type MonthlyAccountingKey =
+  | 'membership_net' | 'advertising' | 'expenses' | 'chargebacks' | 'net_after_recorded_charges'
+  | 'producer_earnings' | 'platform_commission' | 'payouts' | 'simulated_payouts' | 'outstanding' | 'allocation_difference'
+  | 'unbooked_payments' | 'unbooked_refunds' | 'unrecorded_fee_payments' | 'prior_sale_refunds'
+  | 'deferred_ledger_delta' | 'deferred_fee_delta';
+
 export interface MonthlyReportData {
   schema: number;
   month: string;
@@ -136,6 +142,11 @@ export interface MonthlyReportData {
   finance_period: { status: 'open' | 'closed'; closed_at: string | null } | null;
   revenue: MonthlyRevenueRow[];
   revenue_totals: Omit<MonthlyRevenueRow, 'category' | 'label'>;
+  accounting?: {
+    allocation_status: 'closed' | 'provisional' | 'blocked';
+    allocation_issues: string[];
+    adjustments: { kind: string; amount: number; reference: string; occurred_at: string; note: string }[];
+  } & Record<MonthlyAccountingKey, number | null>;
   top_films: { movie_id: number; title: string; purchases: number; net: number; plays: number;
                /** Schema 3+: distinct accounts that started it, and completed views (>= 90 %). */
                unique_viewers?: number; completions?: number }[];
@@ -169,10 +180,17 @@ export interface MonthlyReportSummary {
   generated_by: string | null;
   partial: boolean;
   net: number;
+  version: number;
+  finalized: boolean;
+  reason: string;
 }
 
 export interface MonthlyReport extends MonthlyReportSummary {
   data: MonthlyReportData;
+  email?: {
+    id: number; to: string; attempts: number; status: string; delivery_status: string;
+    accepted_at: string | null; delivery_updated_at: string | null; queued_at: string;
+  }[];
 }
 
 /** Revenue periods, allocations (tax → operations → contract split) and producer statements. */
@@ -223,8 +241,21 @@ export class AdminFinanceService {
     return this.http.get<{ results: MonthlyReportSummary[] }>(`${BASE}/reports/`, { params });
   }
 
-  generateReport(month: string): Observable<MonthlyReport> {
-    return this.http.post<MonthlyReport>(`${BASE}/reports/`, { month });
+  generateReport(month: string, regeneration?: { reason: string; request_id: string }): Observable<MonthlyReport> {
+    const body = regeneration ? { month, regenerate: true, ...regeneration } : { month };
+    return this.http.post<MonthlyReport>(`${BASE}/reports/`, body);
+  }
+
+  reportRecipients(): Observable<{ addresses: string[] }> {
+    return this.http.get<{ addresses: string[] }>(`${BASE}/reports/recipients/`);
+  }
+
+  saveReportRecipients(addresses: string[]): Observable<{ addresses: string[] }> {
+    return this.http.put<{ addresses: string[] }>(`${BASE}/reports/recipients/`, { addresses });
+  }
+
+  resendReport(id: number, request_id: string): Observable<MonthlyReport> {
+    return this.http.post<MonthlyReport>(`${BASE}/reports/${id}/resend/`, { request_id });
   }
 
   report(id: number): Observable<MonthlyReport> {

@@ -21,11 +21,27 @@ export interface DashboardOverview {
   total_producers: number;
   total_movies: number;
   total_views: number;
+  measured_film_views?: number;
+  finance_kpis?: DashboardFinanceKpis;
   pending_submissions: number;
   total_watch_seconds: number;
   web_visitors: number;
   subscriptions_confirmed: number;
   financials: DashboardFinancials;
+}
+
+export interface DashboardFinanceKpis {
+  filmTotals: { total_revenue: number | null; platform_commission: number | null; producer_share: number | null };
+  real: { film_sales: number; services: number } | null;
+  simulated: { film_sales: number; services: number };
+  filmToday: number | null;
+  filmMonth: number | null;
+  completedPayouts: { real: number; simulated: number; unclassified: number };
+  realPlanPayments: number;
+  simulatedPlanPayments: number;
+  realProviderFees: { actual: number; estimated: number; known_total: number; unknown_payments: number };
+  currentMonth: string;
+  trend: Pick<RevenueTrendItem, 'period_start' | 'total_revenue' | 'platform_commission' | 'producer_share'>[];
 }
 
 export type AdminUserRole = 'Viewer' | 'Producer' | 'Admin';
@@ -231,6 +247,7 @@ export interface PaymentItem {
   movie_title: string;
   amount: number;
   status: string;
+  simulated?: boolean;
   created_at: string;
 }
 

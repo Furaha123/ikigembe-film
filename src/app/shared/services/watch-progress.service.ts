@@ -1,6 +1,7 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { PlaybackProgress, WatchProgressPayload } from '../models/movie-api.interface';
 import { MovieService } from './movie.service';
 
@@ -17,6 +18,7 @@ const MIN_REPORT_SECONDS = 5;
 export class WatchProgressService {
   private readonly movies = inject(MovieService);
   private readonly auth = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly platformId = inject(PLATFORM_ID);
   private lastAcknowledged?: string;
   private latestReport?: string;
@@ -27,6 +29,14 @@ export class WatchProgressService {
     if (!isPlatformBrowser(this.platformId)) return Promise.resolve();
     const payload = this.toPayload(p);
     if (!payload) return Promise.resolve();
+    if (p.watchSession) {
+      payload.playback_sample = true;
+      const analytics = this.analytics.context(`/movie/${movieId}`);
+      if (analytics) {
+        payload.analytics = analytics;
+        payload.playback_reason = p.reason;
+      }
+    }
     const snapshot = p.watchSession ? JSON.stringify([movieId, payload]) : undefined;
     if (snapshot && snapshot === this.lastAcknowledged && snapshot === this.latestReport) return Promise.resolve();
     this.latestReport = snapshot;

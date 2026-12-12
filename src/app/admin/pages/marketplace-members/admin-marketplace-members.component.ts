@@ -3,6 +3,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AdminInfoComponent } from '../../shared/components/admin-info.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import { AdminPlanBadgeComponent } from '../../shared/components/plan-badge.component';
 import {
@@ -36,7 +37,7 @@ export function memberFiltersFromParams(params: ParamMap): MemberFilters {
 @Component({
   selector: 'app-admin-marketplace-members',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, AdminPlanBadgeComponent],
+  imports: [AdminInfoComponent, CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, AdminPlanBadgeComponent],
   templateUrl: './admin-marketplace-members.component.html',
   styleUrls: ['../payments/admin-payments.component.scss', './admin-marketplace-members.component.scss'],
 })

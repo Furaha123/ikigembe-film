@@ -1,5 +1,5 @@
-import { RouterLink } from '@angular/router';
-import { Component, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RevenueTrendComponent }      from './revenue-trend/revenue-trend.component';
@@ -7,11 +7,12 @@ import { TopMoviesComponent }         from './top-movies/top-movies.component';
 import { UserGrowthComponent }        from './user-growth/user-growth.component';
 import { WithdrawalSummaryComponent } from './withdrawal-summary/withdrawal-summary.component';
 import { PayingUsersComponent }       from './paying-users/paying-users.component';
+import { TrafficAnalyticsComponent }  from './traffic-analytics/traffic-analytics.component';
 import { AdPerformanceComponent } from './ad-performance/ad-performance.component';
 import { DatePickerComponent, type DateRange } from '../../../shared/components/date-picker/date-picker';
 import { toLocalDateString } from '../../../shared/utils/local-date';
 
-type ReportKey    = 'revenue' | 'movies' | 'users' | 'withdrawals' | 'paying' | 'ads';
+type ReportKey    = 'revenue' | 'movies' | 'users' | 'withdrawals' | 'paying' | 'traffic' | 'ads';
 type RangePreset  = '7D' | '14D' | '28D' | '1M' | '3M' | '6M' | '1Y';
 
 @Component({
@@ -24,6 +25,7 @@ type RangePreset  = '7D' | '14D' | '28D' | '1M' | '3M' | '6M' | '1Y';
     UserGrowthComponent,
     WithdrawalSummaryComponent,
     PayingUsersComponent,
+    TrafficAnalyticsComponent,
     AdPerformanceComponent,
     DatePickerComponent,
     TranslatePipe,
@@ -39,7 +41,7 @@ export class AdminReportsComponent {
   @ViewChild(WithdrawalSummaryComponent) private withdrawalRef!: WithdrawalSummaryComponent;
   @ViewChild(PayingUsersComponent)       private payingRef!: PayingUsersComponent;
 
-  activeReport  = signal<ReportKey>('revenue');
+  activeReport  = signal<ReportKey>(inject(ActivatedRoute).snapshot.queryParamMap.get('report') === 'traffic' ? 'traffic' : 'revenue');
   showChart     = signal(true);
   sidebarOpen   = signal(true);
   selectedRange = signal<RangePreset | 'custom'>('1Y');
@@ -53,6 +55,7 @@ export class AdminReportsComponent {
     { key: 'movies',      label: 'admin.reports.list.movies.label',      sub: 'admin.reports.list.movies.sub',      color: '#2dd4bf' },
     { key: 'users',       label: 'admin.reports.list.users.label',       sub: 'admin.reports.list.users.sub',       color: '#60a5fa' },
     { key: 'ads', label: 'Campaign performance', sub: 'Impressions, reach, clicks and video', color: '#c3a250' },
+    { key: 'traffic',     label: 'admin.traffic.title',                  sub: 'admin.traffic.reportSubtitle',       color: '#60a5fa' },
     { key: 'withdrawals', label: 'admin.reports.list.withdrawals.label', sub: 'admin.reports.list.withdrawals.sub', color: '#34d399' },
     { key: 'paying',      label: 'admin.reports.list.paying.label',      sub: 'admin.reports.list.paying.sub',      color: '#818cf8' },
   ];
@@ -62,6 +65,7 @@ export class AdminReportsComponent {
     movies:      ['admin.reports.extras.commissionPerMovie', 'admin.reports.extras.revenuePerView', 'admin.reports.extras.uniqueViewers'],
     users:       ['admin.reports.extras.allProducers', 'admin.reports.extras.crossProducerPaying', 'admin.reports.extras.activeUserCount'],
     ads:         ['Reach', 'Click-through rate', 'Video completion rate'],
+    traffic:     ['admin.traffic.visitors', 'admin.traffic.sessions', 'admin.traffic.pageViews'],
     withdrawals: ['admin.reports.extras.withdrawalStatuses', 'admin.reports.extras.monthlyRequestVolume'],
     paying:      ['admin.reports.extras.allUsers', 'admin.reports.extras.perUserHistory', 'admin.reports.extras.contactInfo'],
   };

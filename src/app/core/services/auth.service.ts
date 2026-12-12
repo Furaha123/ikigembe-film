@@ -225,8 +225,9 @@ export class AuthService {
     );
   }
 
-  loginWithGoogle(idToken: string) {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/auth/google/`, { id_token: idToken } as GoogleAuthPayload).pipe(
+  loginWithGoogle(idToken: string, analyticsVisitor?: string) {
+    const payload: GoogleAuthPayload = { id_token: idToken, analytics_visitor: analyticsVisitor };
+    return this.http.post<LoginResponse>(`${this.baseUrl}/auth/google/`, payload).pipe(
       tap((res) => {
         this.storeSession(res);
       })

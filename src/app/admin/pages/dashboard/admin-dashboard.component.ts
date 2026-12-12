@@ -1,20 +1,20 @@
 import {
   ChangeDetectionStrategy, Component, signal, computed, inject, OnInit, OnDestroy,
-  afterRenderEffect, viewChild, ElementRef, PLATFORM_ID,
+  afterRenderEffect, viewChild, ElementRef, NgZone, PLATFORM_ID,
 } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { EMPTY, Subscription, catchError, exhaustMap, fromEvent, merge, startWith, switchMap, timeout, timer } from 'rxjs';
 import {
   Chart, CategoryScale, LinearScale, LogarithmicScale, Tooltip,
   LineController, LineElement, PointElement, Filler,
 } from 'chart.js';
 import { AdminService } from '../../services/admin.service';
 import { AdminFinanceService } from '../../services/admin-finance.service';
-import type { DashboardOverview, RevenueTrendItem, TransactionHistory } from '../../models/admin.interface';
+import { AdminAnalyticsService, LiveAnalytics } from '../../services/admin-analytics.service';
+import type { DashboardOverview, TransactionHistory } from '../../models/admin.interface';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
-import { toLocalDateString } from '../../../shared/utils/local-date';
 
 Chart.register(CategoryScale, LinearScale, LogarithmicScale, Tooltip, LineController, LineElement, PointElement, Filler);
 
@@ -33,16 +33,22 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   private readonly adminService = inject(AdminService);
   private readonly financeService = inject(AdminFinanceService);
   private readonly platformId   = inject(PLATFORM_ID);
+  private readonly doc = inject(DOCUMENT);
+  private readonly zone = inject(NgZone);
+  private readonly analytics = inject(AdminAnalyticsService);
 
   readonly chartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('trendChart');
 
   overview  = signal<DashboardOverview | null>(null);
-  trend     = signal<RevenueTrendItem[]>([]);
+  readonly finance = computed(() => this.overview()?.finance_kpis);
+  readonly trend = computed(() => this.finance()?.trend ?? []);
   txHistory = signal<TransactionHistory | null>(null);
 
   loadingOverview = signal(true);
-  loadingTrend    = signal(true);
+  readonly loadingTrend = this.loadingOverview;
   loadingTx       = signal(true);
+  readonly live = signal<LiveAnalytics | null>(null);
+  readonly liveState = signal<'loading' | 'live' | 'stale' | 'unavailable' | 'disconnected'>('loading');
 
   readonly watchingTime = computed(() => {
     const total = this.overview()?.total_watch_seconds;
@@ -54,7 +60,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   readonly logScale = signal(false);
   readonly metricKey = computed(() => ({ revenue: 'total_revenue', commission: 'platform_commission', producer: 'producer_share' } as const)[this.activeTab()]);
-  readonly metricLabel = computed(() => ({ revenue: 'tabRevenue', commission: 'tabCommission', producer: 'tabPayouts' } as const)[this.activeTab()]);
+  readonly metricLabel = computed(() => ({ revenue: 'tabRevenue', commission: 'tabCommission', producer: 'earnings' } as const)[this.activeTab()]);
   readonly orderedTrend = computed(() => [...this.trend()].sort((a, b) => a.period_start.localeCompare(b.period_start)));
   readonly chartValues = computed(() => this.orderedTrend().map(row => Number(row[this.metricKey()])));
   readonly canUseLog = computed(() => this.chartValues().length > 0 && this.chartValues().every(value => value > 0));
@@ -63,17 +69,14 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     if (!rows.length) return null;
     const key = this.metricKey();
     const peak = rows.reduce((best, row) => row[key] > best[key] ? row : best);
-    const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const baselineMonth = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
-    const current = rows.find(row => row.period_start.slice(0, 7) === month);
-    const baseline = rows.find(row => row.period_start.slice(0, 7) === baselineMonth);
-    const change = current && baseline && baseline[key] > 0
-      ? Math.round((current[key] - baseline[key]) / baseline[key] * 1000) / 10 : null;
+    const currentMonth = this.finance()?.currentMonth;
+    const current = rows.find(row => row.period_start === currentMonth);
+    const [baseline, latest] = this.completedTrend().slice(-2);
+    const change = latest && baseline && baseline[key] > 0
+      ? Math.round((latest[key] - baseline[key]) / baseline[key] * 1000) / 10 : null;
     return { peakMonth: this.shortMonth(peak.period_start), peakValue: peak[key],
       currentValue: current?.[key] ?? null, change,
-      baselineMonth: this.shortMonth(baselineMonth + '-01') };
+      baselineMonth: this.shortMonth(baseline?.period_start ?? '') };
   });
 
   exactCurrency(value: number): string {
@@ -81,26 +84,31 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   }
 
   readonly today = new Date().toLocaleDateString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Kigali',
   });
 
-  totalRevenue   = computed(() => this.overview()?.financials.total_revenue      ?? 0);
-  totalComm      = computed(() => this.overview()?.financials.platform_commission ?? 0);
-  producerPayout = computed(() => this.overview()?.financials.producer_revenue   ?? 0);
-  revenueToday   = computed(() => this.overview()?.financials.revenue_today      ?? 0);
-  revenueMonth   = computed(() => this.overview()?.financials.revenue_this_month ?? 0);
+  totalRevenue = computed(() => this.finance()?.filmTotals.total_revenue);
+  totalComm = computed(() => this.finance()?.filmTotals.platform_commission);
+  producerEarnings = computed(() => this.finance()?.filmTotals.producer_share);
+  revenueToday = computed(() => this.finance()?.filmToday);
+  revenueMonth = computed(() => this.finance()?.filmMonth);
   pendingCount = signal<number | null>(null);
   loadingPayouts = signal(true);
   recentPayments = computed(() => (this.txHistory()?.payments ?? []).slice(0, 5));
 
-  /** Month-over-month % change derived from the last two trend data points. */
+  private readonly completedTrend = computed(() => {
+    const month = this.finance()?.currentMonth;
+    return month ? this.orderedTrend().filter(row => row.period_start < month) : [];
+  });
+
+  /** Compare the latest two complete Kigali calendar months. */
   private trendChange = (key: 'total_revenue' | 'platform_commission' | 'producer_share') =>
     computed(() => {
-      const data = this.trend();
+      const data = this.completedTrend();
       if (data.length < 2) return null;
       const prev = data[data.length - 2][key];
       const last = data[data.length - 1][key];
-      if (!prev) return null;
+      if (prev <= 0) return null;
       return Math.round(((last - prev) / prev) * 100);
     });
 
@@ -114,7 +122,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subs.push(this.translate.onLangChange.subscribe(() => this.buildChart()));
     this.loadOverview();
-    this.loadTrend();
+    this.pollLive();
     this.loadTransactions();
     this.subs.push(this.financeService.pendingPayoutCount().subscribe({
       next: data => { this.pendingCount.set(data.pending_count); this.loadingPayouts.set(false); },
@@ -131,20 +139,36 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     );
   }
 
-  private loadTrend(): void {
-    const to   = new Date();
-    const from = new Date(to);
-    from.setFullYear(from.getFullYear() - 1);
-    this.subs.push(
-      this.adminService.getRevenueTrend(
-        'monthly',
-        toLocalDateString(from),
-        toLocalDateString(to),
-      ).subscribe({
-        next: (d)  => { this.trend.set(d.trend ?? []); this.loadingTrend.set(false); },
-        error: ()  => { this.loadingTrend.set(false); },
-      })
-    );
+  private pollLive(): void {
+    const window = this.doc.defaultView;
+    if (!window || !isPlatformBrowser(this.platformId)) return;
+    this.subs.push(this.zone.runOutsideAngular(() => merge(
+      fromEvent(this.doc, 'visibilitychange'),
+      fromEvent(window, 'online'),
+      fromEvent(window, 'offline'),
+    ).pipe(
+      startWith(null),
+      switchMap(() => {
+        if (this.doc.visibilityState === 'hidden') return EMPTY;
+        if (!window.navigator.onLine) {
+          this.liveState.set('disconnected');
+          return EMPTY;
+        }
+        if (this.live() && Date.now() - Date.parse(this.live()!.updatedAt) > 30_000) {
+          this.liveState.set('stale');
+        }
+        return timer(0, 15_000).pipe(exhaustMap(() => this.analytics.live().pipe(
+          timeout(12_000),
+          catchError(() => {
+            this.liveState.set(this.live() ? 'stale' : 'unavailable');
+            return EMPTY;
+          }),
+        )));
+      }),
+    ).subscribe(data => {
+      this.live.set(data);
+      this.liveState.set('live');
+    })));
   }
 
   private loadTransactions(): void {
@@ -262,13 +286,15 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  fmt(n: number): string {
-    if (n >= 1_000_000) return 'RWF ' + (n / 1_000_000).toFixed(1) + 'M';
-    if (n >= 1_000)     return 'RWF ' + (n / 1_000).toFixed(1) + 'K';
+  fmt(n: number | null | undefined): string {
+    if (n == null) return '—';
+    if (Math.abs(n) >= 1_000_000) return 'RWF ' + (n / 1_000_000).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1_000)     return 'RWF ' + (n / 1_000).toFixed(1) + 'K';
     return 'RWF ' + n.toLocaleString();
   }
 
-  fmtNum(n: number): string {
+  fmtNum(n: number | null | undefined): string {
+    if (n == null) return '—';
     if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
     if (n >= 1_000)     return (n / 1_000).toFixed(1) + 'K';
     return n.toLocaleString();
@@ -282,7 +308,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   private shortMonth(s: string): string {
     if (!s) return '';
-    return new Date(s).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+    return new Date(s).toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'Africa/Kigali' });
   }
 
   ngOnDestroy(): void {

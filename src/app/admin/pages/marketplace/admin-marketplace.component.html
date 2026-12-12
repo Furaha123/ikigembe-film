@@ -6,9 +6,11 @@
 
   <!-- ── Page header ─────────────────────────────────── -->
   <div class="page-header">
-    <div>
+    <div class="marketplace-heading">
       <h1>{{ 'admin.marketplace.title' | translate }}</h1>
-      <p>{{ 'admin.marketplace.subtitle' | translate }}</p>
+      <app-admin-info panelId="marketplace-moderation-info" topicKey="admin.nav.marketplaceModeration">
+        {{ 'admin.marketplace.subtitle' | translate }}
+      </app-admin-info>
     </div>
     <a class="btn-settings" routerLink="/admin/marketplace-settings">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -8,6 +8,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
 import { AuthService, RegisterErrors, resendCooldownLabel } from '../../core/services/auth.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { SeoService } from '../../core/services/seo.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { apiErrorMessage, apiErrorReference } from '../../shared/utils/api-error';
@@ -35,6 +36,7 @@ export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly fb          = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly router      = inject(Router);
   private readonly route       = inject(ActivatedRoute);
   readonly returnUrl           = this.route.snapshot.queryParamMap.get(RETURN_URL_PARAM);
@@ -107,7 +109,10 @@ export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
       email: string; phone_number: string;
       password: string; password_confirm: string;
     };
-    const payload = { ...val, phone_number: val.phone_number || undefined };
+    const payload = {
+      ...val, phone_number: val.phone_number || undefined,
+      analytics_visitor: this.analytics.context('/register')?.visitor,
+    };
 
     this.authService.register(payload).subscribe({
       next: () => {
@@ -180,7 +185,7 @@ export class RegisterComponent implements OnInit, AfterViewInit, OnDestroy {
     this.googleLoading.set(true);
     this.serverErrors.set({});
 
-    this.authService.loginWithGoogle(idToken).subscribe({
+    this.authService.loginWithGoogle(idToken, this.analytics.context('/register')?.visitor).subscribe({
       next: () => {
         this.googleLoading.set(false);
         this.router.navigateByUrl(this.authService.postLoginUrl(this.returnUrl), { replaceUrl: true });

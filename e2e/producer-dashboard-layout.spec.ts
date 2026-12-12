@@ -6,6 +6,23 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page, 'producer');
     await page.goto('/producer/dashboard');
+    const statusBar = page.locator('app-contract-status-widget > div');
+    const agreementLink = statusBar.getByRole('link', { name: 'View signed agreement' });
+    await expect(statusBar.getByText('Agreement Active')).toBeVisible();
+    await expect(statusBar.getByText(/Expires in \d+ day/)).toBeVisible();
+    await expect(statusBar).toHaveCSS('flex-wrap', 'wrap');
+    await expect(statusBar).toHaveCSS('padding-inline-start', '12px');
+    await expect(agreementLink).toHaveCSS('align-items', 'center');
+    await expect(agreementLink).toHaveCSS('padding-inline-start', '12px');
+    await expect(agreementLink).toHaveCSS('color', 'rgb(229, 199, 121)');
+    await expect(agreementLink).toHaveCSS('border-top-width', '1px');
+    const agreementBackground = await agreementLink.evaluate(link => getComputedStyle(link).backgroundColor);
+    await agreementLink.hover();
+    await expect(agreementLink).not.toHaveCSS('background-color', agreementBackground);
+    await agreementLink.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(agreementLink).toBeFocused();
+    await expect(agreementLink).not.toHaveCSS('box-shadow', 'none');
     await expect(page.locator('.balance-amount')).toBeVisible();
     await expect(page.locator('.kpi-card')).toHaveCount(3);
     await expect(page.locator('.trend-chart-body canvas')).toBeVisible();
@@ -30,5 +47,7 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.custom-range input').first()).toBeVisible();
     await page.locator('.custom-date-picker summary').click();
     await page.screenshot({ path: test.info().outputPath(`dashboard-${width}.png`), fullPage: true });
+    await agreementLink.press('Enter');
+    await expect(page).toHaveURL(/\/producer\/contracts\/signed\/\d+\?from=dashboard$/);
   });
 }

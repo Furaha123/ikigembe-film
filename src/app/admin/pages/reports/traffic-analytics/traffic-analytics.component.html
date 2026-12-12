@@ -1,0 +1,100 @@
+<section class="traffic" aria-labelledby="traffic-label">
+  <header class="traffic-header">
+    <div>
+      <h2 id="traffic-label">{{ 'admin.traffic.title' | translate }}</h2>
+      <p>{{ 'admin.traffic.description' | translate }}</p>
+    </div>
+    <div class="traffic-buttons" role="group" [attr.aria-label]="'admin.traffic.rangeLabel' | translate">
+      @for (preset of ranges; track preset) {
+        <button type="button" class="ik-button" [class.ik-button--primary]="range() === preset"
+                [attr.aria-pressed]="range() === preset" (click)="selectRange(preset)">
+          {{ ('admin.traffic.ranges.' + preset) | translate }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (range() === 'custom') {
+    <form class="traffic-buttons" [formGroup]="dateForm" (ngSubmit)="submitCustom()">
+      <label>{{ 'admin.payments.from' | translate }} <input class="ik-control" type="date" formControlName="start" required></label>
+      <label>{{ 'admin.payments.to' | translate }} <input class="ik-control" type="date" formControlName="end" required></label>
+      <button type="submit" class="ik-button ik-button--primary"
+              [disabled]="dateForm.invalid || dateForm.controls.start.value > dateForm.controls.end.value">
+        {{ 'admin.payments.apply' | translate }}
+      </button>
+    </form>
+  }
+
+  @let data = report();
+  @if (state() === 'loading') {
+    <p role="status">{{ 'admin.traffic.loadingReport' | translate }}</p>
+    <div class="traffic-skeleton" aria-hidden="true"></div>
+  } @else if (state() === 'error') {
+    <p role="alert">{{ 'admin.traffic.loadFailed' | translate }}</p>
+    <button type="button" class="ik-button" (click)="load(lastQuery())">{{ 'admin.payments.retry' | translate }}</button>
+  } @else if (data) {
+    <p class="period">{{ data.from }} – {{ data.to }} · Africa/Kigali</p>
+    <dl class="traffic-kpis">
+      <div><dt>{{ 'admin.traffic.visitors' | translate }}</dt><dd>{{ data.uniqueVisitors | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.sessions' | translate }}</dt><dd>{{ data.totalSessions | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.pageViews' | translate }}</dt><dd>{{ data.pageViews | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.sessionDuration' | translate }}</dt><dd>{{ (data.averageSessionSeconds | number) ?? '—' }}</dd></div>
+      <div><dt>{{ 'admin.traffic.guests' | translate }}</dt><dd>{{ data.guestVisitors | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.authenticated' | translate }}</dt><dd>{{ data.authenticatedVisitors | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.new' | translate }}</dt><dd>{{ data.newVisitors | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.returning' | translate }}</dt><dd>{{ data.returningVisitors | number }}</dd></div>
+      <div><dt>{{ 'admin.traffic.registrationConversion' | translate }}</dt><dd>{{ (data.registrationConversion | percent:'1.0-1') ?? '—' }}</dd></div>
+      <div><dt>{{ 'admin.traffic.purchaseConversion' | translate }}</dt><dd>{{ (data.purchaseConversion | percent:'1.0-1') ?? '—' }}</dd></div>
+    </dl>
+    <p>{{ 'admin.traffic.method' | translate }}</p>
+
+    @if (data.uniqueVisitors) {
+      <section class="traffic-panel" aria-labelledby="traffic-trend">
+        <header class="traffic-header">
+          <h3 id="traffic-trend">{{ 'admin.traffic.trend' | translate }}</h3>
+          @if (data.hourly.length) {
+            <div class="traffic-buttons" role="group" [attr.aria-label]="'admin.traffic.granularity' | translate">
+              <button type="button" class="ik-button" [attr.aria-pressed]="!hourly()" (click)="hourly.set(false)">{{ 'admin.traffic.daily' | translate }}</button>
+              <button type="button" class="ik-button" [attr.aria-pressed]="hourly()" (click)="hourly.set(true)">{{ 'admin.traffic.hourly' | translate }}</button>
+            </div>
+          }
+        </header>
+        <div class="traffic-chart"><canvas #trafficChart aria-hidden="true"></canvas></div>
+        <details>
+          <summary>{{ 'admin.traffic.viewTrendData' | translate }}</summary>
+          <table>
+            <thead><tr><th scope="col">{{ 'admin.payments.date' | translate }}</th><th scope="col">{{ 'admin.traffic.visitors' | translate }}</th><th scope="col">{{ 'admin.traffic.pageViews' | translate }}</th></tr></thead>
+            <tbody>
+              @for (point of points(); track point.bucket) {
+                <tr><td>{{ point.bucket | date:(hourly() ? 'MMM d, HH:mm' : 'mediumDate'):'+0200' }}</td><td>{{ point.visitors | number }}</td><td>{{ point.views | number }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </section>
+
+      <div class="traffic-lists">
+        <section class="traffic-panel">
+          <h3>{{ 'admin.traffic.topPages' | translate }}</h3>
+          <ul>
+            @for (page of data.topPages; track page.path) {
+              <li><span>{{ page.path }}</span><strong>{{ page.views | number }}</strong></li>
+            }
+          </ul>
+        </section>
+        <section class="traffic-panel">
+          <h3>{{ 'admin.traffic.topMovies' | translate }}</h3>
+          <ul>
+            @for (movie of data.topMovies; track movie.movie_id) {
+              <li><span>{{ movie.title ?? ('admin.traffic.movieNumber' | translate: { id: movie.movie_id }) }}</span><strong>{{ movie.views | number }}</strong></li>
+            } @empty {
+              <li>{{ 'admin.traffic.noMovieViews' | translate }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+    } @else {
+      <p class="traffic-panel" role="status">{{ 'admin.traffic.noTraffic' | translate }}</p>
+    }
+  }
+</section>

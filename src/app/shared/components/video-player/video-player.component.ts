@@ -76,6 +76,9 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
   private watchSessionId?: string;
   private watchedSeconds = 0;
   private lastWatchSample?: { position: number; at: number };
+  private buffering = false;
+  private nextPlaybackEvent?: 'started' | 'resumed';
+  private reportedStart = false;
 
   // Playback state
   playing     = signal(false);
@@ -175,7 +178,7 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   private sampleWatchTime(video: HTMLVideoElement, finishing = false): void {
-    if (!this.active || video.seeking || (video.paused && !finishing) || video.playbackRate <= 0) {
+    if (!this.active || this.buffering || video.seeking || (video.paused && !finishing) || video.playbackRate <= 0) {
       this.lastWatchSample = undefined;
       return;
     }
@@ -206,6 +209,8 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
   private loadFromInputs(): void {
     this.watchSessionId = undefined;
     this.watchedSeconds = 0;
+    this.reportedStart = false;
+    this.nextPlaybackEvent = undefined;
     this.refreshSub?.unsubscribe();
     this.refreshUsed  = false;
     this.fallbackUsed = false;
@@ -220,6 +225,7 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
     if (!isPlatformBrowser(this.platformId) || !this.videoRef?.nativeElement) return;
 
     this.lastWatchSample = undefined;
+    this.buffering = false;
     this.resetPlayerState();
     this.active = source;
     const tracks = (source?.subtitles ?? []).filter(t => !!t.url);
@@ -492,7 +498,14 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
     });
 
     v.addEventListener('timeupdate', () => {
+      const before = Math.floor(this.watchedSeconds);
       this.sampleWatchTime(v);
+      if (this.source && this.nextPlaybackEvent && Math.floor(this.watchedSeconds) > before) {
+        const reason = this.nextPlaybackEvent;
+        this.nextPlaybackEvent = undefined;
+        this.reportedStart = true;
+        this.emitProgress(reason);
+      }
       this.currentTime.set(v.currentTime);
       if (v.buffered.length) {
         this.buffered.set((v.buffered.end(v.buffered.length - 1) / v.duration) * 100);
@@ -501,11 +514,20 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
 
     v.addEventListener('seeking', () => { this.lastWatchSample = undefined; });
     v.addEventListener('ratechange', () => { this.lastWatchSample = undefined; });
-    v.addEventListener('playing', () => this.sampleWatchTime(v));
+    v.addEventListener('playing', () => {
+      this.buffering = false;
+      this.nextPlaybackEvent = this.reportedStart ? 'resumed' : 'started';
+      this.sampleWatchTime(v);
+    });
     v.addEventListener('play',  () => { this.playing.set(true);  this.startProgressTimer(); });
     for (const evt of ['waiting', 'stalled']) {
       v.addEventListener(evt, () => {
         this.lastWatchSample = undefined;
+        if (!this.buffering && this.reportedStart) {
+          this.buffering = true;
+          this.emitProgress('buffering');
+        }
+        this.buffering = true;
         if (this.active && !this.srcError()) this.loading.set(true);
       });
     }

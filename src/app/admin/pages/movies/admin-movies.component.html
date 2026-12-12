@@ -8,10 +8,15 @@
   ]" ariaLabel="'admin.nav.content'" />
   <div class="page-header">
     <div>
-      <h1>{{ 'admin.movies.title' | translate }}</h1>
+      <h1>
+        {{ 'admin.movies.title' | translate }}
+        @if (catalogTotal() !== null) {
+          <span class="catalog-total" [title]="'admin.movies.catalogCount' | translate">({{ catalogTotal() | number }})</span>
+        }
+      </h1>
       <p>{{ 'admin.movies.subtitle' | translate }}</p>
     </div>
-    <button class="add-btn" (click)="goToCreate()">
+    <button type="button" class="add-btn" (click)="goToCreate()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       {{ 'admin.movies.addFilm' | translate }}
     </button>
@@ -111,8 +116,15 @@
       <div class="table-skeleton">
         @for (i of [1,2,3,4]; track i) { <div class="row-skeleton"></div> }
       </div>
+    } @else if (catalogError()) {
+      <div class="catalog-state" role="alert">
+        {{ 'admin.movies.catalogLoadFailed' | translate }}
+        <button type="button" class="action-btn neutral" (click)="loadMovies()">{{ 'admin.movies.errors.retry' | translate }}</button>
+      </div>
+    } @else if (!movies().length) {
+      <div class="catalog-state">{{ 'admin.movies.catalogEmpty' | translate }}</div>
     } @else {
-      <div class="film-table-shell bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="film-table-shell catalog-table">
       <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.movies.title' | translate">
         <table>
           <thead>
@@ -158,6 +170,15 @@
         </table>
       </div>
       </div>
+      @if (catalogPages() > 1) {
+        <nav class="pagination catalog-pagination" [attr.aria-label]="'admin.movies.tabCatalog' | translate">
+          <button type="button" class="page-btn" [disabled]="catalogPage() === 1" (click)="loadMovies(catalogPage() - 1)"
+            [attr.aria-label]="'admin.movies.prevPage' | translate">‹</button>
+          <span class="page-info">{{ catalogPage() | number }} / {{ catalogPages() | number }}</span>
+          <button type="button" class="page-btn" [disabled]="catalogPage() >= catalogPages()" (click)="loadMovies(catalogPage() + 1)"
+            [attr.aria-label]="'admin.movies.nextPage' | translate">›</button>
+        </nav>
+      }
     }
   }
 
