@@ -26,7 +26,7 @@ export type TalentVideoProblem = 'type' | 'tooLong' | 'tooLarge';
 export function talentVideoProblem(fileName: string, durationSeconds: number | null, sizeBytes = 0): TalentVideoProblem | null {
   if (!hasAllowedExtension(fileName, TALENT_VIDEO_EXTENSIONS)) return 'type';
   if (sizeBytes > TALENT_VIDEO_MAX_BYTES) return 'tooLarge';
-  if (durationSeconds !== null && durationSeconds > TALENT_VIDEO_MAX_SECONDS + 0.5) return 'tooLong';
+  if (durationSeconds !== null && durationSeconds > TALENT_VIDEO_MAX_SECONDS) return 'tooLong';
   return null;
 }
 

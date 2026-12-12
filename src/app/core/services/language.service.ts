@@ -2,7 +2,7 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { TranslateService } from '@ngx-translate/core';
 
-export type AppLang = 'en' | 'rw';
+export type AppLang = 'en' | 'rw' | 'fr';
 const STORAGE_KEY = 'ikigembe_lang';
 
 @Injectable({ providedIn: 'root' })
@@ -14,7 +14,7 @@ export class LanguageService {
   readonly currentLang = signal<AppLang>(this.initialLang());
 
   constructor() {
-    this.translate.addLangs(['en', 'rw']);
+    this.translate.addLangs(['en', 'rw', 'fr']);
     this.translate.use(this.currentLang());
     this.setDocumentLang(this.currentLang());
   }
@@ -40,7 +40,7 @@ export class LanguageService {
   private initialLang(): AppLang {
     if (isPlatformBrowser(this.platformId)) {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === 'rw') return 'rw';
+      if (stored === 'rw' || stored === 'fr') return stored;
     }
     return 'en';
   }

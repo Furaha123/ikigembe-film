@@ -8,44 +8,67 @@
     </div>
   </div>
 
-  <app-marketplace-nav />
+  <app-marketplace-nav class="tw-nav" />
 
   <div class="mk-wizard">
-    <app-wizard-steps [steps]="stepLabels" [current]="stepIndex()" />
+    <app-wizard-steps class="tw-steps" [compact]="true" [steps]="stepLabels" [current]="stepIndex()" [interactive]="!navigationLocked()" [completedBefore]="furthestStep()" (stepSelected)="navigateTo($event)" />
     @if (replaces()) {
       <p class="mk-banner" role="status">{{ 'marketplace.talent.replacing' | translate }}</p>
     }
 
+    @if (detailsVisited()) {
+      <section class="mk-card tw-details" [hidden]="step() !== 'details'" aria-labelledby="tw-details">
+        <h2 id="tw-details" tabindex="-1">{{ 'marketplace.talent.detailsTitle' | translate }}</h2>
+        @if (profileLoading()) {
+          <p role="status">{{ 'marketplace.common.loading' | translate }}</p>
+        } @else if (profileError()) {
+          <p class="mk-error" role="alert">{{ profileError()! | translate }}</p>
+          <button type="button" class="mk-btn mk-btn--ghost" (click)="loadProfile()">{{ 'marketplace.common.retry' | translate }}</button>
+        } @else {
+          <app-actor-profile-form class="tw-profile" [profile]="profile()" [showDirectorySetting]="false"
+                                  submitKey="marketplace.talent.saveAndContinue" (saved)="onProfileSaved($event)">
+            <button profile-back type="button" class="mk-btn mk-btn--ghost" (click)="back()" [disabled]="navigationLocked()">{{ 'marketplace.wizard.back' | translate }}</button>
+          </app-actor-profile-form>
+        }
+        @if (profileLoading() || profileError()) {
+          <div class="mk-actions">
+            <button type="button" class="mk-btn mk-btn--ghost" (click)="back()" [disabled]="navigationLocked()">{{ 'marketplace.wizard.back' | translate }}</button>
+          </div>
+        }
+      </section>
+    }
     @switch (step()) {
       @case ('welcome') {
         <section class="mk-card tw-welcome" aria-labelledby="tw-welcome">
-          <div class="tw-welcome__group">
-            <h2 id="tw-welcome" #stepHeading tabindex="-1">{{ 'marketplace.talent.welcomeTitle' | translate }}</h2>
-            <ul class="tw-welcome__tips" role="list">
-              <li>{{ 'marketplace.talent.guideFace' | translate }}</li>
-              <li>{{ 'marketplace.talent.guideSound' | translate }}</li>
-              <li>{{ 'marketplace.talent.guideSkills' | translate }}</li>
-              <li>{{ 'marketplace.talent.guideLength' | translate: { max: maxMinutes, types: allowedTypes } }}</li>
-            </ul>
-          </div>
-
-          <div class="tw-welcome__group">
-            <h3>{{ 'marketplace.talent.feeTitle' | translate }}</h3>
-            <div role="status">
-              @if (member() === true) {
-                <p class="tw-welcome__callout tw-welcome__callout--active">
-                  <span class="tw-welcome__indicator" aria-hidden="true"></span>
-                  <span>{{ 'marketplace.talent.memberUntil' | translate: { date: (memberUntil() | date:'mediumDate') } }}</span>
-                </p>
-              } @else if (member() === false) {
-                <div class="tw-welcome__callout">
-                  <p>{{ 'marketplace.talent.membershipNeeded' | translate }}</p>
-                  <a routerLink="/actor/membership" class="mk-btn">{{ 'marketplace.membership.become' | translate }}</a>
-                </div>
-              }
+          <h2 id="tw-welcome" #stepHeading tabindex="-1">{{ 'marketplace.talent.welcomeTitle' | translate }}</h2>
+          <div class="tw-columns">
+            <div class="tw-welcome__group">
+              <ul class="tw-welcome__tips" role="list">
+                <li>{{ 'marketplace.talent.guideFace' | translate }}</li>
+                <li>{{ 'marketplace.talent.guideSound' | translate }}</li>
+                <li>{{ 'marketplace.talent.guideSkills' | translate }}</li>
+                <li>{{ 'marketplace.talent.guideLength' | translate: { max: maxMinutes, types: allowedTypes } }}</li>
+              </ul>
             </div>
-            <p class="tw-welcome__note">{{ 'marketplace.talent.moderationText' | translate }}</p>
-            <p class="tw-welcome__note">{{ 'marketplace.talent.visibilityText' | translate }}</p>
+
+            <div class="tw-welcome__group">
+              <h3>{{ 'marketplace.talent.feeTitle' | translate }}</h3>
+              <div role="status">
+                @if (member() === true) {
+                  <p class="tw-welcome__callout tw-welcome__callout--active">
+                    <span class="tw-welcome__indicator" aria-hidden="true"></span>
+                    <span>{{ 'marketplace.talent.memberUntil' | translate: { date: (memberUntil() | date:'mediumDate') } }}</span>
+                  </p>
+                } @else if (member() === false) {
+                  <div class="tw-welcome__callout">
+                    <p>{{ 'marketplace.talent.membershipNeeded' | translate }}</p>
+                    <a routerLink="/actor/membership" class="mk-btn">{{ 'marketplace.membership.become' | translate }}</a>
+                  </div>
+                }
+              </div>
+              <p class="tw-welcome__note">{{ 'marketplace.talent.moderationText' | translate }}</p>
+              <p class="tw-welcome__note">{{ 'marketplace.talent.visibilityText' | translate }}</p>
+            </div>
           </div>
 
           <div class="mk-actions">
@@ -55,78 +78,58 @@
         </section>
       }
 
-      @case ('details') {
-        <section aria-labelledby="tw-details">
-          <h2 id="tw-details" #stepHeading tabindex="-1">{{ 'marketplace.talent.detailsTitle' | translate }}</h2>
-          <p class="mk-muted">{{ 'marketplace.talent.detailsText' | translate }}</p>
-          <div aria-live="polite">
-            @if (profileLoading()) {
-              <p class="mk-muted">{{ 'marketplace.common.loading' | translate }}</p>
-            } @else if (profileError()) {
-              <p class="mk-error" role="alert">{{ profileError()! | translate }}</p>
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="loadProfile()">{{ 'marketplace.common.retry' | translate }}</button>
-            }
-          </div>
-          @if (!profileLoading() && !profileError()) {
-            <app-actor-profile-form [profile]="profile()" submitKey="marketplace.talent.saveAndContinue" (saved)="onProfileSaved($event)" />
-            <div class="mk-actions">
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="back()">{{ 'marketplace.wizard.back' | translate }}</button>
-              @if (profile()) {
-                <button type="button" class="mk-btn" (click)="continueWithProfile()">{{ 'marketplace.wizard.next' | translate }}</button>
-              }
-            </div>
-          }
-        </section>
-      }
-
       @case ('video') {
         <section class="mk-card" aria-labelledby="tw-video">
           <h2 id="tw-video" #stepHeading tabindex="-1">{{ 'marketplace.talent.videoTitle' | translate }}</h2>
           <form [formGroup]="form" (ngSubmit)="toReview()" novalidate>
-            <div class="mk-form">
-              <div class="mk-field">
-                <label for="tw-title">{{ 'marketplace.videos.fieldTitle' | translate }} *</label>
-                <input id="tw-title" formControlName="title" maxlength="255" (input)="onTextChange()"
-                       [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
-                       aria-describedby="tw-title-err" />
-                @if (form.controls.title.invalid && form.controls.title.touched) {
-                  <p id="tw-title-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
-                }
-              </div>
-              <div class="mk-field mk-field--wide">
-                <label for="tw-desc">{{ 'marketplace.videos.fieldDescription' | translate }}</label>
-                <textarea id="tw-desc" formControlName="description" rows="3" (input)="onTextChange()"></textarea>
-              </div>
-            </div>
-
-            <div class="mk-section-head"><h3>{{ 'marketplace.talent.fileTitle' | translate }}</h3></div>
-            <p class="mk-hint mk-muted">{{ 'marketplace.talent.fileHint' | translate: { max: maxMinutes, types: allowedTypes } }}</p>
-            @if (fileLost() && !chosen()) {
-              <p class="mk-banner" role="status">{{ 'marketplace.talent.fileLost' | translate }}</p>
-            }
-
-            <input #picker type="file" [accept]="videoAccept" hidden (change)="onFileSelected($event)" />
-            @if (chosen(); as c) {
-              <div class="mk-file">
-                <video [src]="c.previewUrl" controls preload="metadata" [attr.aria-label]="c.file.name"></video>
-                <div>
-                  <p><strong>{{ c.file.name }}</strong></p>
-                  <p class="mk-muted">{{ formatSize(c.file.size) }}
-                    @if (c.duration !== null) { · {{ formatDuration(c.duration) }} }
-                  </p>
-                  <div class="mk-row">
-                    <button type="button" class="mk-btn mk-btn--ghost" (click)="picker.click()" [disabled]="checkingFile()">{{ 'marketplace.talent.replace' | translate }}</button>
-                    <button type="button" class="mk-btn mk-btn--danger" (click)="removeFile()">{{ 'marketplace.talent.remove' | translate }}</button>
-                  </div>
+            <div class="tw-columns">
+              <div class="mk-form">
+                <div class="mk-field">
+                  <label for="tw-title">{{ 'marketplace.videos.fieldTitle' | translate }} *</label>
+                  <input id="tw-title" formControlName="title" maxlength="255" (input)="onTextChange()"
+                         [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
+                         aria-describedby="tw-title-err" />
+                  @if (form.controls.title.invalid && form.controls.title.touched) {
+                    <p id="tw-title-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
+                  }
+                </div>
+                <div class="mk-field mk-field--wide">
+                  <label for="tw-desc">{{ 'marketplace.videos.fieldDescription' | translate }}</label>
+                  <textarea id="tw-desc" formControlName="description" maxlength="2000" rows="3" (input)="onTextChange()"></textarea>
                 </div>
               </div>
-            } @else {
-              <button type="button" class="mk-btn" (click)="picker.click()" [disabled]="checkingFile()" [attr.aria-invalid]="!!fileError()">
-                {{ (checkingFile() ? 'marketplace.talent.checking' : 'marketplace.talent.choose') | translate }}
-              </button>
-            }
-            <div aria-live="polite">
-              @if (fileError()) { <p class="mk-error" role="alert">{{ fileError()! | translate }}</p> }
+
+              <div class="tw-file">
+                <h3>{{ 'marketplace.talent.fileTitle' | translate }}</h3>
+                <p class="mk-hint mk-muted">{{ 'marketplace.talent.fileHint' | translate: { max: maxMinutes, types: allowedTypes } }}</p>
+                @if (fileLost() && !chosen()) {
+                  <p class="mk-banner" role="status">{{ 'marketplace.talent.fileLost' | translate }}</p>
+                }
+
+                <input #picker type="file" [accept]="videoAccept" hidden (change)="onFileSelected($event)" />
+                <div class="tw-drop" [class.tw-drop--active]="dragging()" (dragover)="onDragOver($event)"
+                     (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+                  <p>{{ 'marketplace.talent.dropHint' | translate }}</p>
+                  <button type="button" class="mk-btn mk-btn--ghost" (click)="picker.click()" [disabled]="checkingFile()" [attr.aria-invalid]="!!fileError()">
+                    {{ (checkingFile() ? 'marketplace.talent.checking' : chosen() ? 'marketplace.talent.replace' : 'marketplace.talent.choose') | translate }}
+                  </button>
+                </div>
+                @if (chosen(); as c) {
+                  <div class="mk-file">
+                    <video [src]="c.previewUrl" controls playsinline preload="auto" [attr.aria-label]="c.file.name"></video>
+                    <div>
+                      <p><strong>{{ c.file.name }}</strong></p>
+                      <p class="mk-muted">{{ formatSize(c.file.size) }}
+                        @if (c.duration !== null) { · {{ formatDuration(c.duration) }} }
+                      </p>
+                      <button type="button" class="mk-btn mk-btn--danger" (click)="removeFile()">{{ 'marketplace.talent.remove' | translate }}</button>
+                    </div>
+                  </div>
+                }
+                <div aria-live="polite">
+                  @if (fileError()) { <p class="mk-error" role="alert">{{ fileError()! | translate }}</p> }
+                </div>
+              </div>
             </div>
 
             <div class="mk-actions">
@@ -140,16 +143,28 @@
       @case ('review') {
         <section class="mk-card" aria-labelledby="tw-review">
           <h2 id="tw-review" #stepHeading tabindex="-1">{{ 'marketplace.talent.reviewTitle' | translate }}</h2>
-          <dl class="mk-summary">
-            <dt>{{ 'marketplace.profile.stageName' | translate }}</dt><dd>{{ profile()?.stage_name }}</dd>
-            <dt>{{ 'marketplace.apply.age' | translate }}</dt><dd>{{ age() ?? '—' }}</dd>
-            <dt>{{ 'marketplace.videos.fieldTitle' | translate }}</dt><dd>{{ form.controls.title.value }}</dd>
-            @if (form.controls.description.value) {
-              <dt>{{ 'marketplace.videos.fieldDescription' | translate }}</dt><dd>{{ form.controls.description.value }}</dd>
+          <div class="tw-columns">
+            <dl class="mk-summary">
+              <dt>{{ 'marketplace.profile.stageName' | translate }}</dt><dd>{{ profile()?.stage_name }}</dd>
+              <dt>{{ 'marketplace.apply.age' | translate }}</dt><dd>{{ age() ?? '—' }}</dd>
+              <dt>{{ 'marketplace.profile.province' | translate }}</dt><dd>{{ profile()?.location || '—' }}</dd>
+              <dt>{{ 'marketplace.profile.languages' | translate }}</dt><dd>{{ profile()?.languages?.join(', ') || '—' }}</dd>
+              <dt>{{ 'marketplace.profile.skills' | translate }}</dt><dd>{{ profile()?.skills?.join(', ') || '—' }}</dd>
+              <dt>{{ 'marketplace.videos.fieldTitle' | translate }}</dt><dd>{{ form.controls.title.value }}</dd>
+              @if (form.controls.description.value) {
+                <dt>{{ 'marketplace.videos.fieldDescription' | translate }}</dt><dd>{{ form.controls.description.value }}</dd>
+              }
+              <dt>{{ 'marketplace.talent.file' | translate }}</dt>
+              <dd>{{ chosen()?.file?.name }} · {{ formatSize(chosen()?.file?.size ?? 0) }}</dd>
+            </dl>
+            @if (chosen(); as c) {
+              <video class="tw-review-video" [src]="c.previewUrl" controls playsinline preload="auto" [attr.aria-label]="c.file.name"></video>
             }
-            <dt>{{ 'marketplace.talent.file' | translate }}</dt>
-            <dd>{{ chosen()?.file?.name }} · {{ formatSize(chosen()?.file?.size ?? 0) }}</dd>
-          </dl>
+          </div>
+          <label class="mk-check tw-confirm">
+            <input type="checkbox" [formControl]="confirmed" />
+            {{ 'marketplace.talent.confirmSubmission' | translate }}
+          </label>
 
           <div aria-live="polite">
             @if (member() === false) {
@@ -163,8 +178,11 @@
           </div>
 
           <div class="mk-actions">
-            <button type="button" class="mk-btn mk-btn--ghost" (click)="back()">{{ 'marketplace.wizard.edit' | translate }}</button>
-            <button type="button" class="mk-btn" (click)="submit()" [disabled]="creating() || member() === false" [attr.aria-busy]="creating()">
+            <div class="mk-row">
+              <button type="button" class="mk-btn mk-btn--ghost" (click)="edit('details')" [disabled]="navigationLocked()">{{ 'marketplace.talent.editDetails' | translate }}</button>
+              <button type="button" class="mk-btn mk-btn--ghost" (click)="edit('video')" [disabled]="navigationLocked()">{{ 'marketplace.talent.editVideo' | translate }}</button>
+            </div>
+            <button type="button" class="mk-btn" (click)="submit()" [disabled]="creating() || !confirmed.value || member() === false" [attr.aria-busy]="creating()">
               {{ (creating() ? 'marketplace.common.saving' : 'marketplace.talent.upload') | translate }}
             </button>
           </div>
@@ -175,6 +193,7 @@
         <section class="mk-card" aria-labelledby="tw-upload">
           <h2 id="tw-upload" #stepHeading tabindex="-1">{{ 'marketplace.talent.uploadTitle' | translate }}</h2>
           <div aria-live="polite">
+            @if (checkingSlot()) { <p class="mk-muted">{{ 'marketplace.common.loading' | translate }}</p> }
             @if (uploading()) {
               <div class="mk-progress" role="progressbar" [attr.aria-valuenow]="uploadPct()" aria-valuemin="0" aria-valuemax="100"
                    [attr.aria-label]="'marketplace.videos.uploading' | translate">
@@ -185,14 +204,18 @@
                 <button type="button" class="mk-btn mk-btn--ghost" (click)="cancelUpload()">{{ 'marketplace.common.cancel' | translate }}</button>
               </div>
             }
-            @if (uploadError()) {
+            @if (uploadError() && !checkingSlot()) {
               <p class="mk-error" role="alert">{{ uploadError()! | translate }}</p>
+              @if (fileError()) { <p class="mk-error" role="alert">{{ fileError()! | translate }}</p> }
               <div class="mk-row">
                 @if (chosen() && videoId()) {
-                  <button type="button" class="mk-btn" (click)="upload()">{{ 'marketplace.talent.retry' | translate }}</button>
-                } @else if (videoId()) {
+                  <button type="button" class="mk-btn" (click)="retryUpload()" [disabled]="checkingFile()">{{ 'marketplace.talent.retry' | translate }}</button>
+                }
+                @if (videoId()) {
                   <input #retryPicker type="file" [accept]="videoAccept" hidden (change)="onRetryFileSelected($event)" />
-                  <button type="button" class="mk-btn" (click)="retryPicker.click()">{{ 'marketplace.talent.chooseAgain' | translate }}</button>
+                  <button type="button" class="mk-btn mk-btn--ghost" (click)="retryPicker.click()" [disabled]="checkingFile()">
+                    {{ (chosen() ? 'marketplace.talent.replace' : 'marketplace.talent.chooseAgain') | translate }}
+                  </button>
                 }
                 <a routerLink="/actor/videos" class="mk-btn mk-btn--ghost">{{ 'marketplace.nav.videos' | translate }}</a>
               </div>
@@ -206,14 +229,29 @@
         <section class="mk-card" aria-labelledby="tw-done">
           <h2 id="tw-done" #stepHeading tabindex="-1">{{ 'marketplace.talent.doneTitle' | translate }}</h2>
           @if (result(); as v) {
-            <p>{{ v.title }} <span [class]="statusClass(v.status)">{{ 'marketplace.videoStatus.' + v.status | translate }}</span></p>
+            <p>{{ v.title }} <span [class]="statusClass(v.status)">{{ (v.status === 'approved' ? 'marketplace.talent.approved' : 'marketplace.videoStatus.' + v.status) | translate }}</span></p>
+            @if (v.status === 'upload_failed') {
+              <p class="mk-error">{{ v.failure_reason }}</p>
+              @if (fileError()) { <p class="mk-error" role="alert">{{ fileError()! | translate }}</p> }
+              @if (v.can_upload) {
+                <input #correctedFile type="file" [accept]="videoAccept" hidden (change)="onRetryFileSelected($event)" />
+                <button type="button" class="mk-btn mk-btn--ghost" (click)="correctedFile.click()" [disabled]="checkingFile()">
+                  {{ (checkingFile() ? 'marketplace.talent.checking' : 'marketplace.talent.replace') | translate }}
+                </button>
+              }
+            }
             @if (v.status === 'rejected' && v.reject_reason) {
               <p class="mk-error">{{ 'marketplace.videos.rejectReason' | translate }}: {{ v.reject_reason }}</p>
             }
           }
-          <p class="mk-muted">{{ 'marketplace.talent.doneText' | translate }}</p>
+          @if (!result()) {
+            <p class="mk-muted" role="status">{{ 'marketplace.talent.statusPending' | translate }}</p>
+          }
+          @if (age() === null || age()! < 18) {
+            <p class="mk-muted">{{ 'marketplace.profile.minorPrivacy' | translate }}</p>
+          }
           <div class="mk-actions">
-            <a routerLink="/browse" class="mk-btn mk-btn--ghost">{{ 'marketplace.apply.home' | translate }}</a>
+            <a routerLink="/actor" class="mk-btn mk-btn--ghost">{{ 'marketplace.talent.dashboard' | translate }}</a>
             <div class="mk-actions__end">
               <button type="button" class="mk-btn mk-btn--ghost" (click)="submitAnother()">{{ 'marketplace.talent.another' | translate }}</button>
               <a routerLink="/actor/videos" class="mk-btn">{{ 'marketplace.nav.videos' | translate }}</a>

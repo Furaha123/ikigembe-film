@@ -1,0 +1,131 @@
+{
+  "producerUi": {
+    "layout": {
+      "changeLanguage": "Changer de langue"
+    }
+  },
+  "marketplace": {
+    "profile": {
+      "birthDay": "Jour",
+      "birthMonth": "Mois",
+      "birthYear": "Année",
+      "birthDateError": "Indique un jour, un mois et une année à quatre chiffres.",
+      "personalTitle": "Informations personnelles",
+      "locationTitle": "Lieu de résidence",
+      "talentsTitle": "Langues et talents",
+      "privacyTitle": "Confidentialité",
+      "talentVideoPrivacy": "Les producteurs autorisés peuvent voir tes vidéos approuvées si tu as 18 ans ou plus, si ton profil figure dans l’annuaire et si ton adhésion d’artiste est active. Tu peux gérer ta visibilité depuis ton profil d’artiste.",
+      "dobPrivate": "Ta date de naissance exacte reste privée.",
+      "optionalPhoto": "Photo de profil (facultative)",
+      "photoPreview": "Ta photo de profil",
+      "choosePhoto": "Choisir une photo",
+      "replacePhoto": "Changer la photo",
+      "takePhoto": "Prendre une photo",
+      "removePhoto": "Retirer la photo",
+      "preparingPhoto": "Préparation de ta photo…",
+      "photoError": "Choisis une photo JPG, PNG ou WebP que tu peux ouvrir sur ton téléphone (20 Mo maximum).",
+      "cropPhoto": "Recadrer la photo",
+      "crop_zoom": "Zoom",
+      "crop_x": "À gauche ou à droite",
+      "crop_y": "En haut ou en bas",
+      "uploadingPhoto": "Envoi de la photo",
+      "photoRetry": "Appuie de nouveau sur le bouton d’enregistrement pour réessayer.",
+      "chooseProvinceFirst": "Choisis d’abord une province",
+      "otherOption": "Autre",
+      "other_languages": "Autre langue",
+      "other_skills": "Autre talent",
+      "bioExample": "Exemple : Je fais du théâtre à l’école et j’aime jouer dans des comédies.",
+      "directoryEnterBirthDate": "Indique ta date de naissance pour savoir si tu peux activer cette option.",
+      "directoryShort": "Si tu actives cette option, les producteurs autorisés peuvent voir ton nom de scène, ton âge, ton lieu de résidence, ta présentation, tes langues, tes talents, les coordonnées de ton compte ou de ton profil enregistré et tes vidéos approuvées.",
+      "minorShort": "Si tu as moins de 18 ans, ton profil et tes vidéos restent privés. Les producteurs ne peuvent pas te contacter et tu ne peux pas postuler aux castings tant qu’une procédure autorisée pour un parent ou un tuteur n’est pas en place.",
+      "contactError": "Impossible d’utiliser les coordonnées enregistrées. Vérifie les informations de ton compte ou contacte l’assistance.",
+      "options": {
+        "Kinyarwanda": "Kinyarwanda",
+        "English": "Anglais",
+        "French": "Français",
+        "Swahili": "Swahili",
+        "Acting": "Jeu d’acteur",
+        "Singing": "Chant",
+        "Dancing": "Danse",
+        "Comedy": "Comédie"
+      },
+      "addTag": "Ajouter",
+      "removeTag": "Retirer {{tag}}",
+      "pastDate": "Indique une date de naissance passée.",
+      "saved": "Profil enregistré.",
+      "minorPrivacyTitle": "Si tu as moins de 18 ans",
+      "minorPrivacy": "Si tu as moins de 18 ans, ton profil et tes vidéos restent privés. Les producteurs ne peuvent pas te contacter et tu ne peux pas postuler aux castings tant qu’une procédure autorisée pour un parent ou un tuteur n’est pas en place.",
+      "title": "Profil d’artiste",
+      "subtitle": "Gère ton profil et choisis qui peut le voir.",
+      "stageName": "Nom de scène",
+      "dob": "Date de naissance",
+      "gender": "Genre",
+      "genderUnset": "Je préfère ne pas répondre",
+      "province": "Province",
+      "provinceUnset": "Choisir une province",
+      "district": "District",
+      "districtUnset": "Choisir un district",
+      "languages": "Langues",
+      "skills": "Talents",
+      "bio": "À propos de toi (facultatif)",
+      "listed": "Afficher mon profil dans l’annuaire des producteurs",
+      "saveAndContinue": "Enregistrer et continuer",
+      "provinces": {
+        "Kigali City": "Ville de Kigali",
+        "Northern Province": "Province du Nord",
+        "Southern Province": "Province du Sud",
+        "Eastern Province": "Province de l’Est",
+        "Western Province": "Province de l’Ouest"
+      }
+    },
+    "common": {
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "loading": "Chargement…",
+      "retry": "Réessayer"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "saveFailed": "Impossible d’enregistrer. Réessaie.",
+      "loadFailed": "Impossible de charger cette page."
+    },
+    "apply": {
+      "age": "Âge"
+    },
+    "gender": {
+      "female": "Femme",
+      "male": "Homme",
+      "other": "Autre"
+    },
+    "wizard": {
+      "back": "Retour"
+    },
+    "talent": {
+      "title": "Vidéo de talent",
+      "subtitle": "Crée ton profil et présente ton talent en vidéo.",
+      "detailsTitle": "Ton profil",
+      "saveAndContinue": "Enregistrer et continuer",
+      "stepWelcome": "Début",
+      "stepDetails": "Profil",
+      "stepVideo": "Vidéo",
+      "stepPay": "Vérification",
+      "stepDone": "Fin"
+    }
+  },
+  "datePicker": {
+    "months": {
+      "0": "Janvier",
+      "1": "Février",
+      "2": "Mars",
+      "3": "Avril",
+      "4": "Mai",
+      "5": "Juin",
+      "6": "Juillet",
+      "7": "Août",
+      "8": "Septembre",
+      "9": "Octobre",
+      "10": "Novembre",
+      "11": "Décembre"
+    }
+  }
+}

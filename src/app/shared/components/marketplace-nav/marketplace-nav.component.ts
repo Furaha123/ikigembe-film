@@ -13,6 +13,16 @@ import { MarketplaceAccessService } from '../../../core/access/marketplace-acces
   standalone: true,
   imports: [RouterLink, RouterLinkActive, TranslatePipe],
   styleUrls: ['../../styles/marketplace-page.scss'],
+  styles: [`
+    :host(.tw-nav) .mk-tabs { gap: .375rem; margin-bottom: .875rem; }
+    :host(.tw-nav) .mk-tabs a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--talent-control-height);
+      padding: .375rem .625rem;
+      font-size: 13px;
+    }
+  `],
   template: `
     @if (access.inactiveNotice(); as notice) {
       <p class="mk-banner" role="status">{{ 'marketplace.access.' + notice | translate }}</p>

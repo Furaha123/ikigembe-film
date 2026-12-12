@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { EnvironmentInjector, Injectable, createEnvironmentInjector, inject } from '@angular/core';
+import { HttpBackend, HttpClient, HttpEvent, HttpParams, HttpXhrBackend, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { authInterceptor } from '../../core/interceptors/auth.interceptor';
+import { Observable, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ActorProfile, ActorProfilePayload, ActorVideo, ActorVideoCreatePayload, ApplyPayload,
@@ -20,6 +21,7 @@ const BASE = `${environment.apiUrl}/marketplace`;
 export class ActorMarketplaceService {
   private readonly http = inject(HttpClient);
   private readonly access = inject(MarketplaceAccessService);
+  private readonly injector = inject(EnvironmentInjector);
 
   // ── Yearly actor membership (uploads, directory listing and applying need it) ──
 
@@ -45,6 +47,20 @@ export class ActorMarketplaceService {
   /** Create (201) or update (200). date_of_birth is required on create. */
   saveProfile(payload: ActorProfilePayload): Observable<ActorProfile> {
     return this.access.request('actor-profile', () => this.http.put<ActorProfile>(`${BASE}/profile/`, payload));
+  }
+
+  saveProfilePhoto(payload: ActorProfilePayload, photo: Blob): Observable<HttpEvent<ActorProfile>> {
+    const body = new FormData();
+    body.append('profile', JSON.stringify(payload));
+    body.append('photo', photo, 'profile.jpg');
+    // The app uses fetch by default. This browser-only upload needs XHR progress events.
+    const upload = createEnvironmentInjector([
+      provideHttpClient(withInterceptors([authInterceptor])),
+      { provide: HttpBackend, useExisting: HttpXhrBackend },
+    ], this.injector);
+    return this.access.request('actor-profile', () => upload.get(HttpClient).put<ActorProfile>(
+      `${BASE}/profile/`, body, { observe: 'events', reportProgress: true },
+    )).pipe(finalize(() => upload.destroy()));
   }
 
   getMyVideos(): Observable<ActorVideo[]> {

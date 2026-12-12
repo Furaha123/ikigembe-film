@@ -86,6 +86,33 @@ describe('ActorProfileFormComponent — province/district cascade', () => {
     expect(component.form.controls.district.value).toBe('Musanze');
   });
 
+  it('prefills the day, month, and year in the rendered birth date fields', () => {
+    fixture.componentRef.setInput('profile', baseProfile());
+    fixture.detectChanges();
+    const inputs = fixture.nativeElement.querySelector('.ap-birth-grid');
+    expect(Array.from(inputs.querySelectorAll('select, input'), (input: unknown) =>
+      (input as HTMLInputElement | HTMLSelectElement).value)).toEqual(['15', '01', '2000']);
+  });
+
+  it('locks directory visibility for a minor even if a previous profile was listed', () => {
+    const birthYear = new Date().getFullYear() - 15;
+    fixture.componentRef.setInput('profile', { ...baseProfile(), date_of_birth: `${birthYear}-01-01` });
+    fixture.detectChanges();
+    const checkbox = fixture.nativeElement.querySelector('input[type=checkbox]') as HTMLInputElement;
+    expect(checkbox.disabled).toBeTrue();
+    expect(checkbox.checked).toBeFalse();
+    component.save();
+    expect(marketplaceSpy.saveProfile.calls.mostRecent().args[0].is_listed).toBeFalse();
+  });
+
+  it('rejects impossible calendar dates', () => {
+    component.setBirthPart('day', '31');
+    component.setBirthPart('month', '02');
+    component.setBirthPart('year', '2000');
+    expect(component.age()).toBeNull();
+    expect(component.form.controls.date_of_birth.hasError('invalidDate')).toBeTrue();
+  });
+
   it('composes location as "District, Province" when saving', () => {
     component.form.patchValue({
       stage_name: 'Amani', date_of_birth: '2000-01-15',
@@ -98,7 +125,7 @@ describe('ActorProfileFormComponent — province/district cascade', () => {
     expect(payload['district']).toBe('Kayonza');
   });
 
-  it('omits province/district from location when both are blank', () => {
+  it('clears stored province and district when both are blank', () => {
     component.form.patchValue({
       stage_name: 'Amani', date_of_birth: '2000-01-15',
       province: '', district: '',
@@ -106,8 +133,8 @@ describe('ActorProfileFormComponent — province/district cascade', () => {
     component.save();
     const payload = marketplaceSpy.saveProfile.calls.mostRecent().args[0];
     expect(payload['location']).toBe('');
-    expect(payload['province']).toBeUndefined();
-    expect(payload['district']).toBeUndefined();
+    expect(payload['province']).toBe('');
+    expect(payload['district']).toBe('');
   });
 });
 

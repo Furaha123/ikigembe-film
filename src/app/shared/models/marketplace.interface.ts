@@ -79,6 +79,8 @@ export interface MembershipStatus {
 export type ActorGender = 'female' | 'male' | 'other';
 
 export interface ActorProfile {
+  avatar_url?: string | null;
+  photo_url?: string | null;
   stage_name: string;
   bio: string;
   gender: ActorGender | '';
@@ -98,7 +100,8 @@ export interface ActorProfile {
   updated_at: string;
 }
 
-export type ActorProfilePayload = Omit<ActorProfile, 'created_at' | 'updated_at'>;
+export type ActorProfilePayload = Omit<ActorProfile, 'created_at' | 'updated_at' | 'photo_url' | 'contact_email' | 'contact_phone'> &
+  Partial<Pick<ActorProfile, 'contact_email' | 'contact_phone'>> & { remove_photo?: boolean };
 
 /**
  * Server lifecycle (apps/marketplace/media.py): pending_upload → processing → approved (live) once the upload
@@ -145,6 +148,8 @@ export interface ActorVideo {
 
 /** A new talent video slot (members only; no per-video fee). */
 export interface ActorVideoCreatePayload {
+  submission_key?: string;
+  consent?: boolean;
   title: string;
   description?: string;
   /** Live video to replace (it stays live until the new one passes the upload checks). */

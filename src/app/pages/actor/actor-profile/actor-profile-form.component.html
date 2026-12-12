@@ -1,97 +1,226 @@
-<form class="mk-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  @if (isNew) {
-    <p class="mk-banner">{{ 'marketplace.profile.createHint' | translate }}</p>
+<form class="ap-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <fieldset [disabled]="saving()" class="ap-fields">
+    <section class="ap-section" aria-labelledby="ap-personal-title">
+      <h3 id="ap-personal-title">{{ 'marketplace.profile.personalTitle' | translate }}</h3>
+      <div class="ap-grid">
+        <div class="mk-field">
+          <label for="ap-stage">{{ 'marketplace.profile.stageName' | translate }} *</label>
+          <input id="ap-stage" formControlName="stage_name" required maxlength="150"
+                 [attr.aria-invalid]="invalid('stage_name') || !!fieldErrors()['stage_name']" aria-describedby="ap-stage-error" />
+          <div id="ap-stage-error">
+            @if (invalid('stage_name')) { <p class="mk-error">{{ 'marketplace.errors.required' | translate }}</p> }
+            @else if (fieldErrors()['stage_name']) { <p class="mk-error">{{ fieldErrors()['stage_name'] }}</p> }
+          </div>
+        </div>
+        <fieldset class="mk-field ap-birth" aria-describedby="ap-dob-hint ap-dob-error">
+          <legend class="ap-label">{{ 'marketplace.profile.dob' | translate }} *</legend>
+          <div class="ap-birth-grid">
+            <label>
+              {{ 'marketplace.profile.birthDay' | translate }}
+              <select #day [value]="birthParts().day" (change)="setBirthPart('day', day.value)" required
+                      [attr.aria-invalid]="invalid('date_of_birth') || !!fieldErrors()['date_of_birth']" aria-describedby="ap-dob-error">
+                <option value="" [selected]="!birthParts().day">—</option>
+                @for (d of birthDays; track d) { <option [value]="padded(d)" [selected]="birthParts().day === padded(d)">{{ d }}</option> }
+              </select>
+            </label>
+            <label>
+              {{ 'marketplace.profile.birthMonth' | translate }}
+              <select #month [value]="birthParts().month" (change)="setBirthPart('month', month.value)" required
+                      [attr.aria-invalid]="invalid('date_of_birth')" aria-describedby="ap-dob-error">
+                <option value="" [selected]="!birthParts().month">—</option>
+                @for (m of birthMonths; track m) {
+                  <option [value]="padded(m + 1)" [selected]="birthParts().month === padded(m + 1)">{{ 'datePicker.months.' + m | translate }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              {{ 'marketplace.profile.birthYear' | translate }}
+              <input #year type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="2001"
+                     [value]="birthParts().year" (input)="setBirthPart('year', year.value)" required
+                     [attr.aria-invalid]="invalid('date_of_birth')" aria-describedby="ap-dob-error" />
+            </label>
+          </div>
+          <span id="ap-dob-hint" class="mk-hint">{{ 'marketplace.profile.dobPrivate' | translate }}</span>
+          <span class="mk-hint" aria-live="polite">
+            @if (age() !== null) { {{ 'marketplace.apply.age' | translate }} {{ age() }} }
+          </span>
+          <div id="ap-dob-error">
+            @if (invalid('date_of_birth')) {
+              <p class="mk-error">{{ (form.controls.date_of_birth.hasError('future') ? 'marketplace.profile.pastDate' : 'marketplace.profile.birthDateError') | translate }}</p>
+            } @else if (fieldErrors()['date_of_birth']) {
+              <p class="mk-error">{{ fieldErrors()['date_of_birth'] }}</p>
+            }
+          </div>
+        </fieldset>
+        <div class="mk-field">
+          <label for="ap-gender">{{ 'marketplace.profile.gender' | translate }}</label>
+          <select id="ap-gender" formControlName="gender">
+            <option value="">{{ 'marketplace.profile.genderUnset' | translate }}</option>
+            @for (g of genders; track g) {
+              <option [value]="g">{{ 'marketplace.gender.' + g | translate }}</option>
+            }
+          </select>
+          @if (fieldErrors()['gender']) { <p class="mk-error">{{ fieldErrors()['gender'] }}</p> }
+        </div>
+        <div class="mk-field">
+          <label for="ap-bio">{{ 'marketplace.profile.bio' | translate }}</label>
+          <textarea id="ap-bio" formControlName="bio" rows="2" aria-describedby="ap-bio-example"></textarea>
+          <span class="mk-hint" id="ap-bio-example">{{ 'marketplace.profile.bioExample' | translate }}</span>
+          @if (fieldErrors()['bio']) { <p class="mk-error">{{ fieldErrors()['bio'] }}</p> }
+        </div>
+        <div class="ap-photo ap-wide" role="group" aria-labelledby="ap-photo-title">
+          <p class="ap-label" id="ap-photo-title">{{ 'marketplace.profile.optionalPhoto' | translate }}</p>
+          <div class="ap-photo-main">
+            @if (photoPreview(); as photo) {
+              <img [src]="photo" class="ap-picture" [alt]="'marketplace.profile.photoPreview' | translate" referrerpolicy="no-referrer" />
+            }
+            <div class="mk-row">
+              <input #gallery type="file" hidden [accept]="photoAccept" (change)="selectPhoto(gallery)" />
+              <input #camera type="file" hidden accept="image/*" capture="user" (change)="selectPhoto(camera)" />
+              <button type="button" class="mk-btn mk-btn--ghost" (click)="gallery.click()" [disabled]="preparingPhoto()">
+                {{ (photoPreview() ? 'marketplace.profile.replacePhoto' : 'marketplace.profile.choosePhoto') | translate }}
+              </button>
+              <button type="button" class="mk-btn mk-btn--ghost" (click)="camera.click()" [disabled]="preparingPhoto()">
+                {{ 'marketplace.profile.takePhoto' | translate }}
+              </button>
+              @if (photoPreview()) {
+                <button type="button" class="mk-btn mk-btn--ghost" (click)="removePhoto()" [disabled]="preparingPhoto()">
+                  {{ 'marketplace.profile.removePhoto' | translate }}
+                </button>
+              }
+            </div>
+          </div>
+          @if (preparingPhoto()) { <p class="mk-hint" role="status">{{ 'marketplace.profile.preparingPhoto' | translate }}</p> }
+          @if (photoError() || fieldErrors()['photo']) {
+            <p class="mk-error" role="alert">{{ 'marketplace.profile.photoError' | translate }}</p>
+          }
+          @if (editingPhoto) {
+            <details class="ap-crop">
+              <summary>{{ 'marketplace.profile.cropPhoto' | translate }}</summary>
+              <div class="ap-crop-grid">
+                @for (axis of cropAxes; track axis) {
+                  <label class="mk-field">
+                    {{ 'marketplace.profile.crop_' + axis | translate }}
+                    <input #slider type="range" [min]="axis === 'zoom' ? 1 : 0" [max]="axis === 'zoom' ? 3 : 100"
+                           [step]="axis === 'zoom' ? 0.05 : 1" [value]="crop()[axis]"
+                           (input)="changeCrop(axis, slider.valueAsNumber)" />
+                  </label>
+                }
+              </div>
+            </details>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="ap-section" aria-labelledby="ap-location-title">
+      <h3 id="ap-location-title">{{ 'marketplace.profile.locationTitle' | translate }}</h3>
+      <div class="ap-grid">
+        <div class="mk-field">
+          <label for="ap-province">{{ 'marketplace.profile.province' | translate }}</label>
+          <select id="ap-province" formControlName="province" (change)="onProvinceChange()">
+            <option value="">{{ 'marketplace.profile.provinceUnset' | translate }}</option>
+            @for (p of provinces; track p.name) {
+              <option [value]="p.name">{{ 'marketplace.profile.provinces.' + p.name | translate }}</option>
+            }
+          </select>
+          @if (fieldErrors()['province']) { <p class="mk-error">{{ fieldErrors()['province'] }}</p> }
+        </div>
+        <div class="mk-field">
+          <label for="ap-district">{{ 'marketplace.profile.district' | translate }}</label>
+          <select id="ap-district" formControlName="district">
+            <option value="">{{ (districts().length ? 'marketplace.profile.districtUnset' : 'marketplace.profile.chooseProvinceFirst') | translate }}</option>
+            @for (d of districts(); track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+          @if (fieldErrors()['district']) { <p class="mk-error">{{ fieldErrors()['district'] }}</p> }
+        </div>
+      </div>
+    </section>
+
+    <section class="ap-section" aria-labelledby="ap-talents-title">
+      <h3 id="ap-talents-title">{{ 'marketplace.profile.talentsTitle' | translate }}</h3>
+      <div class="ap-grid">
+        @for (field of tagFields; track field) {
+          <div class="mk-field" role="group" [attr.aria-labelledby]="'ap-' + field + '-title'">
+            <p class="ap-label" [id]="'ap-' + field + '-title'">{{ 'marketplace.profile.' + field | translate }}</p>
+            <div class="ap-tags">
+              @for (option of tagOptions[field]; track option) {
+                <button type="button" class="ap-tag" (click)="toggleTag(field, option)" [attr.aria-pressed]="selectedTag(field, option)">
+                  @if (selectedTag(field, option)) { <span aria-hidden="true">✓</span> }
+                  {{ 'marketplace.profile.options.' + option | translate }}
+                </button>
+              }
+              @for (tag of customTags(field); track $index) {
+                <button type="button" class="ap-tag ap-tag--custom" (click)="removeTag(field, tag)"
+                        [attr.aria-label]="'marketplace.profile.removeTag' | translate: { tag }">{{ tag }} <span aria-hidden="true">×</span></button>
+              }
+              <button type="button" class="ap-tag" (click)="showOther[field].set(!showOther[field]())"
+                      [attr.aria-expanded]="showOther[field]()">
+                {{ 'marketplace.profile.otherOption' | translate }}
+              </button>
+            </div>
+            @if (showOther[field]()) {
+              <label [for]="'ap-' + field">{{ 'marketplace.profile.other_' + field | translate }}</label>
+              <div class="ap-tag-entry">
+                <input [id]="'ap-' + field" [formControl]="tagEntries[field]" maxlength="100" (keydown.enter)="addTag(field, $event)" />
+                <button type="button" class="mk-btn mk-btn--ghost" (click)="addTag(field)" [disabled]="!tagEntries[field].value.trim()">
+                  {{ 'marketplace.profile.addTag' | translate }}
+                </button>
+              </div>
+            }
+            @if (fieldErrors()[field]) { <p class="mk-error">{{ fieldErrors()[field] }}</p> }
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="ap-section" aria-labelledby="ap-privacy-title">
+      <h3 id="ap-privacy-title">{{ 'marketplace.profile.privacyTitle' | translate }}</h3>
+      @if (showDirectorySetting) {
+        <label class="mk-check ap-listing">
+          <input type="checkbox" formControlName="is_listed"
+                 aria-describedby="ap-directory-privacy ap-minor-privacy"
+                 class="size-5 shrink-0 accent-[#c3a250] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3a250]" />
+          {{ 'marketplace.profile.listed' | translate }}
+        </label>
+      }
+      <div class="ap-privacy" aria-live="polite">
+        @if (showDirectorySetting) {
+          @if (directoryLocked() && age() === null) {
+            <p>{{ 'marketplace.profile.directoryEnterBirthDate' | translate }}</p>
+          }
+          <p id="ap-directory-privacy">{{ 'marketplace.profile.directoryShort' | translate }}</p>
+        } @else {
+          <p>{{ 'marketplace.profile.talentVideoPrivacy' | translate }}</p>
+        }
+        <p id="ap-minor-privacy"><strong>{{ 'marketplace.profile.minorPrivacyTitle' | translate }}</strong>
+          {{ 'marketplace.profile.minorShort' | translate }}
+        </p>
+      </div>
+      @if (fieldErrors()['is_listed']) { <p class="mk-error">{{ fieldErrors()['is_listed'] }}</p> }
+      @if (fieldErrors()['contact_email'] || fieldErrors()['contact_phone']) {
+        <p class="mk-error" role="alert">{{ 'marketplace.profile.contactError' | translate }}</p>
+      }
+    </section>
+  </fieldset>
+
+  @if (uploadProgress() !== null) {
+    <div class="ap-progress" role="status">
+      <label for="ap-upload-progress">{{ 'marketplace.profile.uploadingPhoto' | translate }} {{ uploadProgress() }}%</label>
+      <progress id="ap-upload-progress" max="100" [value]="uploadProgress()"></progress>
+    </div>
   }
+  @if (error()) { <p class="mk-error" role="alert">{{ error()! | translate }}</p> }
 
-  <div class="mk-form">
-    <div class="mk-field">
-      <label for="ap-stage">{{ 'marketplace.profile.stageName' | translate }} *</label>
-      <input id="ap-stage" formControlName="stage_name" [attr.aria-invalid]="invalid('stage_name')" />
-      @if (invalid('stage_name')) { <p class="mk-error">{{ 'marketplace.errors.required' | translate }}</p> }
-      @if (fieldErrors()['stage_name']) { <p class="mk-error">{{ fieldErrors()['stage_name'] }}</p> }
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-dob">{{ 'marketplace.profile.dob' | translate }} *</label>
-      <input id="ap-dob" type="date" formControlName="date_of_birth" [max]="today" [attr.aria-invalid]="invalid('date_of_birth')" aria-describedby="ap-dob-hint" />
-      <span id="ap-dob-hint" class="mk-hint">{{ 'marketplace.profile.dobHint' | translate }}</span>
-      @if (invalid('date_of_birth')) { <p class="mk-error">{{ 'marketplace.errors.required' | translate }}</p> }
-      @if (fieldErrors()['date_of_birth']) { <p class="mk-error">{{ fieldErrors()['date_of_birth'] }}</p> }
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-gender">{{ 'marketplace.profile.gender' | translate }}</label>
-      <select id="ap-gender" formControlName="gender">
-        <option value="">{{ 'marketplace.profile.genderUnset' | translate }}</option>
-        @for (g of genders; track g) {
-          <option [value]="g">{{ 'marketplace.gender.' + g | translate }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-province">{{ 'marketplace.profile.province' | translate }}</label>
-      <select id="ap-province" formControlName="province" (change)="onProvinceChange()">
-        <option value="">{{ 'marketplace.profile.provinceUnset' | translate }}</option>
-        @for (p of provinces; track p.name) {
-          <option [value]="p.name">{{ p.name }}</option>
-        }
-      </select>
-      @if (fieldErrors()['province']) { <p class="mk-error">{{ fieldErrors()['province'] }}</p> }
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-district">{{ 'marketplace.profile.district' | translate }}</label>
-      <select id="ap-district" formControlName="district" [attr.disabled]="!form.controls.province.value || null">
-        <option value="">{{ 'marketplace.profile.districtUnset' | translate }}</option>
-        @for (d of districts(); track d) {
-          <option [value]="d">{{ d }}</option>
-        }
-      </select>
-      @if (fieldErrors()['district']) { <p class="mk-error">{{ fieldErrors()['district'] }}</p> }
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-languages">{{ 'marketplace.profile.languages' | translate }}</label>
-      <input id="ap-languages" formControlName="languages" aria-describedby="ap-list-hint" />
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-skills">{{ 'marketplace.profile.skills' | translate }}</label>
-      <input id="ap-skills" formControlName="skills" aria-describedby="ap-list-hint" />
-      <span id="ap-list-hint" class="mk-hint">{{ 'marketplace.profile.listHint' | translate }}</span>
-      @if (fieldErrors()['skills']) { <p class="mk-error">{{ fieldErrors()['skills'] }}</p> }
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-email">{{ 'marketplace.profile.contactEmail' | translate }}</label>
-      <input id="ap-email" type="email" formControlName="contact_email" [attr.aria-invalid]="invalid('contact_email')" />
-      @if (invalid('contact_email')) { <p class="mk-error">{{ 'marketplace.errors.email' | translate }}</p> }
-    </div>
-
-    <div class="mk-field">
-      <label for="ap-phone">{{ 'marketplace.profile.contactPhone' | translate }}</label>
-      <input id="ap-phone" type="tel" formControlName="contact_phone" />
-    </div>
-
-    <div class="mk-field mk-field--wide">
-      <label for="ap-bio">{{ 'marketplace.profile.bio' | translate }}</label>
-      <textarea id="ap-bio" formControlName="bio" rows="4"></textarea>
-    </div>
-
-    <label class="mk-check mk-field--wide">
-      <input type="checkbox" formControlName="is_listed" />
-      {{ 'marketplace.profile.listed' | translate }}
-    </label>
-  </div>
-
-  <div aria-live="polite">
-    @if (error()) { <p class="mk-error" role="alert">{{ error()! | translate }}</p> }
-  </div>
-
-  <div class="mk-row">
-    <button type="submit" class="mk-btn" [disabled]="saving()">
-      {{ (saving() ? 'marketplace.common.saving' : (submitKey ?? (isNew ? 'marketplace.profile.create' : 'marketplace.common.save'))) | translate }}
+  <div class="ap-actions">
+    <ng-content select="[profile-back]" />
+    <button type="submit" class="mk-btn" [disabled]="saving() || preparingPhoto()">
+      {{ (saving() ? 'marketplace.common.saving' : (submitKey ?? 'marketplace.common.save')) | translate }}
     </button>
+    @if (!saving() && (error() || fieldErrors()['photo']) && photoChanged()) {
+      <p class="mk-hint">{{ 'marketplace.profile.photoRetry' | translate }}</p>
+    }
   </div>
 </form>

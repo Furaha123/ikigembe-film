@@ -9,6 +9,7 @@ import { HeaderComponent } from '../../../core/components/header/header.componen
 import { FooterComponent } from '../../../core/components/footer/footer.component';
 import { ActorMarketplaceService } from '../../../shared/services/actor-marketplace.service';
 import { MultipartUploadService } from '../../../shared/services/multipart-upload.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { ActorProfile, ActorVideo, MembershipStatus } from '../../../shared/models/marketplace.interface';
 import { MultipartUploadApi } from '../../../shared/models/upload.interface';
 import { marketplaceUser, provideMarketplaceUser } from '../../../shared/testing/marketplace-session';
@@ -70,6 +71,7 @@ describe('TalentSubmitComponent (show your talent)', () => {
         provideRouter([]), provideTranslateService(),
         { provide: ActorMarketplaceService, useValue: marketplace },
         { provide: MultipartUploadService, useValue: uploader },
+        { provide: AuthService, useValue: { userName: () => 'Aline', userEmail: () => 'aline@example.com' } },
         provideMarketplaceUser(marketplaceUser('Viewer')),
       ],
     });
@@ -114,6 +116,35 @@ describe('TalentSubmitComponent (show your talent)', () => {
     expect(el().textContent).toContain('marketplace.talent.fileRequired');
   });
 
+  it('shows privacy disclosures without a directory checkbox in the details step', () => {
+    create(profile(25));
+    cmp().start();
+    fixture.detectChanges();
+
+    const privacy = el().querySelector('section[aria-labelledby="ap-privacy-title"]')!;
+    expect(privacy.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(privacy.textContent).toContain('marketplace.profile.talentVideoPrivacy');
+    expect(privacy.textContent).toContain('marketplace.profile.minorShort');
+  });
+
+  it('preserves an adult’s saved directory preference when editing their birth date', () => {
+    const listedProfile = { ...profile(25), is_listed: true };
+    create(listedProfile);
+    marketplace.saveProfile.and.returnValue(of(listedProfile));
+    cmp().start();
+    fixture.detectChanges();
+
+    const year = el().querySelector<HTMLInputElement>('[autocomplete="bday-year"]')!;
+    const adultYear = Number(year.value) - 1;
+    for (const value of ['', String(adultYear)]) {
+      year.value = value;
+      year.dispatchEvent(new Event('input'));
+    }
+    el().querySelector('app-actor-profile-form form')!.dispatchEvent(new Event('submit'));
+
+    expect(marketplace.saveProfile).toHaveBeenCalledWith(jasmine.objectContaining({ is_listed: true }));
+  });
+
   it('rejects unsupported files before creating a slot', async () => {
     create(profile(25));
     cmp().step.set('video');
@@ -126,8 +157,9 @@ describe('TalentSubmitComponent (show your talent)', () => {
   it('creates the slot (no fee), uploads into it, then shows the server status', async () => {
     create(profile(25));
     await toReview();
+    cmp().confirmed.setValue(true);
     cmp().submit();
-    expect(marketplace.createVideo).toHaveBeenCalledOnceWith({ title: 'Monologue', description: undefined });
+    expect(marketplace.createVideo).toHaveBeenCalledOnceWith({ title: 'Monologue', description: undefined, consent: true, submission_key: jasmine.any(String) });
     expect(marketplace.videoUploadApi).toHaveBeenCalledWith(9);
     expect(uploader.upload).toHaveBeenCalledTimes(1);
     await settle();
@@ -142,11 +174,50 @@ describe('TalentSubmitComponent (show your talent)', () => {
     marketplace.createVideo.and.returnValue(throwError(() => new HttpErrorResponse({
       status: 403, error: { error: 'Membership required.', code: 'membership_required' },
     })));
+    cmp().confirmed.setValue(true);
     cmp().submit();
     fixture.detectChanges();
     expect(uploader.upload).not.toHaveBeenCalled();
     expect(cmp().member()).toBeFalse();
     expect(el().querySelector('a[href="/actor/membership"]')).not.toBeNull();
+  });
+
+  it('keeps unsaved details and the video when navigating between completed steps', async () => {
+    create(profile(25));
+    cmp().start();
+    fixture.detectChanges();
+    await toReview();
+    const selected = cmp().chosen();
+
+    cmp().edit('details');
+    fixture.detectChanges();
+    const stageName = el().querySelector<HTMLInputElement>('#ap-stage')!;
+    stageName.value = 'Updated stage name';
+    stageName.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(cmp().hasUnsavedChanges()).toBeTrue();
+
+    cmp().navigateTo(0);
+    fixture.detectChanges();
+    cmp().navigateTo(1);
+    fixture.detectChanges();
+
+    expect(el().querySelector<HTMLInputElement>('#ap-stage')?.value).toBe('Updated stage name');
+    expect(cmp().chosen()).toBe(selected);
+    expect(marketplace.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it('requires confirmation and starts just one upload', async () => {
+    create(profile(25));
+    await toReview();
+    cmp().submit();
+    expect(marketplace.createVideo).not.toHaveBeenCalled();
+
+    cmp().confirmed.setValue(true);
+    cmp().submit();
+    cmp().submit();
+    expect(marketplace.createVideo).toHaveBeenCalledTimes(1);
+    expect(uploader.upload).toHaveBeenCalledTimes(1);
+    await settle();
   });
 
   it('keeps the text draft across a reload and asks for the file again', async () => {

@@ -67,8 +67,8 @@ export class LanguageSwitcherComponent {
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   protected readonly language = inject(LanguageService);
   protected readonly open = signal(false);
-  protected readonly codes: readonly AppLang[] = ['en', 'rw'];
-  protected readonly names = { en: 'English', rw: 'Kinyarwanda' };
+  protected readonly codes: readonly AppLang[] = ['en', 'rw', 'fr'];
+  protected readonly names = { en: 'English', rw: 'Kinyarwanda', fr: 'Français' };
 
   protected dismissOutside(event: Event, target = event.target): void {
     if (this.open() && !this.host.nativeElement.contains(target as Node | null)) {
