@@ -11,7 +11,9 @@ import { MarketplacePlan } from '../../../shared/models/marketplace.interface';
   template: `
     <span [class]="'plan-tag plan-' + plan()" [title]="'admin.members.planDetails.' + plan() | translate">
       <strong>{{ 'admin.members.planLabel.' + plan() | translate }}</strong>
-      <span class="plan-access">{{ 'admin.members.planAccess.' + plan() | translate }}</span>
+      @if (showAccess()) {
+        <span class="plan-access">{{ 'admin.members.planAccess.' + plan() | translate }}</span>
+      }
     </span>
   `,
   styles: `
@@ -29,4 +31,5 @@ import { MarketplacePlan } from '../../../shared/models/marketplace.interface';
 })
 export class AdminPlanBadgeComponent {
   readonly plan = input.required<MarketplacePlan>();
+  readonly showAccess = input(true);
 }

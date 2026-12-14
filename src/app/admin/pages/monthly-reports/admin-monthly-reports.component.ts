@@ -4,8 +4,9 @@ import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@ang
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AdminInfoComponent } from '../../shared/components/admin-info.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
-import { AdminFinanceService, MonthlyReport, MonthlyReportSummary } from '../../services/admin-finance.service';
+import { AdminFinanceService, MonthlyReport, MonthlyReportData, MonthlyReportSummary } from '../../services/admin-finance.service';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
 import { AdminPlanBadgeComponent } from '../../shared/components/plan-badge.component';
@@ -21,9 +22,9 @@ import { ToastService } from '../../../shared/services/toast.service';
 @Component({
   selector: 'app-admin-monthly-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, MonthPickerComponent, AdminPlanBadgeComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, AdminInfoComponent, AdminSectionTabsComponent, MonthPickerComponent, AdminPlanBadgeComponent],
   templateUrl: './admin-monthly-reports.component.html',
-  styleUrls: ['../payments/admin-payments.component.scss', './monthly-export.scss', './admin-monthly-reports.component.scss'],
+  styleUrl: './admin-monthly-reports.component.scss',
 })
 export class AdminMonthlyReportsComponent implements OnInit {
   private readonly auth = inject(AdminPermissionState);
@@ -54,6 +55,9 @@ export class AdminMonthlyReportsComponent implements OnInit {
   recipientsReady = signal(false);
   savingRecipients = signal(false);
   resending = signal(false);
+
+  readonly plans = ['actor', 'producer_full', 'producer_view'] as const;
+  readonly revenueSources = ['real', 'simulated'] as const;
 
   readonly accountingKeys = [
     'membership_net', 'advertising', 'expenses', 'chargebacks', 'net_after_recorded_charges',
@@ -117,7 +121,7 @@ export class AdminMonthlyReportsComponent implements OnInit {
     });
   }
 
-  generate(regenerate = false): void {
+  generate(regenerate = false, dialog?: HTMLDialogElement): void {
     const month = regenerate ? this.selected()?.month : this.month;
     if (!month || !/^\d{4}-\d{2}$/.test(month)) { this.error.set(this.translate.instant('admin.finance.monthFormat')); return; }
     if (this.generating()) return;
@@ -135,6 +139,7 @@ export class AdminMonthlyReportsComponent implements OnInit {
         this.generating.set(false);
         this.regeneration = undefined;
         this.reason = '';
+        dialog?.close();
         if (this.activeFilterMonth) this.activeFilterMonth = this.filterMonth = r.month;
         this.selected.set(r);
         this.load(r.id);
@@ -144,7 +149,7 @@ export class AdminMonthlyReportsComponent implements OnInit {
     });
   }
 
-  saveRecipients(): void {
+  saveRecipients(dialog?: HTMLDialogElement): void {
     if (!this.recipientsReady() || this.savingRecipients()) return;
     this.savingRecipients.set(true);
     this.api.saveReportRecipients(this.recipientText.split(/[\s,]+/).filter(Boolean))
@@ -152,6 +157,7 @@ export class AdminMonthlyReportsComponent implements OnInit {
         next: ({ addresses }) => {
           this.savingRecipients.set(false);
           this.recipientText = addresses.join('\n');
+          dialog?.close();
           this.toast.success('admin.monthlyReports.recipientsSaved');
         },
         error: (err: unknown) => { this.savingRecipients.set(false); this.fail(err); },
@@ -194,8 +200,13 @@ export class AdminMonthlyReportsComponent implements OnInit {
     });
   }
 
-  entries(record: Record<string, number>): { key: string; value: number }[] {
-    return Object.entries(record).map(([key, value]) => ({ key, value }));
+  accountRows(users: MonthlyReportData['users']) {
+    const roles = new Set([...Object.keys(users.total_by_role), ...Object.keys(users.new_by_role)]);
+    return Array.from(roles, role => ({
+      role,
+      newUsers: users.new_by_role[role] ?? 0,
+      totalUsers: users.total_by_role[role] ?? 0,
+    }));
   }
 
   private fail(err: unknown): void {

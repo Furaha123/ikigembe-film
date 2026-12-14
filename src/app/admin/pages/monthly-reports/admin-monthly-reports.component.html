@@ -4,50 +4,77 @@
     { labelKey: 'admin.monthlyReports.tab', path: '/admin/reports/monthly', exact: true }
   ]" ariaLabel="admin.nav.reports" />
 
-  <div class="page-header">
+  <header class="page-header">
     <div>
       <h1>{{ 'admin.monthlyReports.title' | translate }}</h1>
-      <p>{{ 'admin.monthlyReports.subtitle' | translate }}</p>
+      <p class="muted">{{ 'admin.monthlyReports.subtitle' | translate }}</p>
     </div>
-  </div>
-
     @if (canMutate()) {
-    <form class="report-toolbar" (ngSubmit)="generate()" [attr.aria-label]="'admin.monthlyReports.generate' | translate">
-      <div class="report-month">
-        <span id="report-month-label">{{ 'admin.finance.month' | translate }}</span>
-        <app-month-picker [(value)]="month" role="group" aria-labelledby="report-month-label" />
-      </div>
-      <button type="submit" class="report-generate" [disabled]="generating()" [attr.aria-busy]="generating()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/></svg>
-        {{ (generating() ? 'admin.monthlyReports.generating' : 'admin.monthlyReports.generate') | translate }}
-      </button>
-    </form>
-    <details class="refund-form report-recipients">
-      <summary>{{ 'admin.monthlyReports.recipients' | translate }}</summary>
-      <form class="report-toolbar" (ngSubmit)="saveRecipients()">
-        <label class="report-field">
-          {{ 'admin.monthlyReports.recipientHelp' | translate }}
-          <textarea name="recipients" rows="3" [(ngModel)]="recipientText"
-            [disabled]="!recipientsReady() || savingRecipients()"></textarea>
-        </label>
-        <button class="btn" type="submit" [disabled]="!recipientsReady() || savingRecipients()">
-          {{ 'admin.monthlyReports.saveRecipients' | translate }}
-        </button>
+      <form class="controls" (ngSubmit)="generate()">
+        <div class="report-month">
+          <span id="report-month-label">{{ 'admin.monthlyReports.generationMonth' | translate }}</span>
+          <app-month-picker [(value)]="month" role="group" aria-labelledby="report-month-label" />
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn primary" [disabled]="generating()" [attr.aria-busy]="generating()">
+            {{ (generating() ? 'admin.monthlyReports.generating' : 'admin.monthlyReports.generate') | translate }}
+          </button>
+          <button type="button" class="btn" (click)="recipientsDialog.showModal()">
+            {{ 'admin.monthlyReports.recipients' | translate }}
+          </button>
+        </div>
       </form>
-    </details>
-    }
 
-  <div class="report-toolbar" role="group" aria-labelledby="report-filter-label">
-    <div class="report-month">
-      <span id="report-filter-label">{{ 'admin.monthlyReports.filterMonth' | translate }}</span>
-      <app-month-picker [(value)]="filterMonth" role="group" aria-labelledby="report-filter-label" />
+      <dialog #recipientsDialog class="report-dialog" aria-labelledby="recipient-title">
+        <form class="dialog-form" (ngSubmit)="saveRecipients(recipientsDialog)">
+          <h2 id="recipient-title">{{ 'admin.monthlyReports.recipients' | translate }}</h2>
+          <label class="report-field">
+            {{ 'admin.monthlyReports.recipientHelp' | translate }}
+            <textarea name="recipients" rows="4" [(ngModel)]="recipientText"
+              [disabled]="!recipientsReady() || savingRecipients()"></textarea>
+          </label>
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <div class="actions">
+            <button class="btn" type="button" (click)="recipientsDialog.close()">
+              {{ 'admin.payments.close' | translate }}
+            </button>
+            <button class="btn primary" type="submit" [disabled]="!recipientsReady() || savingRecipients()">
+              {{ 'admin.monthlyReports.saveRecipients' | translate }}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    }
+  </header>
+
+  <div class="report-toolbar">
+    <div class="controls" role="group" aria-labelledby="report-filter-label">
+      <div class="report-month">
+        <span id="report-filter-label">{{ 'admin.monthlyReports.filterMonth' | translate }}</span>
+        <app-month-picker [(value)]="filterMonth" role="group" aria-labelledby="report-filter-label" />
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" (click)="applyFilter()">
+          {{ 'admin.monthlyReports.filter' | translate }}
+        </button>
+        <button class="btn" type="button" (click)="applyFilter(true)" [disabled]="!activeFilterMonth">
+          {{ 'admin.monthlyReports.allMonths' | translate }}
+        </button>
+      </div>
     </div>
-    <button class="btn small" type="button" (click)="applyFilter()">
-      {{ 'admin.monthlyReports.filter' | translate }}
-    </button>
-    <button class="btn small ghost" type="button" (click)="applyFilter(true)" [disabled]="!activeFilterMonth">
-      {{ 'admin.monthlyReports.allMonths' | translate }}
-    </button>
+    @if (!loading() && history().length) {
+      <label class="report-field history-field">
+        {{ 'admin.monthlyReports.history' | translate }}
+        <select [ngModel]="selected()?.id ?? null" (ngModelChange)="select($event)">
+          @if (!selected()) {
+            <option [ngValue]="null" disabled>{{ 'admin.monthlyReports.history' | translate }}</option>
+          }
+          @for (h of history(); track h.id) {
+            <option [ngValue]="h.id">{{ h.month }} · {{ 'admin.monthlyReports.version' | translate: { version: h.version } }} · {{ h.generated_at | date:'short' }}</option>
+          }
+        </select>
+      </label>
+    }
   </div>
 
   <div aria-live="polite">
@@ -65,230 +92,340 @@
       <p>{{ 'admin.monthlyReports.empty' | translate }}</p>
     </section>
   } @else {
-    <div class="filters" role="group" [attr.aria-label]="'admin.monthlyReports.history' | translate">
-      @for (h of history(); track h.id) {
-        <button type="button" class="btn small" [class.ghost]="selected()?.id !== h.id" [attr.aria-pressed]="selected()?.id === h.id" (click)="select(h.id)">
-          {{ h.month }} · {{ 'admin.monthlyReports.version' | translate: { version: h.version } }} · {{ h.generated_at | date:'short' }}
-          @if (h.finalized) { · {{ 'admin.monthlyReports.finalized' | translate }} }
-          @if (h.partial) { · {{ 'admin.monthlyReports.partial' | translate }} }
-        </button>
-      }
-    </div>
-
     @if (detailLoading()) {
       <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
     } @else if (selected()) {
       @let r = selected()!;
       @let d = r.data;
-      <section class="refund-form" aria-labelledby="report-title">
-        <div class="row-between">
-          <h2 id="report-title">{{ 'admin.monthlyReports.reportFor' | translate: { month: r.month } }}</h2>
-          <details class="monthly-export" tabindex="-1" (keydown.escape)="$any($event.currentTarget).open = false">
-            <summary>{{ 'admin.reports.export' | translate }} · PDF · CSV</summary>
-            <div class="monthly-export__options">
-              <button type="button" class="btn ghost" (click)="download('csv')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'csv'">CSV</button>
-              <button type="button" class="btn ghost" (click)="download('pdf')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'pdf'">PDF</button>
+      <article class="report" aria-labelledby="report-title">
+        <header class="report-panel report-heading">
+          <div class="heading-row">
+            <div>
+              <div class="heading-row">
+                <h2 id="report-title">{{ 'admin.monthlyReports.reportFor' | translate: { month: r.month } }}</h2>
+                <app-admin-info panelId="monthly-snapshot-info" topicKey="admin.monthlyReports.title">
+                  {{ 'admin.monthlyReports.snapshotHelp' | translate }}
+                </app-admin-info>
+              </div>
+              <div class="report-meta">
+                <strong>{{ 'admin.monthlyReports.version' | translate: { version: r.version } }}</strong>
+                <span>{{ 'admin.monthlyReports.generatedInfo' | translate: { date: (r.generated_at | date:'medium'), by: r.generated_by ?? ('admin.monthlyReports.scheduled' | translate) } }}</span>
+                @if (r.finalized) { <span class="status">{{ 'admin.monthlyReports.finalized' | translate }}</span> }
+                @if (r.partial) { <span class="status warning">{{ 'admin.monthlyReports.partial' | translate }}</span> }
+                @if (!r.finalized && !r.partial) { <span class="status">{{ 'admin.monthlyReports.allocationState.provisional' | translate }}</span> }
+              </div>
             </div>
-          </details>
-        </div>
-        <p class="muted">
-          {{ 'admin.monthlyReports.generatedInfo' | translate: { date: (r.generated_at | date:'medium'), by: r.generated_by ?? ('admin.monthlyReports.scheduled' | translate) } }}
-        </p>
-        @if (r.reason) { <p class="muted">{{ r.reason }}</p> }
-        @if (canMutate()) {
-          <form class="report-toolbar" (ngSubmit)="generate(true)">
-            <label class="report-field">
-              {{ 'admin.monthlyReports.regenerationReason' | translate }}
-              <input name="reason" [(ngModel)]="reason" maxlength="255" required />
-            </label>
-            <button class="btn ghost" type="submit" [disabled]="!reason.trim() || generating()">
-              {{ 'admin.monthlyReports.regenerate' | translate }}
-            </button>
-          </form>
-          <div class="row-between">
-            <h3>{{ 'admin.monthlyReports.email' | translate }}</h3>
-            <div class="filters">
-              <button class="btn small ghost" type="button" (click)="select(r.id, true)">
-                {{ 'admin.monthlyReports.refreshEmail' | translate }}
-              </button>
-              <button class="btn small ghost" type="button" (click)="resend()" [disabled]="r.partial || resending()">
-                {{ 'admin.monthlyReports.resend' | translate }}
-              </button>
+            <div class="actions">
+              <div class="actions" role="group" [attr.aria-label]="'admin.reports.export' | translate">
+                <button type="button" class="btn" (click)="download('pdf')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'pdf'">PDF</button>
+                <button type="button" class="btn" (click)="download('csv')" [disabled]="downloading() !== null" [attr.aria-busy]="downloading() === 'csv'">CSV</button>
+              </div>
+              @if (canMutate()) {
+                <div class="actions" role="group" [attr.aria-label]="'admin.monthlyReports.reportActions' | translate">
+                  <button class="btn" type="button" (click)="resend()" [disabled]="r.partial || resending()">
+                    {{ 'admin.monthlyReports.resend' | translate }}
+                  </button>
+                  <button class="btn" type="button" (click)="regenerationDialog.showModal()" [disabled]="generating()">
+                    {{ 'admin.monthlyReports.regenerate' | translate }}
+                  </button>
+                </div>
+                <dialog #regenerationDialog class="report-dialog" aria-labelledby="regeneration-title">
+                  <form class="dialog-form" (ngSubmit)="generate(true, regenerationDialog)">
+                    <h2 id="regeneration-title">{{ 'admin.monthlyReports.regenerate' | translate }}</h2>
+                    <label class="report-field">
+                      {{ 'admin.monthlyReports.regenerationReason' | translate }}
+                      <input name="reason" [(ngModel)]="reason" maxlength="255" required />
+                    </label>
+                    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+                    <div class="actions">
+                      <button class="btn" type="button" (click)="regenerationDialog.close()">{{ 'admin.payments.close' | translate }}</button>
+                      <button class="btn primary" type="submit" [disabled]="!reason.trim() || generating()">
+                        {{ (generating() ? 'admin.monthlyReports.generating' : 'admin.monthlyReports.regenerate') | translate }}
+                      </button>
+                    </div>
+                  </form>
+                </dialog>
+              }
             </div>
           </div>
-          @if (r.email?.length) {
-            <ul>
-              @for (email of r.email; track email.id) {
-                <li>
-                  {{ email.to }} · {{ ('admin.monthlyReports.emailState.' + (email.delivery_status || email.status)) | translate }}
-                  · {{ 'admin.monthlyReports.attempts' | translate: { count: email.attempts } }}
-                  · {{ (email.delivery_updated_at || email.accepted_at || email.queued_at) | date:'short' }}
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="muted">{{ 'admin.monthlyReports.noEmail' | translate }}</p>
-          }
-        }
-        @if (d.partial) { <p class="warn">{{ 'admin.monthlyReports.partialInfo' | translate }}</p> }
-        @if (d.simulated) {
-          <p class="warn" role="note"><strong>{{ 'payment.simulated' | translate }}</strong> {{ 'admin.monthlyReports.simulatedInfo' | translate }}</p>
-        }
-        @if (!d.finance_period || d.finance_period.status !== 'closed') {
-          <p class="muted">{{ 'admin.monthlyReports.periodOpen' | translate }}</p>
-        }
+          @if (r.reason) { <p class="muted">{{ r.reason }}</p> }
+        </header>
 
-        <h3>{{ 'admin.monthlyReports.revenue' | translate }}</h3>
-        <div class="table-wrap">
-          <table class="ledger">
-            <thead><tr>
-              <th scope="col">{{ 'admin.finance.category' | translate }}</th>
-              <th scope="col" class="num">{{ 'admin.monthlyReports.payments' | translate }}</th>
-              <th scope="col" class="num">{{ 'admin.finance.gross' | translate }}</th>
-              <th scope="col" class="num">{{ 'admin.monthlyReports.refunded' | translate }}</th>
-              <th scope="col" class="num">{{ 'admin.monthlyReports.net' | translate }}</th>
-            </tr></thead>
-            <tbody>
-              @for (row of d.revenue; track row.category) {
-                <tr>
-                  <td>{{ 'admin.finance.categoryLabel.' + row.category | translate }}</td>
-                  <td class="num">{{ row.payments | number }}</td>
-                  <td class="num">{{ row.gross | number }}</td>
-                  <td class="num">{{ row.refunded | number }} ({{ row.refunds }})</td>
-                  <td class="num">{{ row.net | number }}</td>
-                </tr>
-              }
-              <tr>
-                <th scope="row">{{ 'admin.monthlyReports.total' | translate }}</th>
-                <td class="num">{{ d.revenue_totals.payments | number }}</td>
-                <td class="num">{{ d.revenue_totals.gross | number }}</td>
-                <td class="num">{{ d.revenue_totals.refunded | number }} ({{ d.revenue_totals.refunds }})</td>
-                <td class="num"><strong>RWF {{ d.revenue_totals.net | number }}</strong></td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="report-notes">
+          @if (d.partial) { <p class="warn">{{ 'admin.monthlyReports.partialInfo' | translate }}</p> }
+          @if (d.simulated) {
+            <p class="warn" role="note"><strong>{{ 'payment.simulated' | translate }}</strong> {{ 'admin.monthlyReports.simulatedInfo' | translate }}</p>
+          }
+          @if (!d.finance_period || d.finance_period.status !== 'closed') {
+            <p class="warn">{{ 'admin.monthlyReports.periodOpen' | translate }}</p>
+          }
         </div>
-        @if (d.provider_fees; as pf) {
-          <p class="muted">
-            {{ 'admin.fees.totalsLine' | translate: { actual: (pf.actual | number), estimated: (pf.estimated | number), unknown: pf.unknown_payments } }}
-            · {{ 'admin.fees.netAfterKnown' | translate: { net: (pf.net_after_known_fees | number) } }}
-          </p>
-        }
-        @if (d.revenue_by_source; as src) {
-          <p class="muted">
-            {{ 'admin.payments.totals.real' | translate: { paid: (src.real.gross | number), refunded: (src.real.refunded | number), net: (src.real.net | number) } }}
-            · {{ 'admin.payments.totals.simulated' | translate: { paid: (src.simulated.gross | number), refunded: (src.simulated.refunded | number), net: (src.simulated.net | number) } }}
-          </p>
-        }
+
+        <section class="report-panel revenue-panel" aria-labelledby="revenue-title">
+          <h3 id="revenue-title">{{ 'admin.monthlyReports.revenue' | translate }} (RWF)</h3>
+          <dl class="metric-grid revenue-grid">
+            <div><dt>{{ 'admin.monthlyReports.grossSales' | translate }}</dt><dd>{{ d.revenue_totals.gross | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.refunds' | translate }}</dt><dd>{{ d.revenue_totals.refunded | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.netSales' | translate }}</dt><dd>{{ d.revenue_totals.net | number }}</dd></div>
+            <div>
+              <dt>{{ 'admin.monthlyReports.providerFees' | translate }}</dt>
+              @if (d.provider_fees; as pf) {
+                <dd>{{ pf.known_total | number }}</dd>
+              } @else {
+                <dd class="muted">—</dd>
+              }
+            </div>
+          </dl>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="revenue-title">
+            <table class="ledger">
+              <thead><tr>
+                <th scope="col">{{ 'admin.finance.category' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.monthlyReports.payments' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.finance.gross' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.monthlyReports.refunded' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.monthlyReports.net' | translate }}</th>
+              </tr></thead>
+              <tbody>
+                @for (row of d.revenue; track row.category) {
+                  <tr>
+                    <td>{{ 'admin.finance.categoryLabel.' + row.category | translate }}</td>
+                    <td class="num">{{ row.payments | number }}</td>
+                    <td class="num">{{ row.gross | number }}</td>
+                    <td class="num">{{ row.refunded | number }} ({{ row.refunds }})</td>
+                    <td class="num">{{ row.net | number }}</td>
+                  </tr>
+                }
+                <tr>
+                  <th scope="row">{{ 'admin.monthlyReports.total' | translate }}</th>
+                  <td class="num">{{ d.revenue_totals.payments | number }}</td>
+                  <td class="num">{{ d.revenue_totals.gross | number }}</td>
+                  <td class="num">{{ d.revenue_totals.refunded | number }} ({{ d.revenue_totals.refunds }})</td>
+                  <td class="num"><strong>RWF {{ d.revenue_totals.net | number }}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          @if (d.revenue_by_source; as src) {
+            <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.monthlyReports.revenueSources' | translate">
+              <table class="ledger">
+                <thead><tr>
+                  <th scope="col">{{ 'admin.monthlyReports.revenueSources' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.grossSales' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.refunds' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.netSales' | translate }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (source of revenueSources; track source) {
+                    <tr>
+                      <th scope="row"><span class="status" [class.warning]="source === 'simulated'">{{ ('admin.payments.summary.' + source) | translate }}</span></th>
+                      <td class="num">{{ src[source].gross | number }}</td>
+                      <td class="num">{{ src[source].refunded | number }}</td>
+                      <td class="num">{{ src[source].net | number }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @if (d.provider_fees; as pf) {
+            <p class="muted">
+              {{ 'admin.fees.totalsLine' | translate: { actual: (pf.actual | number), estimated: (pf.estimated | number), unknown: pf.unknown_payments } }}
+              · {{ 'admin.fees.netAfterKnown' | translate: { net: (pf.net_after_known_fees | number) } }}
+            </p>
+          }
+        </section>
 
         @if (d.accounting; as accounting) {
-          <h3>{{ 'admin.monthlyReports.accountingTitle' | translate }}</h3>
-          <p class="muted">{{ ('admin.monthlyReports.allocationState.' + accounting.allocation_status) | translate }}</p>
-          @if (accounting.allocation_issues.length) {
-            <ul class="warn">
-              @for (issue of accounting.allocation_issues; track issue) { <li>{{ issue }}</li> }
-            </ul>
-          }
-          <dl class="facts">
-            @for (key of accountingKeys; track key) {
-              <dt>{{ ('admin.monthlyReports.accounting.' + key) | translate }}</dt>
-              <dd>
-                @if (accounting[key] != null) {
-                  {{ accounting[key] | number }}
-                } @else {
-                  {{ 'admin.monthlyReports.unavailable' | translate }}
-                }
-              </dd>
+          <section class="report-panel" aria-labelledby="accounting-title">
+            <h3 id="accounting-title">{{ 'admin.monthlyReports.accountingTitle' | translate }}</h3>
+            <p class="muted">{{ ('admin.monthlyReports.allocationState.' + accounting.allocation_status) | translate }}</p>
+            @if (accounting.allocation_issues.length) {
+              <ul class="warn">
+                @for (issue of accounting.allocation_issues; track issue) { <li>{{ issue }}</li> }
+              </ul>
             }
-          </dl>
-          @if (accounting.adjustments.length) {
-            <h3>{{ 'admin.monthlyReports.adjustments' | translate }}</h3>
-            <ul>
-              @for (item of accounting.adjustments; track item.reference) {
-                <li>{{ ('admin.monthlyReports.adjustmentKind.' + item.kind) | translate }} ·
-                  {{ item.amount | number }} RWF · {{ item.occurred_at | date:'mediumDate':'+0200' }} ·
-                  {{ item.reference }} · {{ item.note }}</li>
+            <dl class="metric-grid">
+              @for (key of accountingKeys; track key) {
+                <div>
+                  <dt>{{ ('admin.monthlyReports.accounting.' + key) | translate }}</dt>
+                  <dd>
+                    @if (accounting[key] != null) {
+                      {{ accounting[key] | number }}
+                    } @else {
+                      {{ 'admin.monthlyReports.unavailable' | translate }}
+                    }
+                  </dd>
+                </div>
               }
-            </ul>
-          }
+            </dl>
+            @if (accounting.adjustments.length) {
+              <h3>{{ 'admin.monthlyReports.adjustments' | translate }}</h3>
+              <ul>
+                @for (item of accounting.adjustments; track item.reference) {
+                  <li>{{ ('admin.monthlyReports.adjustmentKind.' + item.kind) | translate }} ·
+                    {{ item.amount | number }} RWF · {{ item.occurred_at | date:'mediumDate':'+0200' }} ·
+                    {{ item.reference }} · {{ item.note }}</li>
+                }
+              </ul>
+            }
+          </section>
         }
 
-        <h3>{{ 'admin.monthlyReports.views' | translate }}</h3>
-        <dl class="facts">
-          <dt>{{ 'admin.monthlyReports.playbackStarts' | translate }}</dt><dd>{{ d.views.playback_starts | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.playbackCompletions' | translate }}</dt><dd>{{ d.views.playback_completions | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.trailerPlays' | translate }}</dt><dd>{{ d.views.trailer_plays | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.pageViews' | translate }}</dt><dd>{{ d.views.page_views | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.checkoutsOpened' | translate }}</dt><dd>{{ d.views.checkouts_opened | number }}</dd>
-        </dl>
-        <p class="muted">
-          @if (d.views.tracking_since) {
-            {{ 'admin.monthlyReports.trackingSince' | translate: { date: (d.views.tracking_since | date:'mediumDate') } }}
-          } @else {
-            {{ 'admin.monthlyReports.noTracking' | translate }}
-          }
-        </p>
+        <section class="report-panel" aria-labelledby="views-title">
+          <div class="heading-row">
+            <h3 id="views-title">{{ 'admin.monthlyReports.views' | translate }}</h3>
+            <app-admin-info panelId="monthly-tracking-info" topicKey="admin.monthlyReports.views">
+                @if (d.views.tracking_since) {
+                  {{ 'admin.monthlyReports.trackingSince' | translate: { date: (d.views.tracking_since | date:'mediumDate') } }}
+                } @else {
+                  {{ 'admin.monthlyReports.noTracking' | translate }}
+                }
+            </app-admin-info>
+          </div>
+          <dl class="metric-grid">
+            <div><dt>{{ 'admin.monthlyReports.playbackStarts' | translate }}</dt><dd>{{ d.views.playback_starts | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.playbackCompletions' | translate }}</dt><dd>{{ d.views.playback_completions | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.trailerPlays' | translate }}</dt><dd>{{ d.views.trailer_plays | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.pageViews' | translate }}</dt><dd>{{ d.views.page_views | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.checkoutsOpened' | translate }}</dt><dd>{{ d.views.checkouts_opened | number }}</dd></div>
+          </dl>
+        </section>
 
         @if (d.top_films.length) {
-          <h3>{{ 'admin.monthlyReports.topFilms' | translate }}</h3>
+          <section class="report-panel" aria-labelledby="top-films-title">
+            <h3 id="top-films-title">{{ 'admin.monthlyReports.topFilms' | translate }}</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="top-films-title">
+              <table class="ledger">
+                <thead><tr>
+                  <th scope="col">{{ 'admin.payments.item' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.purchases' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.plays' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.uniqueViewers' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.completions' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.net' | translate }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (f of d.top_films; track f.movie_id) {
+                    <tr><td>{{ f.title }}</td><td class="num">{{ f.purchases | number }}</td><td class="num">{{ f.plays | number }}</td><td class="num">{{ f.unique_viewers ?? '—' }}</td><td class="num">{{ f.completions ?? '—' }}</td><td class="num">{{ f.net | number }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <div class="report-columns">
+          <section class="report-panel" aria-labelledby="users-title">
+            <h3 id="users-title">{{ 'admin.monthlyReports.users' | translate }}</h3>
+            <div class="table-wrap">
+              <table class="ledger">
+                <thead><tr>
+                  <th scope="col">{{ 'admin.monthlyReports.accountType' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.newUsers' | translate }}</th>
+                  <th scope="col" class="num">{{ 'admin.monthlyReports.totalUsers' | translate }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (row of accountRows(d.users); track row.role) {
+                    <tr>
+                      <th scope="row">{{ row.role }}</th>
+                      <td class="num">{{ row.newUsers | number }}</td>
+                      <td class="num">{{ row.totalUsers | number }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot><tr>
+                  <th scope="row">{{ 'admin.monthlyReports.newTotal' | translate }}</th>
+                  <td class="num">{{ d.users.new_total | number }}</td>
+                  <td class="num">{{ d.users.total | number }}</td>
+                </tr></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <section class="report-panel" aria-labelledby="content-title">
+            <h3 id="content-title">{{ 'admin.monthlyReports.content' | translate }}</h3>
+            <dl class="metric-grid">
+              <div><dt>{{ 'admin.monthlyReports.filmsSubmitted' | translate }}</dt><dd>{{ d.films.submitted | number }}</dd></div>
+              <div><dt>{{ 'admin.monthlyReports.filmsReleased' | translate }}</dt><dd>{{ d.films.released | number }}</dd></div>
+              <div><dt>{{ 'admin.monthlyReports.filmsListed' | translate }}</dt><dd>{{ d.films.listed_at_generation | number }}</dd></div>
+              <div><dt>{{ 'admin.monthlyReports.actorSlots' | translate }}</dt><dd>{{ d.actor_uploads.slots_paid | number }}</dd></div>
+              <div><dt>{{ 'admin.monthlyReports.actorReviewed' | translate }}</dt><dd>{{ d.actor_uploads.approved | number }} / {{ d.actor_uploads.rejected | number }}</dd></div>
+            </dl>
+          </section>
+        </div>
+
+        @if (d.memberships; as ms) {
+          <section class="report-panel" aria-labelledby="plans-title">
+            <h3 id="plans-title">{{ 'admin.monthlyReports.memberships' | translate }}</h3>
+            <div class="plan-grid">
+              @for (plan of plans; track plan) {
+                <div class="plan-card">
+                  <app-admin-plan-badge [plan]="plan" [showAccess]="false" />
+                  <dl>
+                    <div><dt>{{ 'admin.monthlyReports.purchases' | translate }}</dt><dd>{{ ms[plan].paid | number }}</dd></div>
+                    <div><dt>{{ 'admin.monthlyReports.activeSubscriptions' | translate }}</dt><dd>{{ ms[plan].active | number }}</dd></div>
+                  </dl>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="report-panel" aria-labelledby="services-title">
+          <h3 id="services-title">{{ 'admin.monthlyReports.producerServices' | translate }}</h3>
           <div class="table-wrap">
             <table class="ledger">
               <thead><tr>
                 <th scope="col">{{ 'admin.payments.item' | translate }}</th>
-                <th scope="col" class="num">{{ 'admin.monthlyReports.purchases' | translate }}</th>
-                <th scope="col" class="num">{{ 'admin.monthlyReports.plays' | translate }}</th>
-                <th scope="col" class="num">{{ 'admin.monthlyReports.uniqueViewers' | translate }}</th>
-                <th scope="col" class="num">{{ 'admin.monthlyReports.completions' | translate }}</th>
-                <th scope="col" class="num">{{ 'admin.monthlyReports.net' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.monthlyReports.quantity' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.monthlyReports.revenue' | translate }} (RWF)</th>
               </tr></thead>
               <tbody>
-                @for (f of d.top_films; track f.movie_id) {
-                  <tr><td>{{ f.title }}</td><td class="num">{{ f.purchases | number }}</td><td class="num">{{ f.plays | number }}</td><td class="num">{{ f.unique_viewers ?? '—' }}</td><td class="num">{{ f.completions ?? '—' }}</td><td class="num">{{ f.net | number }}</td></tr>
-                }
+                <tr>
+                  <th scope="row">{{ 'admin.monthlyReports.castingPaid' | translate }}</th>
+                  <td class="num">{{ d.producer_services.casting_announcements.payments | number }}</td>
+                  <td class="num">{{ d.producer_services.casting_announcements.gross | number }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{{ 'admin.monthlyReports.searchPaid' | translate }}</th>
+                  <td class="num">{{ d.producer_services.actor_search_access.payments | number }}</td>
+                  <td class="num">{{ d.producer_services.actor_search_access.gross | number }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{{ 'admin.monthlyReports.castingPublished' | translate }}</th>
+                  <td class="num">{{ d.producer_services.casting_calls_published | number }}</td>
+                  <td class="num">—</td>
+                </tr>
               </tbody>
             </table>
           </div>
+        </section>
+
+        @if (canMutate()) {
+          <section class="report-panel" aria-labelledby="email-title">
+            <div class="heading-row">
+              <h3 id="email-title">{{ 'admin.monthlyReports.email' | translate }}</h3>
+              <button class="btn" type="button" (click)="select(r.id, true)">
+                {{ 'admin.monthlyReports.refreshEmail' | translate }}
+              </button>
+            </div>
+            @if (r.email?.length) {
+              <ul class="email-list">
+                @for (email of r.email; track email.id) {
+                  <li>
+                    <strong>{{ email.to }}</strong>
+                    <span class="status">{{ ('admin.monthlyReports.emailState.' + (email.delivery_status || email.status)) | translate }}</span>
+                    <span class="muted">{{ 'admin.monthlyReports.attempts' | translate: { count: email.attempts } }}</span>
+                    <span class="muted">{{ (email.delivery_updated_at || email.accepted_at || email.queued_at) | date:'short' }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">{{ 'admin.monthlyReports.noEmail' | translate }}</p>
+            }
+          </section>
         }
-
-        <h3>{{ 'admin.monthlyReports.users' | translate }}</h3>
-        <dl class="facts">
-          @for (e of entries(d.users.new_by_role); track e.key) {
-            <dt>{{ 'admin.monthlyReports.newRole' | translate: { role: e.key } }}</dt>
-            <dd>{{ e.value | number }} / {{ d.users.total_by_role[e.key] | number }}</dd>
-          }
-          <dt>{{ 'admin.monthlyReports.newTotal' | translate }}</dt><dd>{{ d.users.new_total | number }} / {{ d.users.total | number }}</dd>
-        </dl>
-
-        <h3>{{ 'admin.monthlyReports.content' | translate }}</h3>
-        <dl class="facts">
-          <dt>{{ 'admin.monthlyReports.filmsSubmitted' | translate }}</dt><dd>{{ d.films.submitted | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.filmsReleased' | translate }}</dt><dd>{{ d.films.released | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.filmsListed' | translate }}</dt><dd>{{ d.films.listed_at_generation | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.actorSlots' | translate }}</dt><dd>{{ d.actor_uploads.slots_paid | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.actorReviewed' | translate }}</dt><dd>{{ d.actor_uploads.approved | number }} / {{ d.actor_uploads.rejected | number }}</dd>
-        </dl>
-
-        @if (d.memberships; as ms) {
-          <h3>{{ 'admin.monthlyReports.memberships' | translate }}</h3>
-          <dl class="facts">
-            <dt><app-admin-plan-badge plan="actor" /></dt>
-            <dd>{{ 'admin.monthlyReports.planCounts' | translate: { paid: (ms.actor.paid | number), active: (ms.actor.active | number) } }}</dd>
-            <dt><app-admin-plan-badge plan="producer_full" /></dt>
-            <dd>{{ 'admin.monthlyReports.planCounts' | translate: { paid: (ms.producer_full.paid | number), active: (ms.producer_full.active | number) } }}</dd>
-            <dt><app-admin-plan-badge plan="producer_view" /></dt>
-            <dd>{{ 'admin.monthlyReports.planCounts' | translate: { paid: (ms.producer_view.paid | number), active: (ms.producer_view.active | number) } }}</dd>
-          </dl>
-        }
-
-        <h3>{{ 'admin.monthlyReports.producerServices' | translate }}</h3>
-        <dl class="facts">
-          <dt>{{ 'admin.monthlyReports.castingPaid' | translate }}</dt>
-          <dd>{{ d.producer_services.casting_announcements.payments | number }} · RWF {{ d.producer_services.casting_announcements.gross | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.searchPaid' | translate }}</dt>
-          <dd>{{ d.producer_services.actor_search_access.payments | number }} · RWF {{ d.producer_services.actor_search_access.gross | number }}</dd>
-          <dt>{{ 'admin.monthlyReports.castingPublished' | translate }}</dt><dd>{{ d.producer_services.casting_calls_published | number }}</dd>
-        </dl>
-      </section>
+      </article>
     }
   }
 </div>
