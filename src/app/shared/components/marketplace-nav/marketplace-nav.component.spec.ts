@@ -28,8 +28,8 @@ describe('MarketplaceNavComponent', () => {
     expect(render(marketplaceUser('Producer')).links).toEqual(['/casting', '/producer/actors', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access']);
   });
 
-  it('shows admins no tabs', () => {
-    expect(render(marketplaceUser('Admin')).links).toEqual([]);
+  it('shows admins the public casting tab only', () => {
+    expect(render(marketplaceUser('Admin')).links).toEqual(['/casting']);
   });
 
   it('tells a suspended producer why the tabs are missing', () => {
