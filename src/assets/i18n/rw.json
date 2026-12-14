@@ -2728,6 +2728,8 @@
       "on": "On",
       "off": "Off",
       "gateway": "Payment provider",
+      "fulfillmentPending": "Ubwishyu bwemejwe. Uburenganzira burimo gutangwa.",
+      "nextReconcileAt": "Igenzura rikurikira ry'ubwishyu",
       "demo": "demo mode (no money moves)",
       "defaultSplit": "Default revenue split",
       "defaultSplitValue": "{{p}}% producer when a film has no contract split",

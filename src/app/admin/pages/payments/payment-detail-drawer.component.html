@@ -46,6 +46,12 @@
             </div>
           </div>
           @if (d.failure_reason) { <p class="error">{{ d.failure_reason }}</p> }
+          @if (d.fulfillment_pending) {
+            <p class="muted" role="status">{{ 'admin.payments.fulfillmentPending' | translate }}</p>
+          }
+          @if (d.next_reconcile_at; as nextReconcileAt) {
+            <p class="muted">{{ 'admin.payments.nextReconcileAt' | translate }} · {{ nextReconcileAt | date:'medium' }}</p>
+          }
           <dl class="payment-summary">
             <div>
               <dt class="payment-label">{{ 'admin.payments.amount' | translate }}</dt>

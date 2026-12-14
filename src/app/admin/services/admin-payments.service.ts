@@ -95,6 +95,8 @@ export interface PaymentDetail extends LedgerRow {
   refundable_amount: number;
   provider_refunds_supported: boolean;
   gateway_ref: string | null;
+  fulfillment_pending?: boolean;
+  next_reconcile_at?: string | null;
   provider_fee_entries?: FeeEntry[];
 }
 
