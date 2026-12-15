@@ -17,7 +17,6 @@ import { PaymentModalComponent } from '../../shared/components/payment-modal/pay
 import { PaymentService } from '../../core/services/payment.service';
 import { DataSaverService } from '../../core/services/data-saver.service';
 import { AdSlotComponent } from '../../shared/components/ad-slot/ad-slot.component';
-import { ViewingAccessComponent } from '../../shared/components/viewing-access/viewing-access.component';
 import { AuthService } from '../../core/services/auth.service';
 import { ShareButtonComponent } from '../../shared/components/share-button/share-button.component';
 import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
@@ -30,7 +29,7 @@ import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.d
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent, AdSlotComponent, ViewingAccessComponent, ShareButtonComponent, ReportButtonComponent],
+  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent, AdSlotComponent, ShareButtonComponent, ReportButtonComponent],
   templateUrl: './movie-detail.component.html',
   styleUrls: ['./movie-detail.component.scss']
 })
