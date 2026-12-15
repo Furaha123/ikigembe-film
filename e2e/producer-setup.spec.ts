@@ -99,6 +99,11 @@ test('a viewer becomes a producer, completes the profile once, signs the agreeme
     page.getByRole('heading', { name: 'Agreement Approved' }),
   ).toBeVisible({ timeout: 30_000 });
 
+  await expect(page.locator('app-contract-success time')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.screenshot({ path: test.info().outputPath('agreement-after-active.png'), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 850 });
+
   // 5. Setup is done: the banner is gone and upload is open, without reloading.
   await page.getByRole('link', { name: 'Return to Dashboard' }).click();
   await expect(page.getByText(SETUP_BANNER)).toHaveCount(0);

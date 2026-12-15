@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { MultipartPart, MultipartUploadApi, MultipartUploadOptions } from '../models/upload.interface';
+import { checkFullFilmDuration } from '../utils/full-film-duration';
 import { apiErrorMessage } from '../utils/api-error';
 
 export const MULTIPART_CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -74,6 +75,8 @@ export class MultipartUploadService {
     const throwIfAborted = () => { if (signal.aborted) throw new UploadAbortedError(); };
 
     try {
+      throwIfAborted();
+      if (api.fullFilm) await checkFullFilmDuration(file, signal);
       throwIfAborted();
       // initiate errors (e.g. 403 "Your producer account is not active.") pass through unchanged
       const { upload_id, file_key } = await firstValueFrom(api.initiate(file).pipe(timeout(30_000)));

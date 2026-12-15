@@ -5,7 +5,7 @@ $gold:   brand.$gold;
 $border: #252525;
 $card:   #161616;
 $muted:  #666;
-$green:  #4ade80;
+$green:  var(--ik-success);
 $red:    #f87171;
 
 // ── Page wrapper ───────────────────────────────────────
@@ -27,8 +27,8 @@ $red:    #f87171;
     width: 84px;
     height: 84px;
     border-radius: 50%;
-    background: rgba(74, 222, 128, 0.1);
-    border: 2px solid rgba(74, 222, 128, 0.3);
+    background: color-mix(in srgb, var(--ik-success) calc(0.1 * 100%), transparent);
+    border: 2px solid color-mix(in srgb, var(--ik-success) calc(0.3 * 100%), transparent);
     display: flex;
     align-items: center;
     justify-content: center;

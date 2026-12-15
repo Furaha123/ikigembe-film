@@ -434,7 +434,7 @@
                   <p class="file-size">{{ formatFileSize(movieFile()!.size) }}</p>
                 </div>
                 @if (isUploadingMovie()) {
-                  <div class="uploading-badge">{{ 'upload.uploading' | translate: { percent: movieUploadPct() } }}</div>
+                  <div class="uploading-badge" role="status">{{ movieUploadPct() === 100 ? ('uploadErrors.verifyingFilm' | translate) : ('upload.uploading' | translate: { percent: movieUploadPct() }) }}</div>
                 } @else if (movieKey()) {
                   <div class="uploaded-badge">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">

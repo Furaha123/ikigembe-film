@@ -299,9 +299,9 @@
     },
     "movie": {
       "title": "Ohereza Filime Yose",
-      "subtitle": "Ohereza filime yose. Igihe kigomba kuba hagati ya iminota 10 na 30.",
+      "subtitle": "Ohereza filime yose. Igihe kigomba kuba hagati ya iminota 10 na 35.",
       "zone": "Ohereza Filime Yose",
-      "hint": "Ntarengwa: iminota 10 | Ntarengwa: iminota 30 | Ingano ntarengwa: 200 MB | Imiterere: MP4, MOV",
+      "hint": "Ntarengwa: iminota 10 | Ntarengwa: iminota 35 | Ingano ntarengwa: 200 MB | Imiterere: MP4, MOV",
       "errorsHeader": "Nyamuneka gusana amakosa akurikira:"
     },
     "copyright": {
@@ -697,10 +697,14 @@
     },
     "success": {
       "title": "Amasezerano Yemejwe",
-      "subtitle": "Amasezerano y'Uwohereza Filime yanditswe neza.",
+      "loading": "Turimo kugenzura amasezerano…",
+      "expiring": "Amasezerano yawe ari hafi kurangira.",
+      "expired": "Amasezerano Yarangiye",
+      "inactive": "Nta Masezerano Akiriho",
+      "error": "Ntitwashoboye kugenzura amasezerano.",
+      "expiredOn": "Yarangiye ku wa",
+      "reminder": "Uzohererezwa ubutumwa bwo kwibutsa kuvugurura amasezerano hasigaye iminsi 30, 14 na 7.",
       "validUntil": "Akora Kugeza",
-      "bullet1": "Filime zawe zemejwe ziri kuri Ikigembe nonaha.",
-      "bullet2": "Uzabimenyeshwa iminsi 30 mbere y'uko amasezerano yawe ashira.",
       "dashboardBtn": "Subira ku Kibaho",
       "moviesBtn": "Reba Filime Zanjye"
     },
@@ -4203,7 +4207,7 @@
     },
     "upload": {
       "rules": {
-        "duration": "Movie must be between 10 and 30 minutes.",
+        "duration": "Filime yuzuye igomba kumara hagati y’iminota 10 na 35.",
         "size": "File size must not exceed 200 MB per file.",
         "quality": "Video quality must be 4K or HD.",
         "sound": "Good sound quality and clear visuals are required.",
@@ -4272,6 +4276,10 @@
     }
   },
   "uploadErrors": {
+    "verifyingFilm": "Turimo kugenzura uburebure bwa filime…",
+    "filmDuration": "Filime yuzuye igomba kumara hagati y’iminota 10 na 35.",
+    "invalidFilm": "Hitamo dosiye ya videwo ya filime ikora neza.",
+    "filmProbeUnavailable": "Kugenzura uburebure bwa filime ntibikunze ubu. Ongera ugerageze.",
     "etag": "Serivisi ibika videwo ntiyemeje ko yakiriye iki gice. Ongera ugerageze cyangwa usabe ubufasha.",
     "network": "Ntitwashoboye kugera kuri serivisi ibika videwo. Reba interineti yawe wongere ugerageze.",
     "timeout": "Igihe cyo kohereza videwo cyarangiye. Reba interineti yawe wongere ugerageze.",

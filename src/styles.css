@@ -156,3 +156,17 @@ button, input, select, textarea { font: inherit; }
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
+
+/* Preserve a shared keyboard focus ring inside dashboard controls and overlays. */
+:is(.producer-dash, .wallet-page, .movies-page, .detail-page, .flow-page, .upload-page) :focus-visible {
+  outline: 2px solid var(--ik-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.producer-dash, .wallet-page, .movies-page, .detail-page, .flow-page, .upload-page) :is(
+    .spinner, .stat-skeleton, .row-skeleton, .skeleton-row, .withdrawal-processing-spinner
+  ), .pm-spinner {
+    animation: none;
+  }
+}

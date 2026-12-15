@@ -399,7 +399,7 @@ $sidebar-collapsed-w: 64px;
 
 .notif-type-icon {
   flex-shrink: 0; margin-top: 0.1rem;
-  &--check    { color: #4ade80; }
+  &--check    { color: var(--ik-success); }
   &--cross    { color: #f87171; }
   &--contract { color: brand.$gold; }
 }

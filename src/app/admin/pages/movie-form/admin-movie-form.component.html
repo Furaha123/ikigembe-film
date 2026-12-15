@@ -176,6 +176,9 @@
               {{ (f === 'video' ? 'admin.movieForm.video' : 'admin.movieForm.trailer') | translate }}
               @if (f === 'video' && !isEditMode()) { <span class="req">*</span> }
               <span class="hint">{{ (f === 'trailer' ? 'admin.movieForm.optional' : (isEditMode() ? 'admin.movieForm.keepCurrent' : 'admin.movieForm.videoHint')) | translate }}</span>
+              @if (f === 'video') {
+                <span class="hint">{{ 'producerUi.upload.rules.duration' | translate }}</span>
+              }
             </label>
 
             @if (!up.file) {
@@ -197,7 +200,7 @@
                          [attr.aria-label]="'admin.movieForm.uploading' | translate">
                       <div [style.width.%]="up.pct"></div>
                     </div>
-                    <span class="file-size" aria-live="polite">{{ 'admin.movieForm.uploading' | translate }} {{ up.pct }}%</span>
+                    <span class="file-size" aria-live="polite">@if (f === 'video' && up.pct === 100) { {{ 'uploadErrors.verifyingFilm' | translate }} } @else { {{ 'admin.movieForm.uploading' | translate }} {{ up.pct }}% }</span>
                   }
                 </div>
                 @if (up.error) {

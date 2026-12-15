@@ -299,9 +299,9 @@
     },
     "movie": {
       "title": "Upload Full Movie",
-      "subtitle": "Upload the full movie file. Duration must be between 10 and 30 minutes.",
+      "subtitle": "Upload the full movie file. Duration must be between 10 and 35 minutes.",
       "zone": "Upload Full Movie",
-      "hint": "Min: 10 min | Max: 30 min | Max size: 200 MB | Formats: MP4, MOV",
+      "hint": "Min: 10 min | Max: 35 min | Max size: 200 MB | Formats: MP4, MOV",
       "errorsHeader": "Please fix the following errors:"
     },
     "copyright": {
@@ -697,10 +697,14 @@
     },
     "success": {
       "title": "Agreement Approved",
-      "subtitle": "Your Producer Distribution Agreement has been successfully recorded.",
+      "loading": "Checking agreement status…",
+      "expiring": "Your agreement expires soon.",
+      "expired": "Agreement Expired",
+      "inactive": "No Active Agreement",
+      "error": "Agreement status is unavailable.",
+      "expiredOn": "Expired on",
+      "reminder": "Renewal reminders arrive 30, 14 and 7 days before expiry.",
       "validUntil": "Valid Until",
-      "bullet1": "Your approved movies are now live on Ikigembe.",
-      "bullet2": "You will be notified 30 days before your agreement expires.",
       "dashboardBtn": "Return to Dashboard",
       "moviesBtn": "View My Movies"
     },
@@ -4203,7 +4207,7 @@
     },
     "upload": {
       "rules": {
-        "duration": "Movie must be between 10 and 30 minutes.",
+        "duration": "The full film must be between 10 and 35 minutes.",
         "size": "File size must not exceed 200 MB per file.",
         "quality": "Video quality must be 4K or HD.",
         "sound": "Good sound quality and clear visuals are required.",
@@ -4272,6 +4276,10 @@
     }
   },
   "uploadErrors": {
+    "verifyingFilm": "Verifying film duration…",
+    "filmDuration": "The full film must be between 10 and 35 minutes.",
+    "invalidFilm": "Choose a valid full film video.",
+    "filmProbeUnavailable": "Duration verification is temporarily unavailable. Try again.",
     "etag": "Storage did not confirm this upload part. Try again. Contact support if this continues.",
     "network": "The upload could not connect to storage. Check your connection and try again.",
     "timeout": "The upload timed out. Check your connection and try again.",

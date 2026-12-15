@@ -55,7 +55,7 @@ $muted: #888;
   .stat-label { font-size: 0.78rem; color: $muted; }
 
   &.balance  .stat-icon { background: rgba(195, 162, 80,0.12); color: $gold; }
-  &.earnings .stat-icon { background: rgba(34,197,94,0.1);  color: #4ade80; }
+  &.earnings .stat-icon { background: var(--ik-surface-raised); color: var(--ik-gold); }
   &.withdrawn .stat-icon { background: rgba(99,102,241,0.1); color: #818cf8; }
   &.pending  .stat-icon { background: rgba(234,179,8,0.1);  color: #facc15; }
 }
@@ -99,7 +99,7 @@ $muted: #888;
   font-size: 0.875rem;
   margin-bottom: 1.25rem;
   svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
-  &.success { background: rgba(34,197,94,0.1);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.2); }
+  &.success { background: color-mix(in srgb, var(--ik-success) calc(0.1 * 100%), transparent);  color: #bbf7d0; border: 1px solid color-mix(in srgb, var(--ik-success) calc(0.2 * 100%), transparent); }
   &.error   { background: rgba(239,68,68,0.1);  color: #ffd4d4; border: 1px solid rgba(239,68,68,0.2); }
 }
 
@@ -258,7 +258,7 @@ $muted: #888;
   font-weight: 600;
   &.pending    { background: rgba(234,179,8,0.12);  color: #facc15; }
   &.processing { background: rgba(99,102,241,0.12); color: #a5b4fc; }
-  &.paid       { background: rgba(34,197,94,0.12);  color: #4ade80; }
+  &.paid       { background: color-mix(in srgb, var(--ik-success) calc(0.12 * 100%), transparent);  color: var(--ik-success); }
   &.failed     { background: rgba(239,68,68,0.12);  color: #f87171; }
 }
 
@@ -269,18 +269,18 @@ $muted: #888;
 }
 
 .balance-hero { @include payout.card; display: flex; justify-content: space-between; align-items: center; gap: 2rem; margin-bottom: 1.25rem; }
-.eyebrow { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: #c3a250; margin-bottom: .65rem; }
-.balance-hero h2 { color: #a1a1aa; font-size: .875rem; font-weight: 500; margin: 0; }
+.eyebrow { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: var(--ik-gold); margin-bottom: .65rem; }
+.balance-hero h2 { color: var(--ik-text-muted); font-size: .875rem; font-weight: 500; margin: 0; }
 .balance-amount { font-size: clamp(2rem, 5vw, 3rem); font-weight: 650; font-variant-numeric: tabular-nums; color: #fafafa; margin: .6rem 0; overflow-wrap: anywhere; }
-.balance-amount span { color: #a1a1aa; font-size: 1rem; font-weight: 400; }
-.balance-help { color: #a1a1aa; font-size: .85rem; line-height: 1.65; margin: .5rem 0; }
+.balance-amount span { color: var(--ik-text-muted); font-size: 1rem; font-weight: 400; }
+.balance-help { color: var(--ik-text-muted); font-size: .85rem; line-height: 1.65; margin: .5rem 0; }
 .balance-actions { min-width: 190px; text-align: center; }
-.balance-actions a { display: inline-block; color: #a1a1aa; font-size: .8rem; margin-top: 1rem; }
+.balance-actions a { display: inline-block; color: var(--ik-text-muted); font-size: .8rem; margin-top: 1rem; }
 .submit-btn:not(.secondary) { @include payout.primary; }
-.form-card, .stat-card { background: #18181b; border-color: #27272a; border-radius: 1rem; }
+.form-card, .stat-card { background: var(--ik-surface); border-color: var(--ik-surface-raised); border-radius: 1rem; }
 .form-card { padding: 1.5rem; }
-.withdrawal-status { display: flex; align-items: center; gap: .625rem; margin: .75rem 0 0; padding: .75rem; border: 1px solid #3f3f46; border-radius: .75rem; background: rgb(39 39 42 / .5); color: #d4d4d8; font-size: .75rem; line-height: 1.5;
-  svg { flex: none; color: #c3a250; }
+.withdrawal-status { display: flex; align-items: center; gap: .625rem; margin: .75rem 0 0; padding: .75rem; border: 1px solid var(--ik-border-strong); border-radius: .75rem; background: rgb(39 39 42 / .5); color: #d4d4d8; font-size: .75rem; line-height: 1.5;
+  svg { flex: none; color: var(--ik-gold); }
   span { min-width: 0; overflow-wrap: anywhere; }
 }
 .withdrawal-dialog {
@@ -294,68 +294,68 @@ $muted: #888;
   max-height: calc(100dvh - 2rem);
   box-sizing: border-box;
   overflow-y: auto;
-  color: #f4f4f5;
+  color: var(--ik-text);
   font-size: .875rem;
   line-height: 1.5;
   text-align: left;
   box-shadow: 0 25px 50px -12px #0009;
-  &::backdrop { background: #09090bcc; backdrop-filter: blur(6px); }
+  &::backdrop { background: var(--ik-on-gold)cc; backdrop-filter: blur(6px); }
 
   .withdrawal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
   .withdrawal-heading { min-width: 0; }
-  .withdrawal-kicker { display: block; margin-bottom: .375rem; color: #c3a250; font-size: .625rem; line-height: 1.5; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
-  h2 { margin: 0; color: #f4f4f5; font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
-  .withdrawal-subtitle { margin: .375rem 0 0; color: #a1a1aa; font-size: .75rem; line-height: 1.6; }
-  .withdrawal-close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; background: transparent; color: #a1a1aa; border: 1px solid #27272a; border-radius: .5rem; cursor: pointer;
-    &:hover:not(:disabled) { background: #27272a; color: #f4f4f5; }
+  .withdrawal-kicker { display: block; margin-bottom: .375rem; color: var(--ik-gold); font-size: .625rem; line-height: 1.5; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  h2 { margin: 0; color: var(--ik-text); font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
+  .withdrawal-subtitle { margin: .375rem 0 0; color: var(--ik-text-muted); font-size: .75rem; line-height: 1.6; }
+  .withdrawal-close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; background: transparent; color: var(--ik-text-muted); border: 1px solid var(--ik-surface-raised); border-radius: .5rem; cursor: pointer;
+    &:hover:not(:disabled) { background: var(--ik-surface-raised); color: var(--ik-text); }
   }
   .withdrawal-form { display: grid; gap: 1rem; min-width: 0; margin: 1.25rem 0 0; }
-  .withdrawal-label { display: block; color: #a1a1aa; font-size: .6875rem; line-height: 1.5; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
-  .withdrawal-available { display: grid; gap: .5rem; min-width: 0; padding: 1rem; background: #111113; border: 1px solid #27272a; border-radius: .75rem;
-    strong { color: #f4f4f5; font-size: 1.5rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .withdrawal-label { display: block; color: var(--ik-text-muted); font-size: .6875rem; line-height: 1.5; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+  .withdrawal-available { display: grid; gap: .5rem; min-width: 0; padding: 1rem; background: #111113; border: 1px solid var(--ik-surface-raised); border-radius: .75rem;
+    strong { color: var(--ik-text); font-size: 1.5rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   }
   .destination-confirmation { display: grid; gap: .875rem; min-width: 0; padding: 1rem; border: 1px solid #303034; border-radius: .75rem; }
   .withdrawal-destination-heading { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: .75rem; align-items: center;
     strong { display: block; margin-top: .25rem; font-size: .875rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
   }
-  .withdrawal-destination-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #3f3f46; border-radius: .625rem; background: #27272a; color: #c3a250; }
-  .withdrawal-network { display: block; margin-top: .125rem; color: #a1a1aa; font-size: .8125rem; overflow-wrap: anywhere; }
-  .withdrawal-destination-note { margin: 0; padding-top: .75rem; border-top: 1px solid #27272a; color: #a1a1aa; font-size: .75rem; line-height: 1.6; }
+  .withdrawal-destination-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--ik-border-strong); border-radius: .625rem; background: var(--ik-surface-raised); color: var(--ik-gold); }
+  .withdrawal-network { display: block; margin-top: .125rem; color: var(--ik-text-muted); font-size: .8125rem; overflow-wrap: anywhere; }
+  .withdrawal-destination-note { margin: 0; padding-top: .75rem; border-top: 1px solid var(--ik-surface-raised); color: var(--ik-text-muted); font-size: .75rem; line-height: 1.6; }
   .withdrawal-field-group { display: grid; gap: .5rem; min-width: 0; }
-  .withdrawal-input { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; min-width: 0; border: 1px solid #3f3f46; border-radius: .625rem; background: #27272a;
-    &:focus-within { border-color: #c3a250; box-shadow: 0 0 0 1px #c3a250; }
-    input { display: block; box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: .75rem .875rem .75rem 0; border: 0; border-radius: 0 .625rem .625rem 0; background: transparent; color: #f4f4f5; font: inherit; font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; appearance: textfield;
+  .withdrawal-input { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; min-width: 0; border: 1px solid var(--ik-border-strong); border-radius: .625rem; background: var(--ik-surface-raised);
+    &:focus-within { border-color: var(--ik-gold); box-shadow: 0 0 0 1px var(--ik-gold); }
+    input { display: block; box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: .75rem .875rem .75rem 0; border: 0; border-radius: 0 .625rem .625rem 0; background: transparent; color: var(--ik-text); font: inherit; font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; appearance: textfield;
       &:focus { outline: none; box-shadow: none; }
       &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; }
       &[readonly] { opacity: .7; }
     }
   }
-  .withdrawal-input__prefix { display: grid; place-items: center; height: 48px; color: #a1a1aa; font-size: 1rem; line-height: 1.5; font-weight: 500; }
-  .withdrawal-limit { margin: 0; color: #a1a1aa; font-size: .6875rem; line-height: 1.5; }
+  .withdrawal-input__prefix { display: grid; place-items: center; height: 48px; color: var(--ik-text-muted); font-size: 1rem; line-height: 1.5; font-weight: 500; }
+  .withdrawal-limit { margin: 0; color: var(--ik-text-muted); font-size: .6875rem; line-height: 1.5; }
   .withdrawal-error { margin: 0; padding: .75rem; border: 1px solid rgb(248 113 113 / .3); border-radius: .75rem; background: rgb(248 113 113 / .06); color: #f87171; font-size: .75rem; line-height: 1.5; }
-  .withdrawal-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #27272a; }
+  .withdrawal-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--ik-surface-raised); }
   .withdrawal-form .withdrawal-footer { margin-top: 0; }
   .withdrawal-button { @include payout.primary; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; box-sizing: border-box; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: .625rem 1rem; border-radius: .75rem; font: inherit; font-size: .875rem; font-weight: 500; line-height: 1.5; text-decoration: none; text-align: center; cursor: pointer; transition: background-color .15s, border-color .15s;
-    &--secondary { background: transparent; border-color: #3f3f46; color: #d4d4d8;
-      &:hover:not(:disabled) { background: #27272a; border-color: #52525b; }
+    &--secondary { background: transparent; border-color: var(--ik-border-strong); color: #d4d4d8;
+      &:hover:not(:disabled) { background: var(--ik-surface-raised); border-color: #52525b; }
     }
   }
   .withdrawal-close:disabled { opacity: .5; cursor: not-allowed; }
-  .withdrawal-close:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+  .withdrawal-close:focus-visible { outline: 2px solid var(--ik-gold); outline-offset: 2px; }
   .withdrawal-result { padding-top: 1.25rem;
     h3 { margin: .75rem 0 .375rem; font-size: 1.125rem; line-height: 1.5; font-weight: 600; }
     &:focus { outline: none; }
   }
-  .withdrawal-result__icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgb(195 162 80 / .3); border-radius: 50%; background: rgb(195 162 80 / .1); color: #c3a250; font-size: 1.25rem; }
-  .withdrawal-processing-spinner { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid rgb(195 162 80 / .25); border-top-color: #c3a250; border-radius: 50%; animation: spin .9s linear infinite; }
+  .withdrawal-result__icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgb(195 162 80 / .3); border-radius: 50%; background: rgb(195 162 80 / .1); color: var(--ik-gold); font-size: 1.25rem; }
+  .withdrawal-processing-spinner { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid rgb(195 162 80 / .25); border-top-color: var(--ik-gold); border-radius: 50%; animation: spin .9s linear infinite; }
   .withdrawal-result--failed .withdrawal-result__icon { color: #f87171; background: rgb(248 113 113 / .1); border-color: rgb(248 113 113 / .3); }
   .withdrawal-result--completed .withdrawal-result__icon { animation: withdrawal-confirmed .2s ease-out; }
   @keyframes withdrawal-confirmed { from { opacity: .4; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
-  .withdrawal-receipt { display: grid; gap: .75rem; margin: 1rem 0 0; padding: 1rem; border: 1px solid #27272a; border-radius: .75rem;
+  .withdrawal-receipt { display: grid; gap: .75rem; margin: 1rem 0 0; padding: 1rem; border: 1px solid var(--ik-surface-raised); border-radius: .75rem;
     > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; gap: 1rem; }
-    dt { color: #a1a1aa; font-size: .75rem; }
-    dd { margin: 0; min-width: 0; color: #f4f4f5; font-size: .875rem; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
-      span { display: block; margin-top: .25rem; color: #a1a1aa; font-size: .75rem; }
+    dt { color: var(--ik-text-muted); font-size: .75rem; }
+    dd { margin: 0; min-width: 0; color: var(--ik-text); font-size: .875rem; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+      span { display: block; margin-top: .25rem; color: var(--ik-text-muted); font-size: .75rem; }
     }
   }
   @media (max-width: 360px) { padding: 1.25rem; .withdrawal-footer { gap: .5rem; } .withdrawal-button { padding-inline: .75rem; font-size: .8125rem; } }
@@ -364,18 +364,18 @@ $muted: #888;
 
 .payout-table .badge.processing, .payout-table .badge.pending { @include payout.active-status; }
 .payout-destination {
-  // Tailwind equivalent: bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden p-6.
+  // Tailwind equivalent: bg-[var(--ik-surface)] border border-[var(--ik-surface-raised)] rounded-xl overflow-hidden p-6.
   max-width: 36rem;
   margin-inline: auto;
   box-sizing: border-box;
   padding: 1.5rem;
   overflow: hidden;
-  border-color: #27272a;
+  border-color: var(--ik-surface-raised);
   border-radius: .75rem;
-  background: #18181b;
+  background: var(--ik-surface);
 
   .form-title { font-size: 1rem; }
-  .form-sub { margin-bottom: 1rem; font-size: .8125rem; line-height: 1.5; color: #a1a1aa; }
+  .form-sub { margin-bottom: 1rem; font-size: .8125rem; line-height: 1.5; color: var(--ik-text-muted); }
   .destination-form { display: grid; gap: 1rem; }
   .destination-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
   .field { gap: .375rem; margin-bottom: 0; min-width: 0; }
@@ -383,25 +383,25 @@ $muted: #888;
   .field input, .field select {
     min-height: 48px;
     padding: .75rem;
-    border: 1px solid #3f3f46;
+    border: 1px solid var(--ik-border-strong);
     border-radius: .75rem;
     outline: none;
-    background: #27272a;
-    color: #f4f4f5;
+    background: var(--ik-surface-raised);
+    color: var(--ik-text);
     font-size: .875rem;
     transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 
     &::placeholder { color: #71717a; }
     &:hover:not(:disabled) { border-color: #52525b; }
-    &:focus { border-color: #c3a250; box-shadow: 0 0 0 1px #c3a250; }
-    option { background: #27272a; color: #f4f4f5; }
+    &:focus { border-color: var(--ik-gold); box-shadow: 0 0 0 1px var(--ik-gold); }
+    option { background: var(--ik-surface-raised); color: var(--ik-text); }
   }
   .full-width { grid-column: 1 / -1; }
   .method-field { margin-bottom: 0; }
-  .method-tabs { gap: .25rem; padding: .25rem; border: 1px solid #27272a; border-radius: 999px; background: #09090b; }
-  .method-tab { min-height: 38px; padding: .5rem .75rem; border-radius: 999px; border: 1px solid transparent; background: transparent; font-size: .8125rem; color: #a1a1aa; }
+  .method-tabs { gap: .25rem; padding: .25rem; border: 1px solid var(--ik-surface-raised); border-radius: 999px; background: var(--ik-on-gold); }
+  .method-tab { min-height: 38px; padding: .5rem .75rem; border-radius: 999px; border: 1px solid transparent; background: transparent; font-size: .8125rem; color: var(--ik-text-muted); }
   .method-tab.active { @include payout.primary; }
-  .method-tab:focus-visible { outline: 2px solid #f3d58c; outline-offset: 2px; }
+  .method-tab:focus-visible { outline: 2px solid var(--ik-focus); outline-offset: 2px; }
   .form-actions {
     display: grid;
     grid-template-columns: auto minmax(210px, auto);
@@ -410,7 +410,7 @@ $muted: #888;
     gap: .75rem;
     margin-top: .5rem;
     padding-top: 1rem;
-    border-top: 1px solid #27272a;
+    border-top: 1px solid var(--ik-surface-raised);
   }
   .form-actions > .payout-save-button:only-child { grid-column: 1 / -1; }
   .submit-btn { min-height: 42px; margin-top: 0; padding: .625rem 1rem; font-size: .875rem; font-weight: 500; }
@@ -421,11 +421,11 @@ $muted: #888;
     gap: .5rem;
     min-height: 48px;
     padding: .7rem 1.35rem;
-    border: 1px solid #c3a250;
+    border: 1px solid var(--ik-gold);
     border-radius: .75rem;
-    background: #c3a250;
+    background: var(--ik-gold);
     box-shadow: 0 10px 24px rgba(195, 162, 80, .16), 0 4px 12px rgba(0, 0, 0, .3);
-    color: #09090b;
+    color: var(--ik-on-gold);
     font: inherit;
     font-size: .875rem;
     font-weight: 600;
@@ -433,9 +433,9 @@ $muted: #888;
     transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 
     svg { flex: none; }
-    &:hover:not(:disabled) { border-color: #ab893c; background: #ab893c; box-shadow: 0 12px 28px rgba(195, 162, 80, .22), 0 5px 14px rgba(0, 0, 0, .34); }
+    &:hover:not(:disabled) { border-color: var(--ik-gold-hover); background: var(--ik-gold-hover); box-shadow: 0 12px 28px rgba(195, 162, 80, .22), 0 5px 14px rgba(0, 0, 0, .34); }
     &:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 6px 14px rgba(195, 162, 80, .14); }
-    &:focus-visible { outline: 2px solid #f3d58c; outline-offset: 2px; }
+    &:focus-visible { outline: 2px solid var(--ik-focus); outline-offset: 2px; }
     &:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
   }
   .account-summary { gap: .5rem .875rem; font-size: .875rem; }
@@ -454,8 +454,8 @@ $muted: #888;
 
 :host { display: block; }
 .wallet-page { max-width: none; }
-.payout-table th { color: #c3a250; }
-.table-wrap { border: 1px solid #27272a; border-radius: .75rem; }
+.payout-table th { color: var(--ik-gold); }
+.table-wrap { border: 1px solid var(--ik-surface-raised); border-radius: .75rem; }
 
 // Match history widths while retaining the compact form field grid.
 .wallet-page--billing .payout-destination {
@@ -485,6 +485,27 @@ $muted: #888;
 }
 
 .wallet-page--dashboard {
-  .dashboard-setup-help { display: block; margin-top: .5rem; color: #c3a250; font-size: .75rem; line-height: 1.5; }
+  .dashboard-setup-help { display: block; margin-top: .5rem; color: var(--ik-gold); font-size: .75rem; line-height: 1.5; }
   .simulated-note { margin: .5rem 0 0; padding: .375rem .625rem; font-size: .75rem; }
+}
+
+.balance-skeleton {
+  min-block-size: 10rem;
+  padding: var(--ik-space-6);
+  background: var(--ik-surface);
+  border: 1px solid var(--ik-border);
+  border-radius: var(--ik-radius-card);
+
+  span {
+    display: block;
+    height: 1rem;
+    width: min(9rem, 100%);
+    margin-block: var(--ik-space-2);
+    border-radius: var(--ik-radius);
+    background: var(--ik-surface-raised);
+  }
+
+  div span:last-child { height: 2rem; width: min(13rem, 100%); }
+
+  @media (max-width: 600px) { min-block-size: 13rem; }
 }

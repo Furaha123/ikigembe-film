@@ -1,4 +1,4 @@
-<div class="movies-page">
+<div class="movies-page" [attr.aria-busy]="isLoading()">
 
   <!-- ── Header ── -->
   <div class="page-header">
@@ -484,7 +484,7 @@
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
                 </svg>
                 <p>{{ 'producerUi.resubmit.dropFilm' | translate }}</p>
-                <p class="rs-drop-hint">{{ 'producerUi.resubmit.filmHint' | translate }}</p>
+                <p class="rs-drop-hint">{{ 'producerUi.upload.rules.duration' | translate }}</p>
                 <label class="rs-pick-btn">
                   {{ 'producerUi.common.browseFiles' | translate }}
                   <input type="file" [accept]="videoAccept" hidden (change)="onRFilmSelect($event)" />
@@ -505,7 +505,10 @@
                   <div class="rs-progress-wrap">
                     <div class="rs-progress-bar" [style.width.%]="resubmitFilmPct()"></div>
                   </div>
-                  <span class="rs-pct">{{ resubmitFilmPct() }}%</span>
+                  <span class="rs-pct" role="status">
+                    @if (resubmitFilmPct() === 100) { {{ 'uploadErrors.verifyingFilm' | translate }} }
+                    @else { {{ resubmitFilmPct() }}% }
+                  </span>
                 }
                 @if (resubmitFilmKey()) {
                   <span class="rs-done">{{ 'producerUi.resubmit.filmReady' | translate }}</span>

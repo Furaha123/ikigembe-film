@@ -1,45 +1,31 @@
 <div class="flow-page">
-  <div class="flow-card success-card">
-
-    <div class="success-icon-wrap">
-      <svg viewBox="0 0 24 24" fill="currentColor" width="48" height="48">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5l-4-4 1.41-1.41L10 13.67l6.59-6.59L18 8.5l-8 8z"/>
-      </svg>
-    </div>
-
-    <h1 class="flow-title success-title">{{ 'contracts.success.title' | translate }}</h1>
-    <p class="flow-subtitle">{{ 'contracts.success.subtitle' | translate }}</p>
-
-    @if (expiresAt()) {
-      <div class="validity-box">
-        <span class="validity-label">{{ 'contracts.success.validUntil' | translate }}</span>
-        <span class="validity-date">{{ formatDate(expiresAt()!) }}</span>
-      </div>
-    }
-
-    <div class="success-bullets">
-      <div class="bullet-item">
-        <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" class="bullet-icon">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5l-4-4 1.41-1.41L10 13.67l6.59-6.59L18 8.5l-8 8z"/>
+  <section class="ik-card success-card" [attr.aria-busy]="state() === 'loading'" aria-labelledby="agreement-title">
+    <div class="agreement-status" role="status">
+      @if (approved()) {
+        <svg class="approval-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 12l4 4L19 6"/>
         </svg>
-        {{ 'contracts.success.bullet1' | translate }}
-      </div>
-      <div class="bullet-item">
-        <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" class="bullet-icon">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5l-4-4 1.41-1.41L10 13.67l6.59-6.59L18 8.5l-8 8z"/>
-        </svg>
-        {{ 'contracts.success.bullet2' | translate }}
-      </div>
+      }
+      <h1 id="agreement-title" class="flow-title">
+        {{ (approved() ? 'contracts.success.title' : 'contracts.success.' + state()) | translate }}
+      </h1>
+      @if (expiresAt(); as expiry) {
+        <div class="validity-box">
+          <span>{{ (state() === 'expired' ? 'contracts.success.expiredOn' : 'contracts.success.validUntil') | translate }}</span>
+          <time [attr.datetime]="expiry">{{ formatDate(expiry) }}</time>
+        </div>
+      }
+      @if (state() === 'expiring') {
+        <p class="flow-subtitle">{{ 'contracts.success.expiring' | translate }}</p>
+      }
+      @if (approved()) {
+        <p class="flow-subtitle">{{ 'contracts.success.reminder' | translate }}</p>
+      }
     </div>
 
-    <div class="flow-actions full-width">
-      <a routerLink="/producer/dashboard" class="btn-outline" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">
-        {{ 'contracts.success.dashboardBtn' | translate }}
-      </a>
-      <a routerLink="/producer/movies" class="btn-gold" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">
-        {{ 'contracts.success.moviesBtn' | translate }}
-      </a>
+    <div class="flow-actions">
+      <a routerLink="/producer/dashboard" class="ik-button">{{ 'contracts.success.dashboardBtn' | translate }}</a>
+      <a routerLink="/producer/movies" class="ik-button ik-button--primary">{{ 'contracts.success.moviesBtn' | translate }}</a>
     </div>
-
-  </div>
+  </section>
 </div>

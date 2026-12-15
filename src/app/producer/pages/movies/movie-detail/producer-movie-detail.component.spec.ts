@@ -227,7 +227,7 @@ describe('ProducerMovieDetailComponent (resubmit)', () => {
 });
 
 describe('ProducerMovieDetailComponent — rejected files never reach the API', () => {
-  it('no upload request for .webm / .exe / .docx; MOVIE.MP4 starts one', () => {
+  it('no upload request for .webm / .exe / .docx; MOVIE.MP4 starts one', async () => {
     TestBed.configureTestingModule({
       imports: [ProducerMovieDetailComponent],
       providers: [
@@ -246,7 +246,11 @@ describe('ProducerMovieDetailComponent — rejected files never reach the API', 
     c.onResubmitCopyrightSelected(ev('rights.docx'));
     http.expectNone(isUpload);
 
+    const metadata = document.createElement('video');
+    spyOn(document, 'createElement').and.returnValue(metadata);
     c.onResubmitVideoSelected(ev('MOVIE.MP4'));
+    metadata.dispatchEvent(new Event('error'));
+    await Promise.resolve();
     expect(http.expectOne(isUpload).request.body.field_name).toBe('video_file');
   });
 });

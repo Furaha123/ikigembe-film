@@ -108,7 +108,7 @@ app-header ~ .mk-page { padding-top: calc(68px + 1.5rem); }
   &--ok      { background: rgba($ok, 0.15); color: $ok; }
   &--warn    { background: rgba($gold, 0.15); color: $gold; }
   &--danger  { background: rgba($danger, 0.15); color: $danger; }
-  &--info    { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }
+  &--info    { background: var(--ik-surface-raised); color: var(--ik-text); }
 }
 
 .mk-chips {

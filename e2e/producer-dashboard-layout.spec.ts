@@ -14,7 +14,7 @@ for (const width of [1440, 390]) {
     await expect(statusBar).toHaveCSS('padding-inline-start', '12px');
     await expect(agreementLink).toHaveCSS('align-items', 'center');
     await expect(agreementLink).toHaveCSS('padding-inline-start', '12px');
-    await expect(agreementLink).toHaveCSS('color', 'rgb(229, 199, 121)');
+    await expect(agreementLink).toHaveCSS('color', 'rgb(195, 162, 80)');
     await expect(agreementLink).toHaveCSS('border-top-width', '1px');
     const agreementBackground = await agreementLink.evaluate(link => getComputedStyle(link).backgroundColor);
     await agreementLink.hover();
@@ -22,7 +22,7 @@ for (const width of [1440, 390]) {
     await agreementLink.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await expect(agreementLink).toBeFocused();
-    await expect(agreementLink).not.toHaveCSS('box-shadow', 'none');
+    await expect(agreementLink).toHaveCSS('outline-color', 'rgb(243, 213, 140)');
     await expect(page.locator('.balance-amount')).toBeVisible();
     await expect(page.locator('.kpi-card')).toHaveCount(3);
     await expect(page.locator('.trend-chart-body canvas')).toBeVisible();

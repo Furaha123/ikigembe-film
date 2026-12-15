@@ -6,7 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { ProducerWalletComponent } from '../wallet/producer-wallet.component';
 import {
   ProducerService, ProducerWallet, DashboardMovie, DashboardTransaction,
@@ -72,6 +72,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   earningsTab    = signal<EarningsTab>('earnings');
   expandedMovie  = signal<string | null>(null);
   showAllTxns    = signal(false);
+  isLoading      = signal(true);
 
   // ── Derived state ────────────────────────────────────
   trendData = computed<TrendPoint[]>(() => {
@@ -144,7 +145,10 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
 
   private fetchAnalytics(range: Range, rebuildMovieDetail = false): void {
     this.analyticsSub?.unsubscribe();
-    this.analyticsSub = this.producerService.getAnalytics(range).subscribe({
+    this.isLoading.set(true);
+    this.analyticsSub = this.producerService.getAnalytics(range).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
       next: (resp) => {
         this.analyticsResponse.set(resp);
         this.buildTrendChart();
@@ -182,7 +186,10 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
     if (!start || !end) return;
     this.selectedRange.set('' as Range);
     this.analyticsSub?.unsubscribe();
-    this.analyticsSub = this.producerService.getAnalytics('custom', start, end).subscribe({
+    this.isLoading.set(true);
+    this.analyticsSub = this.producerService.getAnalytics('custom', start, end).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
       next: (resp) => {
         this.analyticsResponse.set(resp);
         this.buildTrendChart();
@@ -311,6 +318,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
         scales: {
           x: {
@@ -335,8 +343,9 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
     this.trendChart?.destroy();
 
     const metric = this.selectedMetric();
-    const color  = metric === 'watchTime' ? '#2dd4bf' : '#c3a250';
-    const fill   = metric === 'watchTime' ? 'rgba(45,212,191,0.12)' : 'rgba(195, 162, 80,0.12)';
+    const tokens = getComputedStyle(canvas);
+    const color = tokens.getPropertyValue('--ik-gold').trim();
+    const fill = `rgb(${tokens.getPropertyValue('--ik-gold-rgb').trim()} / .12)`;
     const trend  = this.trendData();
 
     const rawValues = trend.map(r =>
@@ -373,6 +382,8 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
           backgroundColor: fill,
           borderWidth: 2.5,
           pointRadius: 5,
+          pointStyle: metric === 'watchTime' ? 'rectRot' : 'circle',
+          borderDash: metric === 'watchTime' ? [6, 3] : [],
           pointBackgroundColor: color,
           pointBorderColor: '#0d0d0d',
           pointBorderWidth: 2,
@@ -383,6 +394,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -453,6 +465,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
         scales: {
           x: {

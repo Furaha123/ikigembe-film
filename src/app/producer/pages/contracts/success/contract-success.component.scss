@@ -1,75 +1,49 @@
 @use '../contract-flow' as *;
 
-.success-card { gap: 20px; }
-
-.success-icon-wrap {
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: rgba(74, 222, 128, 0.12);
-  border: 2px solid rgba(74, 222, 128, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: $green;
+.success-card {
+  width: min(100%, 33rem);
+  display: grid;
+  gap: var(--ik-space-6);
+  text-align: center;
 }
 
-.success-title { color: $green !important; }
+.agreement-status {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--ik-space-3);
+  min-block-size: 12rem;
+}
+
+.flow-page { background: var(--ik-bg); min-height: min(36rem, 85vh); }
+.flow-title { color: var(--ik-text); margin: 0; }
+.flow-subtitle { color: var(--ik-text-muted); margin: 0; }
+
+.approval-icon { color: var(--ik-gold); }
 
 .validity-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: rgba(74, 222, 128, 0.08);
-  border: 1px solid rgba(74, 222, 128, 0.2);
-  border-radius: 10px;
-  padding: 16px 32px;
+  display: grid;
+  gap: var(--ik-space-1);
   width: 100%;
+  padding: var(--ik-space-3);
+  border: 1px solid var(--ik-border);
+  border-radius: var(--ik-radius);
+  background: var(--ik-surface-raised);
+  color: var(--ik-text-muted);
 }
 
-.validity-label {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: $muted;
-}
-
-.validity-date {
-  font-size: 18px;
+.validity-box time {
+  color: var(--ik-text);
+  font-size: 1.25rem;
   font-weight: 700;
-  color: $green;
 }
 
-.success-bullets {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  margin-bottom: 8px;
+.flow-actions {
+  margin: 0;
+  flex-wrap: wrap;
 }
 
-.bullet-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: $muted;
-}
-
-.bullet-icon { color: $green; flex-shrink: 0; }
-
-.full-width {
-  width: 100%;
-
-  a {
-    flex: 1;
-    padding: 12px 16px;
-    font-size: 14px;
-    font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: opacity 0.15s;
-    &:hover { opacity: 0.88; }
-  }
+.flow-actions a {
+  flex: 1 1 11rem;
+  text-decoration: none;
 }

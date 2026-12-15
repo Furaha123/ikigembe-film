@@ -3,26 +3,26 @@
   display: flex; flex-direction: column; gap: .75rem; width: min(380px, calc(100vw - 3rem)); pointer-events: none;
 }
 .toast {
-  --toast-accent: #4ade80;
+  --toast-accent: var(--ik-success);
   position: relative; display: flex; align-items: center; gap: .75rem;
   box-sizing: border-box; min-width: min(280px, 100%); padding: 1rem; overflow: hidden;
-  background: #18181b; border: 1px solid #27272a; border-radius: .75rem;
+  background: var(--ik-surface); border: 1px solid var(--ik-border); border-radius: .75rem;
   box-shadow: 0 25px 50px -12px rgb(0 0 0 / .5); pointer-events: auto;
   animation: toast-enter .2s ease-out both;
-  &[data-tone='info'] { --toast-accent: #c3a250; }
-  &[data-tone='warning'] { --toast-accent: #fbbf24; }
-  &[data-tone='error'] { --toast-accent: #f87171; }
+  &[data-tone='info'] { --toast-accent: var(--ik-gold); }
+  &[data-tone='warning'] { --toast-accent: var(--ik-focus); }
+  &[data-tone='error'] { --toast-accent: var(--ik-danger); }
   &--leaving { animation: toast-exit .2s ease-in both; pointer-events: none; }
 }
 .toast__icon { width: 22px; height: 22px; flex-shrink: 0; color: var(--toast-accent); }
-.toast__message { flex: 1; min-width: 0; margin: 0; color: #f4f4f5; font-size: .875rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.toast__message { flex: 1; min-width: 0; margin: 0; color: var(--ik-text); font-size: .875rem; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 .toast__close {
   display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; padding: 6px;
-  background: transparent; border: 0; border-radius: .5rem; color: #a1a1aa; cursor: pointer;
+  background: transparent; border: 0; border-radius: .5rem; color: var(--ik-text-muted); cursor: pointer;
   transition: color .15s, background-color .15s;
   svg { width: 20px; height: 20px; }
-  &:hover { color: #f4f4f5; background: #27272a; }
-  &:focus-visible { outline: 2px solid #c3a250; outline-offset: 2px; }
+  &:hover { color: var(--ik-text); background: var(--ik-border); }
+  &:focus-visible { outline: 2px solid var(--ik-focus); outline-offset: 2px; }
 }
 .toast__progress { position: absolute; bottom: 0; left: 0; height: 2px; width: 100%; background: var(--toast-accent); opacity: .65; transform-origin: left; animation: toast-progress linear forwards; }
 @keyframes toast-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

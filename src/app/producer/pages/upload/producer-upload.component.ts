@@ -269,6 +269,7 @@ export class ProducerUploadComponent {
   }
 
   private handleMovieFile(file: File) {
+    if (this.isUploadingMovie()) return;
     const errors: string[] = [];
     if (!hasAllowedExtension(file.name, ALLOWED_VIDEO_EXTENSIONS)) errors.push(this.translate.instant('uploadErrors.videoType', { types: extensionList(ALLOWED_VIDEO_EXTENSIONS) }));
     if (file.size > 200 * 1024 * 1024) errors.push(this.translate.instant('producerUi.common.fileTooLarge', { size: 200 }));
@@ -354,6 +355,7 @@ export class ProducerUploadComponent {
         this.isUploadingTrailer.set(false);
       } else {
         this.movieUploadError.set(msg);
+        if (msg) this.toast.error(msg);
         this.isUploadingMovie.set(false);
       }
     });
@@ -399,6 +401,12 @@ export class ProducerUploadComponent {
       },
       error: (err) => {
         this.isSubmitting.set(false);
+        if (typeof err?.error?.code === 'string' && /^(film_|invalid_full_film$)/.test(err.error.code)) {
+          const message = uploadErrorMessage(err, 'producerUi.upload.submitFailed');
+          this.submitError.set(message);
+          if (message) this.toast.error(message);
+          return;
+        }
         const body = err?.error;
         if (typeof body === 'object' && body !== null) {
           const first = Object.values(body)[0];

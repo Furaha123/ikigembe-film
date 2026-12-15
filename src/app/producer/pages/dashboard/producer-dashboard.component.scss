@@ -3,8 +3,8 @@
 
 $gold:    brand.$gold;
 $gold-bg: rgba(195, 162, 80, 0.12);
-$green:   #4ade80;
-$teal:    #2dd4bf;
+$green:   var(--ik-success);
+$teal:    var(--ik-gold);
 $border:  #27272a;
 $card:    #18181b;
 $muted:   #a1a1aa;
@@ -229,8 +229,8 @@ $muted:   #a1a1aa;
   }
 
   &.kpi-active-teal {
-    border-color: rgba(45, 212, 191, 0.45);
-    background: rgba(45, 212, 191, 0.06);
+    border-color: rgb(var(--ik-gold-rgb) / 0.45);
+    background: rgb(var(--ik-gold-rgb) / 0.06);
 
     .kpi-metric-bar { background: $teal; }
   }
@@ -258,7 +258,7 @@ $muted:   #a1a1aa;
   svg { width: 22px; height: 22px; }
 
   &.icon-gold { background: rgba(195, 162, 80,0.2); color: $gold; }
-  &.icon-teal { background: rgba(45,212,191,0.15); color: $teal; }
+  &.icon-teal { background: rgb(var(--ik-gold-rgb) / 0.15); color: $teal; }
 }
 
 .kpi-body {
@@ -613,7 +613,7 @@ $muted:   #a1a1aa;
 .kpi-row { gap: .75rem; }
 .kpi-icon { border-radius: .625rem; }
 .kpi-card { gap: .75rem; }
-.kpi-card:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #c3a250; outline-offset: 3px; }
+.kpi-card:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--ik-focus); outline-offset: 3px; }
 .contract-warning-card { padding: .75rem 1rem; margin-bottom: 0; }
 .movie-right { gap: .75rem; }
 .movie-earnings { font-size: .875rem; }

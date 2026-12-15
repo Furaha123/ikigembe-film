@@ -318,7 +318,10 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
 
     const data  = this.rangeData();
     const m     = this.metric();
-    const color = m === 'revenue' ? '#c3a250' : m === 'watchTime' ? '#2dd4bf' : '#4f9ef7';
+    const tokens = getComputedStyle(canvas);
+    const color = tokens.getPropertyValue(
+      m === 'revenue' ? '--ik-gold' : m === 'watchTime' ? '--ik-text-muted' : '--ik-text',
+    ).trim();
     const values = data.map(d =>
       m === 'views' ? d.views : m === 'watchTime' ? d.watchTime : d.revenue,
     );
@@ -350,6 +353,7 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -364,12 +368,12 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
         scales: {
           x: {
             grid: { color: 'rgba(255,255,255,0.05)' },
-            ticks: { color: '#666', font: { size: 11 } },
+            ticks: { color: tokens.getPropertyValue('--ik-text-muted').trim(), font: { size: 11 } },
             border: { color: 'transparent' },
           },
           y: {
             grid: { color: 'rgba(255,255,255,0.05)' },
-            ticks: { color: '#666', font: { size: 10 }, callback: yFmt },
+            ticks: { color: tokens.getPropertyValue('--ik-text-muted').trim(), font: { size: 10 }, callback: yFmt },
             border: { color: 'transparent' },
             beginAtZero: true,
           },
@@ -387,24 +391,28 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
     const metrics = this.advMetrics();
     const isBar   = this.advChartType() === 'bar';
 
+    const tokens = getComputedStyle(canvas);
+    const views = tokens.getPropertyValue('--ik-text').trim();
+    const watchTime = tokens.getPropertyValue('--ik-text-muted').trim();
+    const revenue = tokens.getPropertyValue('--ik-gold').trim();
     const datasets: ChartDataset<AdvChartType>[] = [];
 
     if (metrics.views) {
       datasets.push(isBar
-        ? { label: this.translate.instant('producerUi.movieDetail.chart.views'),         data: d.map(r => r.views),    backgroundColor: 'rgba(79,158,247,0.7)', borderRadius: 4 }
-        : { label: this.translate.instant('producerUi.movieDetail.chart.views'),         data: d.map(r => r.views),    borderColor: '#4f9ef7', backgroundColor: 'rgba(79,158,247,0.08)', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: true }
+        ? { label: this.translate.instant('producerUi.movieDetail.chart.views'),         data: d.map(r => r.views),    backgroundColor: views, borderRadius: 4 }
+        : { label: this.translate.instant('producerUi.movieDetail.chart.views'),         data: d.map(r => r.views),    borderColor: views, backgroundColor: views + '14', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: true }
       );
     }
     if (metrics.watchTime) {
       datasets.push(isBar
-        ? { label: this.translate.instant('producerUi.movieDetail.chart.watchTime'),    data: d.map(r => r.watchTime), backgroundColor: 'rgba(45,212,191,0.6)',  borderRadius: 4 }
-        : { label: this.translate.instant('producerUi.movieDetail.chart.watchTime'),    data: d.map(r => r.watchTime), borderColor: '#2dd4bf', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: false }
+        ? { label: this.translate.instant('producerUi.movieDetail.chart.watchTime'),    data: d.map(r => r.watchTime), backgroundColor: watchTime,  borderRadius: 4 }
+        : { label: this.translate.instant('producerUi.movieDetail.chart.watchTime'),    data: d.map(r => r.watchTime), borderColor: watchTime, borderDash: [6, 3], pointStyle: 'rectRot', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: false }
       );
     }
     if (metrics.revenue) {
       datasets.push(isBar
-        ? { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), backgroundColor: 'rgba(195, 162, 80,0.65)', borderRadius: 4 }
-        : { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), borderColor: '#c3a250', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: false }
+        ? { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), backgroundColor: revenue, borderRadius: 4 }
+        : { label: this.translate.instant('producerUi.movieDetail.chart.revenue'), data: d.map(r => +(r.revenue / 1000).toFixed(1)), borderColor: revenue, borderDash: [2, 3], pointStyle: 'triangle', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, tension: 0.35, fill: false }
       );
     }
 
@@ -414,6 +422,7 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: {
           legend: {
             display: true,
@@ -425,12 +434,12 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
         scales: {
           x: {
             grid: { color: 'rgba(255,255,255,0.05)' },
-            ticks: { color: '#666', font: { size: 11 } },
+            ticks: { color: tokens.getPropertyValue('--ik-text-muted').trim(), font: { size: 11 } },
             border: { color: 'transparent' },
           },
           y: {
             grid: { color: 'rgba(255,255,255,0.05)' },
-            ticks: { color: '#666', font: { size: 10 } },
+            ticks: { color: tokens.getPropertyValue('--ik-text-muted').trim(), font: { size: 10 } },
             border: { color: 'transparent' },
             beginAtZero: true,
           },
@@ -543,10 +552,14 @@ export class ProducerMovieDetailComponent implements OnInit, OnDestroy {
       signal: controller.signal,
       onProgress: pct => setProgress.set(pct),
     }).then(key => {
+      if (this.resubmitUploads[type] !== controller) return;
       setKey.set(key);
       setProgress.set(100);
     }).catch(err => {
-      if (!(err instanceof UploadAbortedError)) setError.set(uploadErrorMessage(err, 'movieDetail.resubmit.uploadFailed'));
+      if (this.resubmitUploads[type] !== controller || err instanceof UploadAbortedError) return;
+      const error = uploadErrorMessage(err, 'movieDetail.resubmit.uploadFailed');
+      setError.set(error);
+      if (type === 'video' && error) this.toast.error(error);
     }).finally(() => {
       if (this.resubmitUploads[type] === controller) {
         this.resubmitUploads[type] = null;

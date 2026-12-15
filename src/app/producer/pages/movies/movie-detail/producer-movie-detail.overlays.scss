@@ -4,9 +4,8 @@
 // each stylesheet within the component style budget.
 
 $gold:   brand.$gold;
-$teal:   #2dd4bf;
-$blue:   #4f9ef7;
-$green:  #4ade80;
+$teal:   var(--ik-gold);
+$green:  var(--ik-success);
 $red:    #f87171;
 $border: #252525;
 $card:   #161616;

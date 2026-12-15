@@ -22,6 +22,7 @@ export interface MultipartPart {
  * actor-video uploads expose the same shape on different URLs.
  */
 export interface MultipartUploadApi {
+  readonly fullFilm?: boolean;
   initiate(file: File): Observable<MultipartInitiateResponse>;
   signPart(uploadId: string, fileKey: string, partNumber: number): Observable<MultipartSignPartResponse>;
   complete(uploadId: string, fileKey: string, parts: MultipartPart[]): Observable<unknown>;

@@ -47,8 +47,12 @@ describe('ProducerUploadComponent — file types (no HTTP for rejected files)', 
     expect(c.copyrightError()).toBe('uploadErrors.documentType');
   });
 
-  it('accepts allowed types regardless of case (MOVIE.MP4) and starts the multipart upload', () => {
+  it('accepts allowed types regardless of case (MOVIE.MP4) and starts the multipart upload', async () => {
+    const metadata = document.createElement('video');
+    spyOn(document, 'createElement').and.returnValue(metadata);
     c.onMovieSelect(pickEvent(new File(['x'], 'MOVIE.MP4', { type: 'video/mp4' })));
+    metadata.dispatchEvent(new Event('error'));
+    await Promise.resolve();
     const req = http.expectOne(r => r.url.endsWith('/movies/upload/initiate/'));
     expect(req.request.body.field_name).toBe('video_file');
     expect(c.movieErrors()).toEqual([]);

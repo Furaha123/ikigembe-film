@@ -1,6 +1,6 @@
 @let signedContractId = status().contract_id ?? status().latest_contract_id;
 @if (state() !== 'none' || signedContractId) {
-  <div class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-[#27272a] bg-[#18181b] px-3! py-2! text-xs text-zinc-200">
+  <div class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-[var(--ik-border)] bg-[var(--ik-surface)] px-3! py-2! text-xs text-zinc-200">
 
     @if (state() === 'active') {
       <div class="widget-chip chip--green">
@@ -26,7 +26,7 @@
 
     @if (signedContractId) {
       <a [routerLink]="['/producer/contracts/signed', signedContractId]" [queryParams]="{ from: 'dashboard' }"
-        class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#c3a250]/40 bg-[#c3a250]/10 px-3! py-1.5! text-xs font-medium text-[#e5c779]! transition-colors duration-150 hover:border-[#c3a250]/60 hover:bg-[#c3a250]/20 focus-visible:ring-2 focus-visible:ring-[#c3a250]/60 focus-visible:outline-hidden! motion-reduce:transition-none">
+        class="agreement-link inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3! py-1.5! text-xs font-medium">
         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8" />

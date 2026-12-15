@@ -42,7 +42,7 @@
   </aside>
 
   <!-- ════════════════════════════════════════ MAIN CONTENT ═ -->
-  <main class="main-content">
+  <main class="main-content" [attr.aria-busy]="isLoading()">
 
     <!-- Loading -->
     @if (isLoading()) {
@@ -384,19 +384,19 @@
             <label class="ctl-check">
               <input type="checkbox" [checked]="advMetrics().views"
                      (change)="toggleAdvMetric('views')" />
-              <span class="check-color" style="background:#4f9ef7"></span>
+              <span class="check-color" style="background:var(--ik-text)"></span>
               {{ 'dashboard.kpi.views' | translate }}
             </label>
             <label class="ctl-check">
               <input type="checkbox" [checked]="advMetrics().watchTime"
                      (change)="toggleAdvMetric('watchTime')" />
-              <span class="check-color" style="background:#2dd4bf"></span>
+              <span class="check-color" style="background:var(--ik-text-muted)"></span>
               {{ 'dashboard.kpi.watchTime' | translate }}
             </label>
             <label class="ctl-check">
               <input type="checkbox" [checked]="advMetrics().revenue"
                      (change)="toggleAdvMetric('revenue')" />
-              <span class="check-color" style="background:#c3a250"></span>
+              <span class="check-color" style="background:var(--ik-gold)"></span>
               {{ 'dashboard.kpi.revenue' | translate }}
             </label>
           </div>
@@ -548,9 +548,13 @@
           {{ resubmitVideoFile() ? resubmitVideoFile()!.name : ('producerUi.movieDetail.chooseVideo' | translate) }}
           <input id="pmd-resubmit-video" type="file" [accept]="videoAccept" class="hidden-input" (change)="onResubmitVideoSelected($event)" />
         </label>
+        <p class="resubmit-pct">{{ 'producerUi.upload.rules.duration' | translate }}</p>
         @if (resubmitVideoUploading()) {
           <div class="resubmit-progress-bar"><div class="resubmit-progress-fill" [style.width.%]="resubmitVideoProgress()"></div></div>
-          <span class="resubmit-pct">{{ resubmitVideoProgress() }}%</span>
+          <span class="resubmit-pct" role="status">
+            @if (resubmitVideoProgress() === 100) { {{ 'uploadErrors.verifyingFilm' | translate }} }
+            @else { {{ resubmitVideoProgress() }}% }
+          </span>
         }
         @if (resubmitVideoKey()) { <span class="resubmit-uploaded">{{ 'producerUi.common.uploaded' | translate }}</span> }
         @if (resubmitVideoError()) { <span class="resubmit-error" role="alert">{{ resubmitVideoError()! | translate }}</span> }

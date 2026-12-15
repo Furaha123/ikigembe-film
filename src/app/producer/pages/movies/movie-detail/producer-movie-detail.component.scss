@@ -3,9 +3,9 @@
 @keyframes blink  { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
 
 $gold:   brand.$gold;
-$teal:   #2dd4bf;
-$blue:   #4f9ef7;
-$green:  #4ade80;
+$teal:   var(--ik-gold);
+$metric-text: var(--ik-text);
+$green:  var(--ik-success);
 $red:    #f87171;
 $border: #252525;
 $card:   #161616;
@@ -339,7 +339,7 @@ $muted:  #666;
   border-radius: 20px;
   font-size: 0.72rem;
   font-weight: 600;
-  &.hls-ready      { background: rgba(74,222,128,0.12);  color: $green; }
+  &.hls-ready      { background: color-mix(in srgb, var(--ik-success) calc(0.12 * 100%), transparent);  color: $green; }
   &.hls-processing { background: rgba(250,204,21,0.12);  color: #fde047; }
   &.hls-pending    { background: rgba(148,163,184,0.12); color: #94a3b8; }
   &.hls-failed     { background: rgba(248,113,113,0.12); color: $red; }
@@ -479,8 +479,8 @@ $muted:  #666;
   }
 
   &.active {
-    &::before { background: $blue; }
-    .kpi-tile-value { color: $blue; }
+    &::before { background: $metric-text; }
+    .kpi-tile-value { color: $metric-text; }
   }
 }
 
@@ -949,7 +949,7 @@ tfoot .adv-total-row {
   width: 4px;
   height: 18px;
   border-radius: 2px;
-  background: $blue;
+  background: $metric-text;
   flex-shrink: 0;
 }
 

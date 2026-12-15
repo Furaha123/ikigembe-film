@@ -289,7 +289,9 @@ export class AdminMovieFormComponent implements OnInit, OnDestroy {
       this.toast.success('feedback.videoUploaded');
     }).catch((err: unknown) => {
       if (this.controllers[field] !== controller || err instanceof UploadAbortedError) return;
-      s.set({ file, key: null, pct: 0, uploading: false, error: uploadErrorMessage(err, 'admin.movieForm.errors.uploadFailed') });
+      const error = uploadErrorMessage(err, 'admin.movieForm.errors.uploadFailed');
+      s.set({ file, key: null, pct: 0, uploading: false, error });
+      if (field === 'video' && error) this.toast.error(error);
     }).finally(() => {
       if (this.controllers[field] === controller) delete this.controllers[field];
     });
