@@ -24,9 +24,18 @@
 .dir-actor-name { color: #fafafa; font-weight: 500; text-decoration: none; }
 .dir-actor-name:hover { color: #c3a250; }
 .dir-actor-name:focus-visible, .dir-contact a:focus-visible { outline: 2px solid #c3a250; outline-offset: 3px; }
-.dir-thumbnail-col { width: 96px; }
-.dir-thumbnail { display: block; width: 44px; height: 44px; border-radius: .5rem; object-fit: cover; background: #27272a; border: 1px solid #3f3f46; }
-.dir-thumbnail--fallback { display: grid; place-items: center; color: #c3a250; font-weight: 500; background: rgb(195 162 80 / 8%); }
+.dir-avatar-col { width: 96px; }
+.dir-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #3f3f46;
+  border-radius: 50%;
+  color: #c3a250;
+  font-weight: 500;
+  background: rgb(195 162 80 / 8%);
+}
 .dir-location { color: #a1a1aa; }
 .dir-contact { display: grid; gap: .375rem; }
 .dir-contact a { width: fit-content; color: #d4d4d8; text-decoration: none; overflow-wrap: anywhere; }

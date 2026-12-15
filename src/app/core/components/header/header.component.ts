@@ -1,6 +1,7 @@
+import { ProfileAvatarComponent } from '../../../shared/components/profile-avatar.component';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 import {
-  Component, DestroyRef, HostListener, inject, input, signal, computed,
+  Component, DestroyRef, HostListener, inject, input, signal, computed, effect,
   ViewChild, ElementRef, OnInit, OnDestroy
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
@@ -20,7 +21,7 @@ import { ProducerUpgradeDialogComponent } from '../../../shared/components/produ
 
 @Component({
   selector: 'app-header',
-  imports: [LanguageSwitcherComponent, RouterLink, RouterLinkActive, CommonModule, TranslatePipe, ProducerUpgradeDialogComponent],
+  imports: [ProfileAvatarComponent, LanguageSwitcherComponent, RouterLink, RouterLinkActive, CommonModule, TranslatePipe, ProducerUpgradeDialogComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })
@@ -37,6 +38,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private readonly marketplace  = inject(MarketplaceAccessService);
 
   readonly isLoggedIn     = this.authService.isLoggedIn;
+
+  readonly producerAvatarUrl = this.authService.producerAvatarUrl;
+  private readonly syncAvatar = effect(() => this.authService.syncProducerAvatar());
 
   readonly initials       = this.authService.initials;
   readonly isAdmin        = computed(() => adminLanding(this.authService.adminPermissions()) !== '/browse');

@@ -74,8 +74,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
 
-  failedThumbnails = signal<Set<number>>(new Set());
-
   access        = signal<DirectoryAccess | null>(null);
   accessLoading = signal(true);
   /** Set when the plan ended mid-session (a 403 from a directory call, or the expiry passed). */
@@ -112,7 +110,6 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
       this.searching.set(false);
       if (!this.access()?.active) return;
       if (err || !res) { this.handleError(err!); return; }
-      this.failedThumbnails.set(new Set());
       this.actors.set(res.results);
       this.page.set(res.page);
       this.totalPages.set(res.total_pages);
@@ -187,8 +184,8 @@ export class ActorDirectoryComponent implements OnInit, OnDestroy {
     }
   }
 
-  thumbnailFailed(id: number) {
-    this.failedThumbnails.update(ids => new Set([...ids, id]));
+  getInitials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase() || '—';
   }
 
   /** A 403 means the plan is gone (expired mid-session): drop the restricted data and show the renewal path. */

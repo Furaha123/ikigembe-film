@@ -105,11 +105,15 @@ describe('ActorDirectoryComponent (gated directory)', () => {
     expect(fixture.componentInstance.actorActions(ACTOR).map(a => a.id)).toEqual(['profile', 'invite']);
   });
 
-  it('omits email invitation when no email is available and uses a thumbnail fallback', () => {
+  it('omits email invitation when no email is available and shows initials even with a thumbnail URL', () => {
     casting.getMembership.and.returnValue(of(dir(true, '2030-01-01T00:00:00Z')));
+    casting.searchActors.and.returnValue(of(page([
+      { ...ACTOR, stage_name: 'Aline Mutoni', thumbnail_url: '/thumbnail.jpg' },
+    ])));
     create();
     expect(fixture.componentInstance.actorActions({ ...ACTOR, contact_email: '' }).map(a => a.id)).toEqual(['profile']);
-    expect(el().querySelector('.dir-thumbnail--fallback')?.textContent?.trim()).toBe('A');
+    expect(el().querySelector('.dir-avatar')?.textContent?.trim()).toBe('AM');
+    expect(el().querySelector('tbody img')).toBeNull();
   });
 
   it('sends the filters when searching', () => {

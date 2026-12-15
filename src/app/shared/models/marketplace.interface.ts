@@ -310,6 +310,8 @@ export interface DirectoryActor {
 }
 
 export interface DirectoryActorDetail extends DirectoryActor {
+  photo_url?: string | null;
+  avatar_url?: string | null;
   videos: DirectoryVideo[];
 }
 

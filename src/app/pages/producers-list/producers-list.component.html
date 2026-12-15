@@ -75,7 +75,7 @@
       <div class="pl-grid">
         @for (p of filteredProducers(); track p.id) {
           <a [routerLink]="['/producers', p.id]" class="pl-card">
-            <div class="pl-card-avatar">{{ getInitials(p.name) }}</div>
+            <app-profile-avatar class="pl-card-avatar" [initials]="getInitials(p.name)" [imageUrl]="p.avatar_url" loading="lazy" />
             <h3 class="pl-card-name">{{ p.name }}</h3>
             <p class="pl-card-count">
               {{ (p.movie_count === 1 ? 'producersPage.filmCountOne' : 'producersPage.filmCountOther') | translate: { n: p.movie_count } }}

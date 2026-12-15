@@ -1,8 +1,7 @@
 import { ToastService } from '../../shared/services/toast.service';
 import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ProducerProfile } from '../../shared/models/movie-api.interface';
+import { EditableProducerProfile } from '../../shared/models/movie-api.interface';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,16 +14,11 @@ import { ProducerWithdrawalsComponent } from '../../producer/pages/withdrawals/p
 import { ProducerStatementsComponent } from '../../producer/pages/statements/producer-statements.component';
 import { ProducerTransactionsComponent } from '../../producer/pages/billing/producer-transactions.component';
 import { HeaderComponent } from '../../core/components/header/header.component';
-import { environment } from '../../../environments/environment';
 
 
 import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.directive';
 type ProfileImage = 'avatar' | 'cover';
 type ImageEdit = { file?: File; preview?: string; remove?: boolean; error?: boolean };
-
-interface EditableProducerProfile extends ProducerProfile {
-  display_name: string;
-}
 
 @Component({
   selector: 'app-profile',
@@ -39,9 +33,7 @@ export class ProfileComponent implements OnInit {
   private readonly fb             = inject(FormBuilder);
   private readonly translate      = inject(TranslateService);
   private readonly platformId     = inject(PLATFORM_ID);
-  private readonly http           = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly publicBioUrl   = `${environment.apiUrl}/producer/profile/`;
 
   readonly userRole = this.authService.userRole;
   /** True under /producer/settings and /admin/settings, where the dashboard layout provides navigation. */
@@ -145,7 +137,7 @@ export class ProfileComponent implements OnInit {
 
   loadPublicBio(): void {
     this.publicBioLoadState.set('loading');
-    this.http.get<EditableProducerProfile>(this.publicBioUrl)
+    this.authService.getProducerProfile()
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: profile => {
           this.setEditableProfile(profile);
@@ -224,7 +216,7 @@ export class ProfileComponent implements OnInit {
     }
 
     this.publicBioSaveState.set('saving');
-    this.http.patch<EditableProducerProfile>(this.publicBioUrl, data)
+    this.authService.saveProducerProfile(data)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: updated => {
           this.setEditableProfile(updated);

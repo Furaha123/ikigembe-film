@@ -69,12 +69,7 @@
         }
       </div>
       <div class="pp-profile">
-        <span class="pp-avatar" aria-hidden="true">
-          {{ initials() }}
-          @if (p.avatar_url; as avatar) {
-            <img [src]="avatar" alt="" (error)="portrait.hidden = true" (load)="portrait.hidden = false" #portrait />
-          }
-        </span>
+        <app-profile-avatar class="pp-avatar" [initials]="initials()" [imageUrl]="p.avatar_url" />
         <div class="pp-profile__identity">
           <h1 class="pp-producer-name" id="pp-producer-name">{{ p.name }}</h1>
           <div class="pp-profile__meta">

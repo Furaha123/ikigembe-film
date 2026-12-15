@@ -92,11 +92,8 @@ $red:    #f87171;
 
 .avatar-preview {
   width: 72px; height: 72px; border-radius: 50%;
-  overflow: hidden; flex-shrink: 0; cursor: pointer;
-  border: 2px solid $border; position: relative;
-  transition: border-color 0.2s;
-  &:hover { border-color: $gold; }
-  &:hover .avatar-overlay { opacity: 1; }
+  overflow: hidden; flex-shrink: 0;
+  border: 2px solid $border;
 
   img { width: 100%; height: 100%; object-fit: cover; display: block; }
 }
@@ -108,19 +105,12 @@ $red:    #f87171;
   color: $muted;
 }
 
-.avatar-overlay {
-  position: absolute; inset: 0;
-  background: rgba(0,0,0,0.55);
-  display: flex; align-items: center; justify-content: center;
-  color: #fff; opacity: 0; transition: opacity 0.15s;
-}
-
 .avatar-info {
   display: flex; flex-direction: column; gap: 0.3rem;
 }
 
 .avatar-label { font-size: 0.875rem; color: #e5e5e5; font-weight: 600; }
-.avatar-hint  { font-size: 0.75rem; color: $muted; }
+.avatar-hint  { font-size: 0.75rem; color: $muted; overflow-wrap: anywhere; }
 
 .btn-change-photo {
   background: rgba(255,255,255,0.06); border: 1px solid $border;
@@ -128,6 +118,7 @@ $red:    #f87171;
   font-size: 0.78rem; cursor: pointer; transition: all 0.15s;
   width: fit-content;
   &:hover { border-color: $gold; color: $gold; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 /* ── Form fields ── */
@@ -167,15 +158,9 @@ $red:    #f87171;
 .field-error { font-size: 0.775rem; color: $red; }
 
 /* ── Save error ── */
-.save-error {
-  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
-  border-radius: 8px; padding: 0.65rem 0.9rem;
-  color: #fca5a5; font-size: 0.85rem; margin-bottom: 1rem;
-}
-
 /* ── Step footer ── */
 .step-footer {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-end;
   margin-top: 2rem; padding-top: 1.25rem;
   border-top: 1px solid $border;
 }

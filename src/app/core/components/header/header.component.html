@@ -170,7 +170,7 @@
     </div>
     <div class="user-menu">
       <button #accountToggle class="user-menu-trigger" (click)="toggleDropdown($event)" type="button" [attr.aria-label]="'header.accountMenu' | translate" [attr.aria-expanded]="showDropdown()">
-        <div class="avatar">{{ initials() }}</div>
+        <app-profile-avatar class="avatar" [initials]="initials()" [imageUrl]="producerAvatarUrl()" />
         <svg class="dropdown-icon" [class.open]="showDropdown()" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
           <path d="M7 10l5 5 5-5z"/>
         </svg>
@@ -179,7 +179,7 @@
       @if (showDropdown()) {
         <div class="dropdown-menu">
           <div class="dropdown-user">
-            <div class="avatar-sm">{{ initials() }}</div>
+            <app-profile-avatar class="avatar-sm" [initials]="initials()" [imageUrl]="producerAvatarUrl()" />
             <span>{{ 'header.myAccount' | translate }}</span>
           </div>
           <hr class="dropdown-divider">

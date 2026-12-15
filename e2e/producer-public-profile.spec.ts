@@ -75,6 +75,21 @@ test('a producer can customize the profile shown to viewers', async ({ page, bro
     await expect(page.getByRole('heading', { name: 'Billing & Payouts', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Account', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 850 });
+    await page.goto('/producers');
+    await page.reload();
+    const producerCard = page.locator('.pl-card').filter({ hasText: 'Kigali Independent Films' });
+    await producerCard.scrollIntoViewIfNeeded();
+    const directoryAvatar = producerCard.locator('.pl-card-avatar img');
+    await expect(directoryAvatar).toBeVisible();
+    const accountMenu = page.getByRole('button', { name: 'Account menu' });
+    const navbarAvatar = accountMenu.locator('img');
+    await expect(navbarAvatar).toBeVisible();
+    expect(await navbarAvatar.getAttribute('src')).toBe(await directoryAvatar.getAttribute('src'));
+    await accountMenu.click();
+    await expect(page.locator('.dropdown-user .avatar-sm img')).toBeVisible();
+
   } finally {
     await viewerContext.close();
     await page.goto('/producer/settings?tab=public-profile');

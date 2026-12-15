@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test';
 import { ACCOUNTS, signIn } from './support/session';
 
 const SETUP_BANNER = 'Finish setting up your producer account';
+const PORTRAIT = {
+  name: 'portrait.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAAAI0lEQVR4nGM8vCiAgRqAiSqmMIwaRAwYDWzCYDSMCIPBF0YAFOEB1S/1MlAAAAAASUVORK5CYII=', 'base64'),
+};
 
 /** A minimal PDF: the API identifies the document by its header, not its name. */
 const PASSPORT_PDF = {
@@ -29,10 +34,36 @@ test('a viewer becomes a producer, completes the profile once, signs the agreeme
   await page
     .locator('#ob-bio')
     .fill('Documentary maker from Huye telling stories about rural Rwanda.');
-  await page.getByRole('button', { name: 'Complete Setup' }).click();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect(page.getByText('Optional. This photo appears on your public producer profile.')).toBeVisible();
+  const picker = page.locator('input[type=file]');
+  await picker.setInputFiles({ ...PORTRAIT, buffer: Buffer.from('invalid PNG') });
+  const finish = page.getByRole('button', { name: 'Complete Setup' });
+  await finish.click();
+  await expect(page.getByText('Choose a valid still JPEG, PNG, or WebP image up to 8 MB and 25 megapixels.')).toBeVisible();
+  await expect(page.locator('#ob-country')).toHaveValue('Rwanda');
+  await expect(page.getByText('portrait.png', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove selected photo' }).click();
+  await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible();
+  await picker.setInputFiles(PORTRAIT);
+  await expect(page.locator('.avatar-preview img')).toBeVisible();
+  await finish.click();
 
   // 3. Straight on to the agreement. Before signing, upload stays closed.
   await expect(page).toHaveURL(/\/producer\/contracts\/start/);
+  await page.goto('/producers');
+  const accountMenu = page.getByRole('button', { name: 'Account menu' });
+  const navbarPhoto = accountMenu.locator('img');
+  await expect(navbarPhoto).toHaveAttribute('src', /\/producers\/avatars\//);
+  const savedUrl = await navbarPhoto.getAttribute('src');
+  expect(savedUrl).toBeTruthy();
+  await page.reload();
+  await expect(navbarPhoto).toHaveAttribute('src', savedUrl!);
+  await expect.poll(() => navbarPhoto.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await accountMenu.click();
+  await expect(page.locator('.dropdown-user .avatar-sm img')).toHaveAttribute('src', savedUrl!);
+  await expect(page.locator('.pl-card').filter({ hasText: ACCOUNTS.maker.name })).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/producer/dashboard');
   await expect(page.getByText(SETUP_BANNER)).toBeVisible();
   await expect(page.locator('a.topbar-upload-btn')).toHaveCount(0);

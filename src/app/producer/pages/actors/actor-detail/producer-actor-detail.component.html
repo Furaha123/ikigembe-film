@@ -25,6 +25,9 @@
     <div class="ad-hero">
       <div class="ad-avatar" aria-hidden="true">
         {{ a.stage_name.charAt(0).toUpperCase() }}
+        @if (a.photo_url?.trim() || a.avatar_url?.trim(); as photo) {
+          <img [src]="photo" alt="" hidden (error)="portrait.hidden = true" (load)="portrait.hidden = false" #portrait />
+        }
       </div>
 
       <div class="ad-hero__info">

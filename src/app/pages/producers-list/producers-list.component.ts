@@ -1,3 +1,4 @@
+import { ProfileAvatarComponent } from '../../shared/components/profile-avatar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'app-producers-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, HeaderComponent, FooterComponent, TranslatePipe],
+  imports: [ProfileAvatarComponent, CommonModule, RouterLink, FormsModule, HeaderComponent, FooterComponent, TranslatePipe],
   templateUrl: './producers-list.component.html',
   styleUrls: ['./producers-list.component.scss']
 })

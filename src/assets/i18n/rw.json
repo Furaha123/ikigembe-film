@@ -57,14 +57,13 @@
   },
   "directoryTable": {
     "name": "Izina ry’umukinnyi",
-    "thumbnail": "Ifoto y’umukinnyi",
+    "initials": "Inyuguti zibanza",
     "location": "Aho aherereye",
     "contact": "Imeli / Telefoni",
     "actions": "Ibikorwa",
     "searchLabel": "Shakisha umukinnyi ukoresheje izina cyangwa aho aherereye",
     "searchPlaceholder": "Shakisha izina cyangwa aho umukinnyi aherereye…",
     "inviteEmail": "Tumira ukoresheje imeli",
-    "noThumbnail": "Nta foto y’umukinnyi",
     "noContact": "Nta makuru yatanzwe"
   },
   "filmActions": {
@@ -224,8 +223,11 @@
     "stepTitle": "Tubwire iby'ubwawe",
     "stepDesc": "Nifasha abareba n'itsinda rya IKIGEMBE kumenya uwo uri we nk'uwohereza filime.",
     "photo": "Ifoto y'Umwirondoro",
-    "photoHint": "Si ngombwa. Kanda ku karuziga kohereza.",
+    "photoHint": "Si ngombwa. Iyi foto izagaragara ku mwirondoro wawe rusange w’umuproduseri.",
     "choosePhoto": "Hitamo ifoto",
+    "replacePhoto": "Hindura ifoto",
+    "removePhoto": "Kuraho ifoto wahisemo",
+    "photoInvalid": "Hitamo ifoto ya JPEG, PNG cyangwa WebP itarengeje 8 MB na megapigiseli 25.",
     "country": "Igihugu / Akarere *",
     "countryPlaceholder": "Hitamo igihugu cyawe…",
     "experience": "Urwego rw'Uburambe *",

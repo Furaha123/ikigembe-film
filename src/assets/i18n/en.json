@@ -57,14 +57,13 @@
   },
   "directoryTable": {
     "name": "Actor Name",
-    "thumbnail": "Profile Thumbnail",
+    "initials": "Initials",
     "location": "Location",
     "contact": "Contact (Email / Phone)",
     "actions": "Actions",
     "searchLabel": "Search actors by name or location",
     "searchPlaceholder": "Search by actor name or location…",
     "inviteEmail": "Invite by email",
-    "noThumbnail": "No profile thumbnail",
     "noContact": "Not provided"
   },
   "filmActions": {
@@ -224,8 +223,11 @@
     "stepTitle": "Tell us about yourself",
     "stepDesc": "Help viewers and IKIGEMBE's team understand who you are as a producer.",
     "photo": "Profile Photo",
-    "photoHint": "Optional. Click the circle to upload.",
+    "photoHint": "Optional. This photo appears on your public producer profile.",
     "choosePhoto": "Choose photo",
+    "replacePhoto": "Replace photo",
+    "removePhoto": "Remove selected photo",
+    "photoInvalid": "Choose a valid still JPEG, PNG, or WebP image up to 8 MB and 25 megapixels.",
     "country": "Country / Region *",
     "countryPlaceholder": "Select your country…",
     "experience": "Experience Level *",

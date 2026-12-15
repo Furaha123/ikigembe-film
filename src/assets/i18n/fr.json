@@ -1,4 +1,12 @@
 {
+  "onboarding": {
+    "photo": "Photo de profil",
+    "photoHint": "Facultatif. Cette photo apparaîtra sur votre profil public de producteur.",
+    "choosePhoto": "Choisir une photo",
+    "replacePhoto": "Remplacer la photo",
+    "removePhoto": "Retirer la photo sélectionnée",
+    "photoInvalid": "Choisissez une image fixe JPEG, PNG ou WebP de 8 Mo et 25 mégapixels maximum."
+  },
   "admin": {
     "infoAbout": "À propos de {{topic}}",
     "monthlyReports": {

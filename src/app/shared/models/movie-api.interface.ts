@@ -42,6 +42,7 @@ export interface SimilarMoviesResponse {
 }
 
 export interface ProducerSummary {
+  avatar_url?: string | null;
   id: number;
   name: string;
   movie_count: number;
@@ -59,6 +60,10 @@ export interface ProducerProfile {
   bio?: string | null;
   avatar_url?: string | null;
   cover_url?: string | null;
+}
+
+export interface EditableProducerProfile extends ProducerProfile {
+  display_name: string;
 }
 
 export interface ProducerMoviesResponse {

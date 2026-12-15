@@ -1,9 +1,10 @@
+import { EditableProducerProfile } from '../../shared/models/movie-api.interface';
 import { Injectable, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, defer, firstValueFrom, of, throwError } from 'rxjs';
-import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
+import { catchError, filter, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { RegisterPayload, RegisterResponse, LoginResponse, GoogleAuthPayload, LoginUser, AccountStatus, ProducerSetup } from '../models/auth.interface';
 import { environment } from '../../../environments/environment';
 import { RETURN_URL_PARAM, safeReturnUrl } from '../../shared/utils/safe-redirect';
@@ -37,6 +38,11 @@ export interface NotificationPreferences {
   notify_new_trailers: boolean;
   notify_new_movies: boolean;
   notify_promotions: boolean;
+}
+
+interface ProducerOnboardingResult {
+  onboarding_completed: boolean;
+  avatar_url: string | null;
 }
 
 export type { RegisterPayload, RegisterErrors } from '../models/auth.interface';
@@ -104,7 +110,10 @@ export class AuthService {
   /** `/auth/me/` once per session, so role and account status are current (see syncProfile). */
   private profileSync: Observable<void> | null = null;
   private profileRequest: Observable<void> | null = null;
-  private sessionGeneration = 0;
+  private readonly sessionGeneration = signal(0);
+  private readonly producerAvatar = signal<string | null>(null);
+  readonly producerAvatarUrl = this.producerAvatar.asReadonly();
+  private producerAvatarRequest: Observable<EditableProducerProfile> | null = null;
   private readonly permissions = inject(AdminPermissionState).permissions;
   private readonly groups = signal<readonly string[]>([]);
   readonly adminPermissions = this.permissions.asReadonly();
@@ -200,7 +209,32 @@ export class AuthService {
     );
   }
 
-  completeOnboarding() {
+  submitProducerOnboarding(data: { country: string; bio: string; experience: string }, avatar: File | null) {
+    let payload: typeof data | FormData = data;
+    if (avatar) {
+      const form = new FormData();
+      for (const [key, value] of Object.entries(data)) form.append(key, value);
+      form.append('avatar', avatar);
+      payload = form;
+    }
+    const generation = this.sessionGeneration();
+    return this.http.post<ProducerOnboardingResult>(`${this.baseUrl}/producer/onboarding/`, payload).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 409 && error.error?.onboarding_completed === true) {
+          return of(error.error as ProducerOnboardingResult);
+        }
+        return throwError(() => error);
+      }),
+      filter(() => generation === this.sessionGeneration()),
+      tap(result => {
+        this.producerAvatarRequest = null;
+        this.producerAvatar.set(result.avatar_url ?? null);
+        this.completeOnboarding();
+      }),
+    );
+  }
+
+  private completeOnboarding() {
     this.onboardingComplete.set(true);
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(ONBOARDING_KEY, '1');
@@ -253,7 +287,9 @@ export class AuthService {
       this.isLoggedIn.set(true);
     }
 
-    this.sessionGeneration++;
+    this.sessionGeneration.update(value => value + 1);
+    this.producerAvatar.set(null);
+    this.producerAvatarRequest = null;
     this.profileRequest = null;
     this.profileSync = null;
     const u: LoginUser | undefined = res?.user;
@@ -318,21 +354,21 @@ export class AuthService {
     if (!isPlatformBrowser(this.platformId) || !this.isLoggedIn()) return of(undefined);
     if (this.profileRequest) return this.profileRequest;
     if (this.profileSync) return this.profileSync;
-    const generation = this.sessionGeneration;
+    const generation = this.sessionGeneration();
     this.profileRequest = this.getMe().pipe(
       tap(profile => {
-        if (generation === this.sessionGeneration) {
+        if (generation === this.sessionGeneration()) {
           this.applyProfile(profile);
           this.profileSync = of(undefined);
         }
       }),
       map(() => undefined),
       catchError(() => {
-        if (generation === this.sessionGeneration) this.permissions.set([]);
+        if (generation === this.sessionGeneration()) this.permissions.set([]);
         return of(undefined);
       }),
       finalize(() => {
-        if (generation === this.sessionGeneration) this.profileRequest = null;
+        if (generation === this.sessionGeneration()) this.profileRequest = null;
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
@@ -487,6 +523,44 @@ export class AuthService {
     });
   }
 
+  syncProducerAvatar(): void {
+    this.sessionGeneration();
+    if (!isPlatformBrowser(this.platformId) || !this.isLoggedIn() || this.userRole() !== 'Producer') return;
+    this.getProducerProfile().subscribe({ error: () => undefined });
+  }
+
+  getProducerProfile(): Observable<EditableProducerProfile> {
+    if (this.producerAvatarRequest) return this.producerAvatarRequest;
+
+    const generation = this.sessionGeneration();
+    const request = this.http.get<EditableProducerProfile>(`${this.baseUrl}/producer/profile/`).pipe(
+      tap({
+        next: profile => {
+          if (this.sessionGeneration() === generation && this.producerAvatarRequest === request) {
+            this.producerAvatar.set(profile.avatar_url ?? null);
+          }
+        },
+        error: () => {
+          if (this.producerAvatarRequest === request) this.producerAvatarRequest = null;
+        },
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.producerAvatarRequest = request;
+    return request;
+  }
+
+  saveProducerProfile(data: FormData): Observable<EditableProducerProfile> {
+    const generation = this.sessionGeneration();
+    return this.http.patch<EditableProducerProfile>(`${this.baseUrl}/producer/profile/`, data).pipe(
+      tap(profile => {
+        if (this.sessionGeneration() !== generation) return;
+        this.producerAvatarRequest = of(profile);
+        this.producerAvatar.set(profile.avatar_url ?? null);
+      }),
+    );
+  }
+
   getMe(): Observable<UserProfile> {
     return this.http.get<UserProfile>(`${this.baseUrl}/auth/me/`);
   }
@@ -577,7 +651,9 @@ export class AuthService {
   }
 
   private clearSession() {
-    this.sessionGeneration++;
+    this.sessionGeneration.update(value => value + 1);
+    this.producerAvatar.set(null);
+    this.producerAvatarRequest = null;
     this.profileRequest = null;
     this.permissions.set([]);
     this.groups.set([]);

@@ -78,7 +78,7 @@
             <thead>
               <tr>
                 <th scope="col">{{ 'directoryTable.name' | translate }}</th>
-                <th scope="col" class="dir-thumbnail-col">{{ 'directoryTable.thumbnail' | translate }}</th>
+                <th scope="col" class="dir-avatar-col">{{ 'directoryTable.initials' | translate }}</th>
                 <th scope="col">{{ 'directoryTable.location' | translate }}</th>
                 <th scope="col">{{ 'directoryTable.contact' | translate }}</th>
                 <th scope="col" class="dir-actions-col"><span class="sr-only">{{ 'directoryTable.actions' | translate }}</span></th>
@@ -89,12 +89,7 @@
                 <tr class="border-b border-[#27272a] hover:bg-[#202024]">
                   <th scope="row"><a class="dir-actor-name" [routerLink]="['/producer/actors', actor.id]">{{ actor.stage_name || '—' }}</a></th>
                   <td>
-                    @if (actor.thumbnail_url && !failedThumbnails().has(actor.id)) {
-                      <img class="dir-thumbnail" [src]="actor.thumbnail_url" [alt]="actor.stage_name" loading="lazy" width="44" height="44" (error)="thumbnailFailed(actor.id)" />
-                    } @else {
-                      <span class="dir-thumbnail dir-thumbnail--fallback" aria-hidden="true">{{ actor.stage_name.charAt(0).toUpperCase() || '—' }}</span>
-                      <span class="sr-only">{{ 'directoryTable.noThumbnail' | translate }}</span>
-                    }
+                    <span class="dir-avatar">{{ getInitials(actor.stage_name) }}</span>
                   </td>
                   <td class="dir-location">{{ actor.district && actor.province ? actor.district + ', ' + actor.province : actor.location || actor.province || '—' }}</td>
                   <td>
