@@ -81,24 +81,8 @@
       @case ('video') {
         <section class="mk-card" aria-labelledby="tw-video">
           <h2 id="tw-video" #stepHeading tabindex="-1">{{ 'marketplace.talent.videoTitle' | translate }}</h2>
-          <form [formGroup]="form" (ngSubmit)="toReview()" novalidate>
-            <div class="tw-columns">
-              <div class="mk-form">
-                <div class="mk-field">
-                  <label for="tw-title">{{ 'marketplace.videos.fieldTitle' | translate }} *</label>
-                  <input id="tw-title" formControlName="title" maxlength="255" (input)="onTextChange()"
-                         [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
-                         aria-describedby="tw-title-err" />
-                  @if (form.controls.title.invalid && form.controls.title.touched) {
-                    <p id="tw-title-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
-                  }
-                </div>
-                <div class="mk-field mk-field--wide">
-                  <label for="tw-desc">{{ 'marketplace.videos.fieldDescription' | translate }}</label>
-                  <textarea id="tw-desc" formControlName="description" maxlength="2000" rows="3" (input)="onTextChange()"></textarea>
-                </div>
-              </div>
-
+          <form (submit)="$event.preventDefault(); toReview()" novalidate>
+            <div>
               <div class="tw-file">
                 <h3>{{ 'marketplace.talent.fileTitle' | translate }}</h3>
                 <p class="mk-hint mk-muted">{{ 'marketplace.talent.fileHint' | translate: { max: maxMinutes, types: allowedTypes } }}</p>
@@ -150,10 +134,6 @@
               <dt>{{ 'marketplace.profile.province' | translate }}</dt><dd>{{ profile()?.location || '—' }}</dd>
               <dt>{{ 'marketplace.profile.languages' | translate }}</dt><dd>{{ profile()?.languages?.join(', ') || '—' }}</dd>
               <dt>{{ 'marketplace.profile.skills' | translate }}</dt><dd>{{ profile()?.skills?.join(', ') || '—' }}</dd>
-              <dt>{{ 'marketplace.videos.fieldTitle' | translate }}</dt><dd>{{ form.controls.title.value }}</dd>
-              @if (form.controls.description.value) {
-                <dt>{{ 'marketplace.videos.fieldDescription' | translate }}</dt><dd>{{ form.controls.description.value }}</dd>
-              }
               <dt>{{ 'marketplace.talent.file' | translate }}</dt>
               <dd>{{ chosen()?.file?.name }} · {{ formatSize(chosen()?.file?.size ?? 0) }}</dd>
             </dl>

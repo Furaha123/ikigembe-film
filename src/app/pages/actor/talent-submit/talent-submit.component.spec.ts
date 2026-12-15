@@ -43,11 +43,10 @@ describe('TalentSubmitComponent (show your talent)', () => {
   const cmp = () => fixture.componentInstance;
   const settle = () => new Promise(r => setTimeout(r));
 
-  /** Jump to the review step with a title and a chosen (unreadable-length) file. */
+  /** Jump to the review step with a chosen (unreadable-length) file. */
   async function toReview(): Promise<void> {
     cmp().step.set('video');
     fixture.detectChanges();
-    cmp().form.setValue({ title: 'Monologue', description: '' });
     const file = new File(['x'], 'clip.mp4', { type: 'video/mp4' });
     await cmp().onFileSelected({ target: { files: [file], value: '' } } as unknown as Event);
     cmp().toReview();
@@ -109,22 +108,18 @@ describe('TalentSubmitComponent (show your talent)', () => {
   it('needs a video before review', () => {
     create(profile(25));
     cmp().step.set('video');
-    cmp().form.setValue({ title: 'Monologue', description: '' });
     cmp().toReview();
     fixture.detectChanges();
     expect(cmp().step()).toBe('video');
     expect(el().textContent).toContain('marketplace.talent.fileRequired');
   });
 
-  it('shows privacy disclosures without a directory checkbox in the details step', () => {
+  it('keeps discovery consent in the profile page', () => {
     create(profile(25));
     cmp().start();
     fixture.detectChanges();
 
-    const privacy = el().querySelector('section[aria-labelledby="ap-privacy-title"]')!;
-    expect(privacy.querySelector('input[type="checkbox"]')).toBeNull();
-    expect(privacy.textContent).toContain('marketplace.profile.talentVideoPrivacy');
-    expect(privacy.textContent).toContain('marketplace.profile.minorShort');
+    expect(el().querySelector('#ap-directory-title')).toBeNull();
   });
 
   it('preserves an adult’s saved directory preference when editing their birth date', () => {
@@ -142,7 +137,7 @@ describe('TalentSubmitComponent (show your talent)', () => {
     }
     el().querySelector('app-actor-profile-form form')!.dispatchEvent(new Event('submit'));
 
-    expect(marketplace.saveProfile).toHaveBeenCalledWith(jasmine.objectContaining({ is_listed: true }));
+    expect(marketplace.saveProfile.calls.mostRecent().args[0].is_listed).toBeUndefined();
   });
 
   it('rejects unsupported files before creating a slot', async () => {
@@ -159,7 +154,7 @@ describe('TalentSubmitComponent (show your talent)', () => {
     await toReview();
     cmp().confirmed.setValue(true);
     cmp().submit();
-    expect(marketplace.createVideo).toHaveBeenCalledOnceWith({ title: 'Monologue', description: undefined, consent: true, submission_key: jasmine.any(String) });
+    expect(marketplace.createVideo).toHaveBeenCalledOnceWith({ consent: true, submission_key: jasmine.any(String) });
     expect(marketplace.videoUploadApi).toHaveBeenCalledWith(9);
     expect(uploader.upload).toHaveBeenCalledTimes(1);
     await settle();
@@ -220,13 +215,12 @@ describe('TalentSubmitComponent (show your talent)', () => {
     await settle();
   });
 
-  it('keeps the text draft across a reload and asks for the file again', async () => {
+  it('restores wizard progress across a reload and asks for the file again', async () => {
     create(profile(25));
     await toReview();
     fixture.destroy();
     create(profile(25));
     expect(cmp().step()).toBe('video');
-    expect(cmp().form.controls.title.value).toBe('Monologue');
     expect(cmp().fileLost()).toBeTrue();
   });
 });

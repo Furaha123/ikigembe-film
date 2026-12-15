@@ -176,34 +176,20 @@
       </div>
     </section>
 
-    <section class="ap-section" aria-labelledby="ap-privacy-title">
-      <h3 id="ap-privacy-title">{{ 'marketplace.profile.privacyTitle' | translate }}</h3>
-      @if (showDirectorySetting) {
-        <label class="mk-check ap-listing">
-          <input type="checkbox" formControlName="is_listed"
-                 aria-describedby="ap-directory-privacy ap-minor-privacy"
-                 class="size-5 shrink-0 accent-[#c3a250] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c3a250]" />
-          {{ 'marketplace.profile.listed' | translate }}
-        </label>
-      }
-      <div class="ap-privacy" aria-live="polite">
-        @if (showDirectorySetting) {
-          @if (directoryLocked() && age() === null) {
-            <p>{{ 'marketplace.profile.directoryEnterBirthDate' | translate }}</p>
-          }
-          <p id="ap-directory-privacy">{{ 'marketplace.profile.directoryShort' | translate }}</p>
-        } @else {
-          <p>{{ 'marketplace.profile.talentVideoPrivacy' | translate }}</p>
-        }
-        <p id="ap-minor-privacy"><strong>{{ 'marketplace.profile.minorPrivacyTitle' | translate }}</strong>
-          {{ 'marketplace.profile.minorShort' | translate }}
-        </p>
-      </div>
-      @if (fieldErrors()['is_listed']) { <p class="mk-error">{{ fieldErrors()['is_listed'] }}</p> }
-      @if (fieldErrors()['contact_email'] || fieldErrors()['contact_phone']) {
-        <p class="mk-error" role="alert">{{ 'marketplace.profile.contactError' | translate }}</p>
-      }
-    </section>
+    @if (showDirectorySetting && !directoryLocked()) {
+      <section class="ap-section" aria-labelledby="ap-directory-title">
+        <h3 id="ap-directory-title">{{ 'marketplace.profile.discoveryTitle' | translate }}</h3>
+        <p class="mk-muted">{{ 'marketplace.profile.discoveryConsent' | translate }}</p>
+        <p role="status">{{ (form.controls.is_listed.value ? 'marketplace.profile.discoveryListed' : 'marketplace.profile.discoveryUnlisted') | translate }}</p>
+        <button type="button" class="mk-btn mk-btn--ghost" (click)="setDiscoveryConsent(!form.controls.is_listed.value)">
+          {{ (form.controls.is_listed.value ? 'marketplace.profile.discoveryWithdraw' : 'marketplace.profile.discoveryJoin') | translate }}
+        </button>
+        @if (fieldErrors()['is_listed']) { <p class="mk-error">{{ fieldErrors()['is_listed'] }}</p> }
+      </section>
+    }
+    @if (fieldErrors()['contact_email'] || fieldErrors()['contact_phone']) {
+      <p class="mk-error" role="alert">{{ 'marketplace.profile.contactError' | translate }}</p>
+    }
   </fieldset>
 
   @if (uploadProgress() !== null) {

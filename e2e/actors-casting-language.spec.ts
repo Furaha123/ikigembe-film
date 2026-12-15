@@ -54,3 +54,36 @@ for (const role of ['viewer', 'studio', 'admin'] as const) {
     }
   });
 }
+
+test('talent submission shares actor heading styles on desktop, mobile and at 200% magnification', async ({ page }) => {
+  await signIn(page, 'viewer');
+  const typography = () => page.locator('.mk-header h1, .mk-header p').evaluateAll(elements =>
+    elements.map(element => {
+      const { fontFamily, fontSize, fontWeight, lineHeight } = getComputedStyle(element);
+      return { fontFamily, fontSize, fontWeight, lineHeight };
+    }));
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/actor/videos');
+    await expect(page.locator('.mk-header h1')).toBeVisible();
+    const sharedStyles = await typography();
+    await page.goto('/actor/talent/new');
+    await expect(page.locator('.mk-header h1')).toBeVisible();
+    expect(await typography()).toEqual(sharedStyles);
+    const language = page.locator('app-language-switcher');
+    await language.getByRole('button', { name: /Change language.*English/ }).click();
+    await language.getByRole('button', { name: 'Kinyarwanda', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Erekana impano yawe' })).toBeVisible();
+    expect(await typography()).toEqual(sharedStyles);
+
+    await page.locator('main, .mk-page').filter({ has: page.locator('.mk-header h1') }).last().evaluate(el => {
+      (el as HTMLElement).style.zoom = '2';
+    });
+    await expect(page.getByRole('heading', { level: 1, name: 'Erekana impano yawe' })).toBeVisible();
+    expect(await page.locator('.mk-header h1').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+
+    await language.getByRole('button', { name: /Hindura ururimi.*Kinyarwanda/ }).click();
+    await language.getByRole('button', { name: 'English', exact: true }).click();
+  }
+});

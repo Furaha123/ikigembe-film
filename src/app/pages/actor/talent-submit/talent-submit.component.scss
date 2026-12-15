@@ -9,13 +9,6 @@
 
 app-header ~ .mk-page { padding-bottom: 2rem; }
 
-.mk-header {
-  margin-bottom: .75rem;
-
-  h1 { font-size: 24px; line-height: 1.25; }
-  p { font-size: 14px; }
-}
-
 .mk-wizard {
   max-width: 900px;
   font-size: 14px;
@@ -42,19 +35,8 @@ app-wizard-steps { margin-bottom: .75rem; }
 }
 
 .mk-btn--ghost { border-color: var(--talent-border); }
-.mk-field label { font-size: 13px; font-weight: 600; color: #e4e4e7; }
-.mk-field :is(input, textarea) {
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: var(--talent-control-height);
-  border-color: var(--talent-border);
-  padding: .5rem .625rem;
-}
-.mk-field [aria-invalid='true'] { border-color: #f2706b; }
 .mk-hint, .mk-error, .mk-muted { font-size: 13px; }
-.mk-form { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .mk-actions { margin-top: 1rem; padding-top: .75rem; border-color: var(--talent-border); }
-.tw-columns { display: grid; align-items: start; gap: .875rem 1.25rem; }
 .tw-welcome p, .tw-file > .mk-hint { margin: 0; }
 
 .tw-welcome__group {
@@ -151,7 +133,6 @@ app-wizard-steps { margin-bottom: .75rem; }
 .mk-file strong { overflow-wrap: anywhere; }
 
 @media (min-width: 641px) {
-  .tw-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mk-summary { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
 }
 

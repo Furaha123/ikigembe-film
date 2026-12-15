@@ -154,10 +154,15 @@ export class ActorProfileFormComponent implements OnChanges {
     this.syncDirectoryControl();
   }
 
+  setDiscoveryConsent(consent: boolean): void {
+    if (!this.showDirectorySetting || this.directoryLocked()) return;
+    this.form.controls.is_listed.setValue(consent);
+    this.form.controls.is_listed.markAsDirty();
+  }
+
   private syncDirectoryControl(): void {
     const visibility = this.form.controls.is_listed;
     if (this.directoryLocked()) {
-      visibility.setValue(false);
       visibility.disable();
     } else {
       visibility.enable();
@@ -293,7 +298,6 @@ export class ActorProfileFormComponent implements OnChanges {
     const province = v.province.trim();
     const district = v.district.trim();
     const locationParts = [district, province].filter(Boolean);
-    const listed = this.showDirectorySetting ? v.is_listed : (this.profile?.is_listed ?? false);
     const location = locationParts.join(', ');
 
     const payload: ActorProfilePayload = {
@@ -305,9 +309,13 @@ export class ActorProfileFormComponent implements OnChanges {
       district,
       languages: v.languages,
       skills: v.skills,
-      is_listed: !this.directoryLocked() && listed,
       date_of_birth: v.date_of_birth,
     };
+    if (this.directoryLocked()) {
+      payload.is_listed = false;
+    } else if (this.showDirectorySetting && this.form.controls.is_listed.dirty) {
+      payload.is_listed = v.is_listed;
+    }
 
     this.saving.set(true);
     this.error.set(null);

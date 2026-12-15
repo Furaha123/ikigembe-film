@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { AuthService } from '../../core/services/auth.service';
 import { of, throwError } from 'rxjs';
 import { MultipartUploadApi } from '../models/upload.interface';
@@ -163,11 +163,46 @@ describe('MultipartUploadService — upload security follow-ups', () => {
     expect(api.abort).toHaveBeenCalledTimes(1);
   });
 
-  it('other part failures are not retried', async () => {
+  it('retries temporary storage failures up to the attempt limit', async () => {
     fetchSpy.and.returnValue(status(500));
     const err = await service.upload(file(), api, { chunkSize: 10 }).catch((e: unknown) => e);
     expect((err as UploadError).kind).toBe('storage');
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('never sends a completion request when a successful PUT has no readable ETag', async () => {
+    fetchSpy.and.callFake(() => status(200));
+    await expectAsync(service.upload(file(), api)).toBeRejectedWith(jasmine.objectContaining({ kind: 'etag' }));
+    expect(api.complete).not.toHaveBeenCalled();
+    expect(api.abort).toHaveBeenCalledOnceWith('up-1', KEY);
+  });
+
+  it('reports a blocked fetch distinctly from an HTTP storage error', async () => {
+    fetchSpy.and.callFake(() => Promise.reject(new TypeError('Failed to fetch')));
+    await expectAsync(service.upload(file(), api)).toBeRejectedWith(jasmine.objectContaining({ kind: 'network' }));
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(api.complete).not.toHaveBeenCalled();
+  });
+
+  it('times out a hung PUT and stops after three attempts', fakeAsync(() => {
+    fetchSpy.and.callFake((_url: string, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    }));
+    let error: unknown;
+    void service.upload(file(), api).catch((reason: unknown) => { error = reason; });
+    flushMicrotasks();
+    tick(271_000);
+    expect(error).toEqual(jasmine.objectContaining({ kind: 'timeout' }));
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(api.complete).not.toHaveBeenCalled();
+  }));
+
+  it('retries a lost completion response without sending any parts again', async () => {
+    fetchSpy.and.callFake(ok);
+    api.complete.and.returnValues(throwError(() => new HttpErrorResponse({ status: 0 })), of({ status: 'complete' }));
+    expect(await service.upload(file(), api)).toBe(KEY);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(api.complete.calls.argsFor(0)).toEqual(api.complete.calls.argsFor(1));
   });
 
   it('a caller abort still yields UploadAbortedError', async () => {

@@ -75,6 +75,8 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   /** Actor data (only fetched when the account can apply). */
   profile     = signal<ActorProfile | null>(null);
   profileMissing = signal(false);
+  videoLoadError = signal(false);
+  videosLoading = signal(false);
   myVideos    = signal<ActorVideo[]>([]);
   existing    = signal<CastingApplication | null>(null);
   actorDataLoading = signal(false);
@@ -96,7 +98,7 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
     const call = this.call();
     return !!call && !this.unavailable() && castingIsOpen(call, this.now());
   });
-  approvedVideos = computed(() => this.myVideos().filter(v => v.status === 'approved'));
+  approvedVideos = computed(() => this.myVideos().filter(v => v.status === 'approved' && !!v.video_url));
   selectedVideos = computed(() => this.approvedVideos().filter(v => this.selectedIds().has(v.id)));
   age = computed(() => ageOn(this.profile()?.date_of_birth));
 
@@ -119,7 +121,7 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   /** Membership, profile, approved videos and an earlier application to this call. */
   private loadActorData(): void {
     this.actorDataLoading.set(true);
-    let pending = 4;
+    let pending = 3;
     const done = () => { if (--pending === 0) this.actorDataLoading.set(false); };
     this.marketplace.getMembership().subscribe({
       next: (m) => { this.notMember.set(!m.actor.active); done(); },
@@ -129,21 +131,33 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
       next: (p) => { this.profile.set(p); done(); },
       error: (err: HttpErrorResponse) => { if (err.status === 404) this.profileMissing.set(true); done(); },
     });
-    this.marketplace.getMyVideos().subscribe({
-      next: (list) => {
-        this.myVideos.set(list);
-        // Drop draft selections that are no longer approved videos.
-        const ok = new Set(list.filter(v => v.status === 'approved').map(v => v.id));
-        this.selectedIds.update(s => new Set([...s].filter(id => ok.has(id))));
-        done();
-      },
-      error: () => { this.myVideos.set([]); done(); },
-    });
+    this.loadVideos();
     this.marketplace.getMyApplications().subscribe({
       next: (list) => { this.existing.set(list.find(a => a.casting_call_id === this.callId) ?? null); done(); },
       error: () => done(),
     });
   }
+
+  loadVideos(): void {
+    this.videoLoadError.set(false);
+    this.videosLoading.set(true);
+    this.marketplace.getMyVideos().subscribe({
+      next: list => {
+        this.myVideos.set(list);
+        this.selectedIds.set(new Set(this.selectedVideos().map(video => video.id)));
+        this.videosLoading.set(false);
+      },
+      error: () => {
+        this.videoLoadError.set(true);
+        this.videosLoading.set(false);
+      },
+    });
+  }
+
+  readonly videosProcessing = computed(() => this.myVideos().some(video =>
+    video.status === 'processing' || video.status === 'pending_review'));
+  readonly canSubmitVideos = computed(() =>
+    !this.videosLoading() && !this.videoLoadError() && this.selectedVideos().length > 0);
 
   // ── Steps ──────────────────────────────────────────────────────────────
 
@@ -153,7 +167,7 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   }
 
   toReview(): void {
-    if (this.step() !== 'form') return;
+    if (this.step() !== 'form' || !this.canSubmitVideos()) return;
     this.saveDraft();
     this.goTo('review');
   }
@@ -187,12 +201,12 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   apply(): void {
     const c = this.call();
     this.now.set(Date.now());
-    if (!c || !this.canApply() || this.step() !== 'review' || this.applying() || this.existing() || !this.isOpen()) return;
+    if (!c || !this.canApply() || this.step() !== 'review' || this.applying() || this.existing() || !this.isOpen() || !this.canSubmitVideos()) return;
     this.applying.set(true);
     this.applyError.set(null);
     this.marketplace.apply(c.id, {
       note: this.note().trim() || undefined,
-      video_ids: [...this.selectedIds()],
+      video_ids: this.selectedVideos().map(video => video.id),
     }).subscribe({
       next: (application) => {
         this.toast.success('marketplace.casting.applied');
@@ -217,6 +231,18 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
           return;
         }
         if (entitlementCode(err) === 'membership_required') this.notMember.set(true);
+        if (err.error?.code === 'video_unavailable') {
+          this.selectedIds.set(new Set());
+          this.saveDraft();
+          this.loadVideos();
+          this.goTo('form');
+          this.toast.error('marketplace.casting.videoUnavailable');
+          return;
+        }
+        if (err.error?.code === 'video_check_unavailable') {
+          this.applyError.set('marketplace.casting.videoLoadFailed');
+          return;
+        }
         this.applyError.set(marketplaceErrorMessage(err) ?? 'marketplace.casting.applyFailed');
       },
     });

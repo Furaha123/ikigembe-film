@@ -6,7 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
 import { ToastService } from '../../../shared/services/toast.service';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HeaderComponent } from '../../../core/components/header/header.component';
@@ -16,7 +16,7 @@ import { MarketplaceNavComponent } from '../../../shared/components/marketplace-
 import { WizardStepsComponent } from '../../../shared/components/wizard-steps/wizard-steps.component';
 import { ActorMarketplaceService } from '../../../shared/services/actor-marketplace.service';
 import { DraftStoreService } from '../../../shared/services/draft-store.service';
-import { MultipartUploadService, UploadAbortedError } from '../../../shared/services/multipart-upload.service';
+import { MultipartUploadService } from '../../../shared/services/multipart-upload.service';
 import { extensionList } from '../../../shared/models/upload.constants';
 import { ActorProfile, ActorVideo } from '../../../shared/models/marketplace.interface';
 import { entitlementCode, marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
@@ -32,8 +32,6 @@ const STEPS: readonly TalentStep[] = ['welcome', 'details', 'video', 'review', '
 
 interface TalentDraft {
   step: TalentStep;
-  title: string;
-  description: string;
   /** A file had been chosen; after a reload it must be chosen again. */
   hadFile: boolean;
   submissionKey?: string;
@@ -123,11 +121,6 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
 
   private controller: AbortController | null = null;
 
-  form = this.fb.nonNullable.group({
-    title:       ['', [Validators.required, Validators.pattern(/.*\S.*/), Validators.maxLength(255)]],
-    description: ['', Validators.maxLength(2000)],
-  });
-
   readonly stepIndex = computed(() => {
     const s = this.step();
     return STEPS.indexOf(s === 'upload' ? 'review' : s);
@@ -199,9 +192,8 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
   }
 
   toReview(): void {
-    this.form.markAllAsTouched();
     if (!this.chosen()) this.fileError.set('marketplace.talent.fileRequired');
-    if (this.form.invalid || !this.chosen() || this.checkingFile()) {
+    if (!this.chosen() || this.checkingFile()) {
       this.focusFirstInvalid();
       return;
     }
@@ -279,13 +271,12 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
   /** Members only: the server creates the video slot (no fee), then the chosen file uploads into it. */
   submit(): void {
     if (this.step() !== 'review' || !this.confirmed.value || this.creating() || this.uploading() ||
-        !this.chosen() || this.form.invalid || this.member() === false) return;
+        !this.chosen() || this.member() === false) return;
     if (this.videoId()) {
       this.goTo('upload');
       this.upload();
       return;
     }
-    const { title, description } = this.form.getRawValue();
     this.submissionKey ??= crypto.randomUUID();
     this.saveDraft();
     this.creating.set(true);
@@ -293,8 +284,6 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
     this.marketplace.createVideo({
       submission_key: this.submissionKey,
       consent: true,
-      title: title.trim(),
-      description: description.trim() || undefined,
       ...(this.replaces() ? { replaces: this.replaces()! } : {}),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (v) => {
@@ -388,10 +377,12 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
     }).catch((err: unknown) => {
       if (this.controller !== controller) return;
       this.uploading.set(false);
-      this.uploadError.set(err instanceof UploadAbortedError
-        ? 'marketplace.talent.uploadCancelled'
-        : uploadErrorMessage(err, 'marketplace.videos.uploadFailed'));
-      if (!(err instanceof UploadAbortedError)) this.toast.error(this.uploadError()!);
+      const membershipRequired = entitlementCode(err) === 'membership_required';
+      if (membershipRequired) this.member.set(false);
+      const message = membershipRequired ? 'marketplace.errors.membershipRequired'
+        : uploadErrorMessage(err, 'marketplace.videos.uploadFailed');
+      this.uploadError.set(message ?? 'marketplace.talent.uploadCancelled');
+      if (message) this.toast.error(message);
     }).finally(() => {
       if (this.controller === controller) this.controller = null;
     });
@@ -433,8 +424,6 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
     this.result.set(null);
     this.uploadPct.set(0);
     this.uploadError.set(null);
-    this.form.reset();
-    this.form.markAsPristine();
     this.furthestStep.set(2);
     this.goTo('video');
   }
@@ -444,7 +433,7 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
   hasUnsavedChanges(): boolean {
     if (this.profileForm()?.hasUnsavedChanges() || this.profileForm()?.saving() || this.creating() || this.uploading()) return true;
     if (this.step() === 'upload' && this.uploadError()) return true;
-    return this.step() !== 'done' && (!!this.chosen() || this.form.dirty);
+    return this.step() !== 'done' && !!this.chosen();
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -491,7 +480,6 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
   private restoreDraft(): void {
     const d = this.drafts.load<TalentDraft>(this.draftKey);
     if (!d) return;
-    this.form.patchValue({ title: d.title ?? '', description: d.description ?? '' });
     // Steps past choosing the file need the file, which a reload loses.
     const step = d.step === 'review' || d.step === 'upload' ? 'video' : d.step;
     if (step && STEPS.includes(step) && step !== 'done') this.step.set(step);
@@ -508,17 +496,10 @@ export class TalentSubmitComponent implements OnInit, OnDestroy, HasUnsavedChang
 
   private saveDraft(): void {
     if (this.step() === 'done') return;
-    const { title, description } = this.form.getRawValue();
     this.drafts.save<TalentDraft>(this.draftKey, {
-      step: this.step(), title, description, hadFile: !!this.chosen(),
+      step: this.step(), hadFile: !!this.chosen(),
       submissionKey: this.submissionKey, videoId: this.videoId() ?? undefined,
     });
   }
 
-  /** Text fields: keep the draft current. */
-  onTextChange(): void {
-    this.confirmed.reset();
-    this.submissionKey = undefined;
-    this.saveDraft();
-  }
 }

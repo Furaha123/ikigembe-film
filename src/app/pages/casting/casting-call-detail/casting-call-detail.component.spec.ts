@@ -27,7 +27,7 @@ class ReportButtonStubComponent { @Input() targetType = ''; @Input() targetId = 
 class AdSlotStubComponent { @Input() placement = ''; }
 
 const PROFILE = { stage_name: 'Aline', date_of_birth: '2000-01-01', gender: 'female', location: 'Kigali', contact_phone: '0788', contact_email: 'a@b.rw' } as ActorProfile;
-const VIDEO = { id: 7, title: 'Monologue', status: 'approved' } as ActorVideo;
+const VIDEO = { id: 7, title: 'Monologue', status: 'approved', video_url: 'https://video.test/reel' } as ActorVideo;
 const APPLICATION = { id: 3, casting_call_id: 1, status: 'submitted', created_at: '2030-01-01T00:00:00Z' } as CastingApplication;
 
 const memberStatus = (active: boolean) => ({
@@ -116,6 +116,14 @@ describe('CastingCallDetailComponent', () => {
     click('marketplace.wizard.edit');
     expect(el().querySelector<HTMLTextAreaElement>('#apply-note')!.value).toBe('Pick me');
     expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeTrue();
+  });
+
+  it('requires an eligible selection before review', () => {
+    api.getMyVideos.and.returnValue(of([{ ...VIDEO, video_url: null }]));
+    open('published');
+    click('marketplace.casting.apply');
+    expect(button('marketplace.apply.review')!.disabled).toBeTrue();
+    expect(el().querySelector('a[href="/actor/talent/new"]')).not.toBeNull();
   });
 
   it('submits once, ignoring repeated clicks, and confirms only after the server answers', () => {

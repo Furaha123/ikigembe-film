@@ -100,8 +100,8 @@ export interface ActorProfile {
   updated_at: string;
 }
 
-export type ActorProfilePayload = Omit<ActorProfile, 'created_at' | 'updated_at' | 'photo_url' | 'contact_email' | 'contact_phone'> &
-  Partial<Pick<ActorProfile, 'contact_email' | 'contact_phone'>> & { remove_photo?: boolean };
+export type ActorProfilePayload = Omit<ActorProfile, 'created_at' | 'updated_at' | 'photo_url' | 'contact_email' | 'contact_phone' | 'is_listed'> &
+  Partial<Pick<ActorProfile, 'contact_email' | 'contact_phone' | 'is_listed'>> & { remove_photo?: boolean };
 
 /**
  * Server lifecycle (apps/marketplace/media.py): pending_upload → processing → approved (live) once the upload
@@ -150,7 +150,7 @@ export interface ActorVideo {
 export interface ActorVideoCreatePayload {
   submission_key?: string;
   consent?: boolean;
-  title: string;
+  title?: string;
   description?: string;
   /** Live video to replace (it stays live until the new one passes the upload checks). */
   replaces?: number;

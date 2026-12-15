@@ -83,20 +83,6 @@
 .ap-picture { width: 5rem; height: 5rem; object-fit: cover; border-radius: 0.6rem; }
 .ap-crop summary { min-height: 44px; padding-block: 0.65rem; cursor: pointer; color: #f0d898; }
 .ap-crop-grid input, progress { accent-color: #c3a250; }
-.ap-listing { width: fit-content; cursor: pointer; color: #fafafa; font-size: 1rem; }
-.ap-listing:has(input:disabled) { cursor: default; color: #d4d4d8; }
-.ap-privacy {
-  max-width: 65ch;
-  padding: 0.75rem;
-  border: 1px solid #27272a;
-  border-radius: 0.75rem;
-  background: #111114;
-  color: #d4d4d8;
-  line-height: 1.5;
-}
-.ap-privacy p { margin: 0; }
-.ap-privacy p + p { margin-top: 0.5rem; }
-.ap-privacy strong { display: block; color: #e0bf72; }
 .ap-progress { margin-top: 1rem; }
 .ap-progress progress { display: block; width: 100%; }
 .ap-actions { margin-top: 1.25rem; }
@@ -118,7 +104,7 @@
   }
   .ap-section h3 { margin-bottom: .5rem; font-size: 16px; font-weight: 600; }
   .ap-grid, .ap-crop-grid { gap: .75rem 1rem; }
-  .mk-field label, .ap-label, .ap-listing { font-size: 13px; font-weight: 600; }
+  .mk-field label, .ap-label { font-size: 13px; font-weight: 600; }
   .ap-birth-grid label { font-weight: 400; }
   .mk-field :is(input, select, textarea), .mk-btn {
     min-height: var(--talent-control-height);
@@ -144,13 +130,6 @@
   .ap-photo .mk-row { flex: 1 1 220px; gap: .375rem; }
   .ap-photo .mk-btn { font-size: 13px; }
   .ap-crop summary { min-height: var(--talent-control-height); }
-  .ap-privacy {
-    max-width: 75ch;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-size: 13px;
-  }
   .ap-actions {
     display: flex;
     flex-wrap: wrap;

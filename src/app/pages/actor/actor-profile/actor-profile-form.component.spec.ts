@@ -98,9 +98,20 @@ describe('ActorProfileFormComponent — province/district cascade', () => {
     const birthYear = new Date().getFullYear() - 15;
     fixture.componentRef.setInput('profile', { ...baseProfile(), date_of_birth: `${birthYear}-01-01` });
     fixture.detectChanges();
-    const checkbox = fixture.nativeElement.querySelector('input[type=checkbox]') as HTMLInputElement;
-    expect(checkbox.disabled).toBeTrue();
-    expect(checkbox.checked).toBeFalse();
+    expect(fixture.nativeElement.querySelector('#ap-directory-title')).toBeNull();
+    component.save();
+    expect(marketplaceSpy.saveProfile.calls.mostRecent().args[0].is_listed).toBeFalse();
+  });
+
+  it('saves consent and lets an adult withdraw it', () => {
+    fixture.componentRef.setInput('profile', { ...baseProfile(), is_listed: false });
+    fixture.detectChanges();
+    component.setDiscoveryConsent(true);
+    component.save();
+    expect(marketplaceSpy.saveProfile.calls.mostRecent().args[0].is_listed).toBeTrue();
+    fixture.componentRef.setInput('profile', baseProfile());
+    fixture.detectChanges();
+    component.setDiscoveryConsent(false);
     component.save();
     expect(marketplaceSpy.saveProfile.calls.mostRecent().args[0].is_listed).toBeFalse();
   });

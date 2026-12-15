@@ -1,5 +1,6 @@
 import { UploadAbortedError, UploadError } from '../services/multipart-upload.service';
 import { apiErrorMessage } from './api-error';
+import { TimeoutError } from 'rxjs';
 
 /**
  * What to show for a failed upload: a translation key, or the backend's own
@@ -8,8 +9,10 @@ import { apiErrorMessage } from './api-error';
  */
 export function uploadErrorMessage(err: unknown, fallbackKey: string): string | null {
   if (err instanceof UploadAbortedError) return null;
+  if (err instanceof TimeoutError) return 'uploadErrors.timeout';
   if (err instanceof UploadError) {
-    return err.kind === 'session' ? 'uploadErrors.sessionExpired' : fallbackKey;
+    if (err.kind === 'session') return 'uploadErrors.sessionExpired';
+    return err.kind === 'storage' ? fallbackKey : `uploadErrors.${err.kind}`;
   }
   return apiErrorMessage(err) ?? fallbackKey;
 }

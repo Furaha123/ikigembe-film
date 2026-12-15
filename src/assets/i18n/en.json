@@ -874,6 +874,12 @@
       "declined": "Declined"
     },
     "profile": {
+      "discoveryTitle": "Producer discovery",
+      "discoveryConsent": "If you consent, authorized producers with paid discovery access may see your eligible profile information, approved videos and contact details.",
+      "discoveryListed": "Your profile is listed. Save to apply any changes.",
+      "discoveryUnlisted": "Your profile is unlisted. Save to apply any changes.",
+      "discoveryWithdraw": "Withdraw consent",
+      "discoveryJoin": "Consent to be listed",
       "birthDay": "Day",
       "birthMonth": "Month",
       "birthYear": "Year",
@@ -994,6 +1000,11 @@
       "membershipNeeded": "Your actor membership is not active: new uploads and your place in the directory need it."
     },
     "casting": {
+      "videosLoading": "Loading your talent videos…",
+      "videoLoadFailed": "We could not check your videos. Try again.",
+      "retryVideos": "Reload videos",
+      "videosProcessing": "Your video is being checked. You can apply once a video is approved.",
+      "videoUnavailable": "A selected video is unavailable. Select an approved video and try again.",
       "title": "Casting calls",
       "subtitle": "Browse open and past casting calls from producers on Ikigembe.",
       "availability": {
@@ -4261,6 +4272,9 @@
     }
   },
   "uploadErrors": {
+    "etag": "Storage did not confirm this upload part. Try again. Contact support if this continues.",
+    "network": "The upload could not connect to storage. Check your connection and try again.",
+    "timeout": "The upload timed out. Check your connection and try again.",
     "sessionExpired": "This upload session is no longer valid. Please start the upload again.",
     "videoType": "Unsupported file type. Allowed video types: {{types}}.",
     "documentType": "Unsupported file type. Allowed document types: {{types}}.",

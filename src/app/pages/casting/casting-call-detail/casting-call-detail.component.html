@@ -212,10 +212,18 @@
 
                   <fieldset style="border: 0; padding: 0; margin: 1rem 0">
                     <legend class="mk-section-head"><h3>{{ 'marketplace.casting.chooseVideos' | translate }}</h3></legend>
-                    @if (approvedVideos().length === 0) {
-                      <p class="mk-muted">{{ 'marketplace.casting.noApprovedVideos' | translate }}
+                    @if (videosLoading()) {
+                      <p class="mk-muted" role="status">{{ 'marketplace.casting.videosLoading' | translate }}</p>
+                    } @else if (videoLoadError()) {
+                      <p class="mk-error" role="alert">{{ 'marketplace.casting.videoLoadFailed' | translate }}</p>
+                      <button type="button" class="mk-btn mk-btn--ghost" (click)="loadVideos()">{{ 'marketplace.casting.retryVideos' | translate }}</button>
+                    } @else if (approvedVideos().length === 0) {
+                      <p class="mk-muted" role="status">{{ (videosProcessing() ? 'marketplace.casting.videosProcessing' : 'marketplace.casting.noApprovedVideos') | translate }}</p>
+                      @if (videosProcessing()) {
                         <a routerLink="/actor/videos">{{ 'marketplace.nav.videos' | translate }}</a>
-                      </p>
+                      } @else {
+                        <a routerLink="/actor/talent/new">{{ 'marketplace.nav.submitTalent' | translate }}</a>
+                      }
                     }
                     @for (v of approvedVideos(); track v.id) {
                       <label class="mk-check">
@@ -233,7 +241,7 @@
 
                   <div class="mk-actions">
                     <button type="button" class="mk-btn mk-btn--ghost" (click)="backToDetails()">{{ 'marketplace.wizard.back' | translate }}</button>
-                    <button type="button" class="mk-btn" (click)="toReview()">{{ 'marketplace.apply.review' | translate }}</button>
+                    <button type="button" class="mk-btn" (click)="toReview()" [disabled]="!canSubmitVideos()">{{ 'marketplace.apply.review' | translate }}</button>
                   </div>
                 </section>
               }
@@ -259,7 +267,7 @@
 
                   <div class="mk-actions">
                     <button type="button" class="mk-btn mk-btn--ghost" (click)="edit()" [disabled]="applying()">{{ 'marketplace.wizard.edit' | translate }}</button>
-                    <button type="button" class="mk-btn" (click)="apply()" [disabled]="applying()" [attr.aria-busy]="applying()">
+                    <button type="button" class="mk-btn" (click)="apply()" [disabled]="applying() || !canSubmitVideos()" [attr.aria-busy]="applying()">
                       {{ (applying() ? 'marketplace.common.sending' : 'marketplace.apply.confirm') | translate }}
                     </button>
                   </div>

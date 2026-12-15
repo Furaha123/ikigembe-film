@@ -1,6 +1,6 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { MultipartPart, MultipartUploadApi, MultipartUploadOptions } from '../models/upload.interface';
 import { apiErrorMessage } from '../utils/api-error';
@@ -19,12 +19,14 @@ export class UploadAbortedError extends Error {
  * A failed upload the UI can explain:
  * - `session`: sign-part/complete returned 403 — the upload was started by another
  *   account/session (logout, account switch, or a pre-deploy key). Start again; never auto-retry.
- * - `storage`: the direct PUT of a part to storage failed (after one re-sign on 403).
- * `detail` is the backend/storage message, for logging only — show a translated message instead.
+ * - `storage`: storage returned a failed HTTP response.
+ * - `network`: fetch could not read a response, including when CORS blocks it.
+ * - `etag`: storage responded successfully without a readable ETag.
+ * - `timeout`: a part PUT exceeded its deadline.
  */
 export class UploadError extends Error {
   constructor(
-    readonly kind: 'session' | 'storage',
+    readonly kind: 'session' | 'storage' | 'etag' | 'network' | 'timeout',
     readonly status: number,
     readonly detail: string | null,
   ) {
@@ -74,7 +76,7 @@ export class MultipartUploadService {
     try {
       throwIfAborted();
       // initiate errors (e.g. 403 "Your producer account is not active.") pass through unchanged
-      const { upload_id, file_key } = await firstValueFrom(api.initiate(file));
+      const { upload_id, file_key } = await firstValueFrom(api.initiate(file).pipe(timeout(30_000)));
 
       try {
         const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
@@ -85,22 +87,25 @@ export class MultipartUploadService {
           const partNumber = i + 1;
           const chunk = file.slice(i * chunkSize, partNumber * chunkSize);
 
-          let res = await this.putPart(await this.sign(api, upload_id, file_key, partNumber), chunk, signal, throwIfAborted);
-          if (res.status === 403) {
-            // The presigned part URL (1 h) probably expired on a slow link: re-sign once and retry.
-            res = await this.putPart(await this.sign(api, upload_id, file_key, partNumber), chunk, signal, throwIfAborted);
-          }
-          if (!res.ok) throw new UploadError('storage', res.status, `Part ${partNumber} failed (${res.status})`);
-
-          parts.push({ PartNumber: partNumber, ETag: res.headers.get('ETag') ?? '' });
+          const etag = await this.uploadPart(api, upload_id, file_key, partNumber, chunk, signal);
+          parts.push({ PartNumber: partNumber, ETag: etag });
           onProgress?.(Math.round((partNumber / totalChunks) * 100));
         }
 
         throwIfAborted();
-        await this.guard(firstValueFrom(api.complete(upload_id, file_key, parts)));
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await this.guard(firstValueFrom(api.complete(upload_id, file_key, parts).pipe(timeout(90_000))));
+            break;
+          } catch (error) {
+            throwIfAborted();
+            if (attempt === 2 || !this.retryable(error)) throw error;
+            await this.waitToRetry(attempt, signal);
+          }
+        }
         return file_key;
       } catch (err) {
-        firstValueFrom(api.abort(upload_id, file_key)).catch(() => { /* best effort */ });
+        firstValueFrom(api.abort(upload_id, file_key).pipe(timeout(15_000))).catch(() => { /* best effort */ });
         throw signal.aborted && !(err instanceof UploadAbortedError) ? new UploadAbortedError() : err;
       }
     } finally {
@@ -110,16 +115,67 @@ export class MultipartUploadService {
   }
 
   private async sign(api: MultipartUploadApi, uploadId: string, fileKey: string, partNumber: number): Promise<string> {
-    const { url } = await this.guard(firstValueFrom(api.signPart(uploadId, fileKey, partNumber)));
+    const { url } = await this.guard(firstValueFrom(api.signPart(uploadId, fileKey, partNumber).pipe(timeout(15_000))));
     return url;
   }
 
-  private async putPart(url: string, chunk: Blob, signal: AbortSignal, throwIfAborted: () => void): Promise<Response> {
+  private async uploadPart(api: MultipartUploadApi, uploadId: string, key: string, number: number, chunk: Blob, signal: AbortSignal): Promise<string> {
+    let renewed = false;
+    for (let attempt = 0; ; attempt++) {
+      if (signal.aborted) throw new UploadAbortedError();
+      try {
+        const url = await this.sign(api, uploadId, key, number);
+        if (signal.aborted) throw new UploadAbortedError();
+        const response = await this.putPart(url, chunk, signal);
+        if (response.status === 403 && !renewed && attempt < 2) {
+          renewed = true;
+          continue;
+        }
+        if (!response.ok) throw new UploadError('storage', response.status, `Part ${number} failed (${response.status})`);
+        const etag = response.headers.get('ETag')?.trim();
+        if (!etag || !etag.replaceAll('"', '').trim()) throw new UploadError('etag', response.status, null);
+        return etag;
+      } catch (error) {
+        if (signal.aborted) throw new UploadAbortedError();
+        if (attempt === 2 || !this.retryable(error)) throw error;
+        await this.waitToRetry(attempt, signal);
+      }
+    }
+  }
+
+  private retryable(error: unknown): boolean {
+    return error instanceof TimeoutError ||
+      (error instanceof HttpErrorResponse && (error.status === 0 || error.status === 429 || error.status >= 500)) ||
+      (error instanceof UploadError && (error.kind === 'timeout' || error.kind === 'network' ||
+        error.status === 429 || error.status >= 500));
+  }
+
+  private async waitToRetry(attempt: number, signal: AbortSignal): Promise<void> {
+    await new Promise<void>(resolve => {
+      const finish = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 250 * 2 ** attempt);
+      signal.addEventListener('abort', finish, { once: true });
+    });
+    if (signal.aborted) throw new UploadAbortedError();
+  }
+
+  private async putPart(url: string, chunk: Blob, signal: AbortSignal): Promise<Response> {
+    const part = new AbortController();
+    const cancel = () => part.abort();
+    signal.addEventListener('abort', cancel, { once: true });
+    const timer = setTimeout(cancel, 90_000);
     try {
-      return await fetch(url, { method: 'PUT', body: chunk, signal });
+      return await fetch(url, { method: 'PUT', body: chunk, signal: part.signal });
     } catch {
-      throwIfAborted();
-      throw new UploadError('storage', 0, 'Network error while uploading a part');
+      if (signal.aborted) throw new UploadAbortedError();
+      throw new UploadError(part.signal.aborted ? 'timeout' : 'network', 0, null);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
     }
   }
 
@@ -128,7 +184,7 @@ export class MultipartUploadService {
     try {
       return await req;
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 403) {
+      if (err instanceof HttpErrorResponse && err.status === 403 && !err.error?.code) {
         throw new UploadError('session', 403, apiErrorMessage(err));
       }
       throw err;
