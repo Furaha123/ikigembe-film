@@ -3,7 +3,7 @@ import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, interval } from 'rxjs';
 import { switchMap, takeUntil } from 'rxjs/operators';
 import { AdminService } from '../../services/admin.service';
@@ -30,6 +30,7 @@ type LifecycleAction = 'schedule' | 'publish' | 'unpublish';
   styleUrl: './admin-movies.component.scss'
 })
 export class AdminMoviesComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly fb = inject(FormBuilder);
@@ -215,6 +216,16 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadMovies();
     this.loadSubmissions();
+    const submission = this.route?.snapshot.queryParamMap.get('submission');
+    if (submission) {
+      this.adminService.getFilmSubmissions(1, '', submission).subscribe({
+        next: ({ submissions }) => {
+          if (submissions.length) this.openSubmissionDetail(submissions[0]);
+          else this.toast.error('marketplace.errors.loadFailed');
+        },
+        error: () => this.toast.error('marketplace.errors.loadFailed'),
+      });
+    }
   }
 
   loadMovies(page = this.catalogPage()) {

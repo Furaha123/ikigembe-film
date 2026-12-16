@@ -365,12 +365,17 @@ export class ProducerUploadComponent {
   readonly documentAccept = DOCUMENT_ACCEPT;
 
   // ── Submit ────────────────────────────────────────────
+  private submissionUuid?: string;
+
   submit() {
+    if (this.isSubmitting() || this.submitSuccess()) return;
     this.isSubmitting.set(true);
     this.submitError.set(null);
 
     const v = this.detailsForm.value;
     const fd = new FormData();
+    this.submissionUuid ??= globalThis.crypto.randomUUID();
+    fd.append('submission_uuid', this.submissionUuid);
 
     fd.append('title',            v.title!);
     fd.append('overview',         v.synopsis!);

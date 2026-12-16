@@ -182,9 +182,10 @@ export class AdminService {
 
   // Film submissions (from producers)
   /** `lifecycle` filters by `lifecycle_status` (draft, in_review, …, scheduled, published). */
-  getFilmSubmissions(page = 1, lifecycle: LifecycleStatus | '' = ''): Observable<{ submissions: FilmSubmissionItem[]; total_results: number; total_pages: number }> {
+  getFilmSubmissions(page = 1, lifecycle: LifecycleStatus | '' = '', submission?: string): Observable<{ submissions: FilmSubmissionItem[]; total_results: number; total_pages: number }> {
     let params = new HttpParams().set('page', page);
     if (lifecycle) params = params.set('lifecycle', lifecycle);
+    if (submission) params = params.set('submission', submission);
     return this.http.get<{ page: number; total_results: number; total_pages: number; submissions: FilmSubmissionItem[] } | FilmSubmissionItem[]>(
       `${BASE}/admin/dashboard/films/submissions/`, { params }
     ).pipe(
