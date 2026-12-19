@@ -347,7 +347,7 @@
       "dashboardBtn": "Go to Dashboard"
     },
     "uploading": "Uploading… {{percent}}%",
-    "uploaded": "Uploaded ✓",
+    "uploaded": "Uploaded",
     "retry": "Retry",
     "remove": "Remove",
     "cancel": "Cancel",

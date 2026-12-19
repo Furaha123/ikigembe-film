@@ -7,6 +7,10 @@ $card:   #161616;
 $muted:  #666;
 $green:  var(--ik-success);
 $red:    #f87171;
+$zinc-800: #27272a;
+$zinc-700: #3f3f46;
+$zinc-400: #a1a1aa;
+$muted-gold-border: color-mix(in srgb, $gold 40%, $zinc-800);
 
 // ── Page wrapper ───────────────────────────────────────
 .upload-page {
@@ -193,51 +197,50 @@ $red:    #f87171;
 
   span {
     font-size: 0.75rem;
-    color: $muted;
+    color: $zinc-400;
     font-weight: 500;
     white-space: nowrap;
   }
 
   &.active span { color: $gold; font-weight: 600; }
-  &.done  span  { color: $green; }
+  &.done span { color: #d4d4d8; }
 }
 
 .stepper-dot {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 2px solid $border;
+  border: 2px solid $zinc-700;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.82rem;
   font-weight: 700;
-  color: $muted;
+  color: $zinc-400;
   transition: all 0.25s;
-  background: $card;
+  background: $zinc-800;
   svg { width: 14px; height: 14px; }
 
   .stepper-item.active & {
     border-color: $gold;
-    color: $gold;
-    background: rgba(195, 162, 80, 0.08);
+    color: #18181b;
+    background: $gold;
   }
   .stepper-item.done & {
-    border-color: $green;
-    color: #000;
-    background: $green;
+    border-color: $muted-gold-border;
+    color: $gold;
   }
 }
 
 .stepper-line {
   flex: 1;
   height: 2px;
-  background: $border;
+  background: $zinc-700;
   min-width: 60px;
   margin: 0 4px;
   margin-top: 17px; // vertically centers with dot
   transition: background 0.3s;
-  &.done { background: $green; }
+  &.done { background: $muted-gold-border; }
 }
 
 // ── Step card ──────────────────────────────────────────
@@ -670,13 +673,17 @@ $red:    #f87171;
 .file-size { font-size: 0.78rem; color: $muted; margin: 0; }
 
 .uploaded-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: $green;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid $muted-gold-border;
+  border-radius: 999px;
+  background: $zinc-800;
+  color: $gold;
   font-size: 0.82rem;
   font-weight: 600;
-  svg { width: 16px; height: 16px; }
+  svg { width: 14px; height: 14px; flex-shrink: 0; }
 }
 
 .uploading-badge {

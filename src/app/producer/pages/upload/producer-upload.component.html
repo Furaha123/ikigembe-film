@@ -73,10 +73,11 @@
 
       <!-- Progress stepper -->
       <div class="stepper">
-        <div class="stepper-item" [class.active]="stepIndex() === 0" [class.done]="stepIndex() > 0">
+        <div class="stepper-item" [class.active]="stepIndex() === 0" [class.done]="stepIndex() > 0"
+             [attr.aria-current]="stepIndex() === 0 ? 'step' : null">
           <div class="stepper-dot">
             @if (stepIndex() > 0) {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             } @else { 1 }
@@ -86,10 +87,11 @@
 
         <div class="stepper-line" [class.done]="stepIndex() > 0"></div>
 
-        <div class="stepper-item" [class.active]="stepIndex() === 1" [class.done]="stepIndex() > 1">
+        <div class="stepper-item" [class.active]="stepIndex() === 1" [class.done]="stepIndex() > 1"
+             [attr.aria-current]="stepIndex() === 1 ? 'step' : null">
           <div class="stepper-dot">
             @if (stepIndex() > 1) {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             } @else { 2 }
@@ -99,10 +101,11 @@
 
         <div class="stepper-line" [class.done]="stepIndex() > 1"></div>
 
-        <div class="stepper-item" [class.active]="stepIndex() === 2" [class.done]="stepIndex() > 2">
+        <div class="stepper-item" [class.active]="stepIndex() === 2" [class.done]="stepIndex() > 2"
+             [attr.aria-current]="stepIndex() === 2 ? 'step' : null">
           <div class="stepper-dot">
             @if (stepIndex() > 2) {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             } @else { 3 }
@@ -112,10 +115,11 @@
 
         <div class="stepper-line" [class.done]="stepIndex() > 2"></div>
 
-        <div class="stepper-item" [class.active]="stepIndex() === 3" [class.done]="stepIndex() > 3">
+        <div class="stepper-item" [class.active]="stepIndex() === 3" [class.done]="stepIndex() > 3"
+             [attr.aria-current]="stepIndex() === 3 ? 'step' : null">
           <div class="stepper-dot">
             @if (stepIndex() > 3) {
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                 <polyline points="20 6 9 17 4 12"/>
               </svg>
             } @else { 4 }
@@ -359,7 +363,7 @@
                   <div class="uploading-badge">{{ 'upload.uploading' | translate: { percent: trailerUploadPct() } }}</div>
                 } @else if (trailerKey()) {
                   <div class="uploaded-badge">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
                     {{ 'upload.uploaded' | translate }}
@@ -437,7 +441,7 @@
                   <div class="uploading-badge" role="status">{{ movieUploadPct() === 100 ? ('uploadErrors.verifyingFilm' | translate) : ('upload.uploading' | translate: { percent: movieUploadPct() }) }}</div>
                 } @else if (movieKey()) {
                   <div class="uploaded-badge">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
                     {{ 'upload.uploaded' | translate }}
