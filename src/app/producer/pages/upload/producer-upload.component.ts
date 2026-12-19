@@ -1,5 +1,6 @@
 import { ToastService } from '../../../shared/services/toast.service';
 import { Component, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,8 +11,43 @@ import { ALLOWED_DOCUMENT_EXTENSIONS, ALLOWED_VIDEO_EXTENSIONS, DOCUMENT_ACCEPT,
 import { uploadErrorMessage } from '../../../shared/utils/upload-error';
 import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker';
 import { toLocalDateString } from '../../../shared/utils/local-date';
+import { FormValidationFeedback } from '../../../shared/services/form-validation-feedback.service';
 
 type WizardStep = 'rules' | 'details' | 'trailer' | 'movie' | 'copyright' | 'review';
+
+const STEP_FIELDS = {
+  details: {
+    title: 'upload.details.movieTitle',
+    logline: 'upload.details.logline',
+    synopsis: 'upload.details.synopsis',
+    release_date: 'upload.details.releaseDate',
+    director: 'upload.details.director',
+    writer: 'upload.details.writer',
+    cast: 'upload.details.cast',
+    genres: 'upload.details.genres',
+    thumbnail: 'upload.details.thumbnail',
+    backdrop: 'producerUi.upload.backdropLabel',
+  },
+  trailer: { trailer_key: 'upload.steps.trailer' },
+  movie: { video_key: 'upload.steps.movie' },
+  copyright: { copyright_document: 'upload.steps.copyright' },
+  review: { terms: 'formValidation.termsLabel' },
+};
+
+type ValidationStep = keyof typeof STEP_FIELDS;
+type UploadField = { [Step in ValidationStep]: keyof typeof STEP_FIELDS[Step] }[ValidationStep];
+const VALIDATION_STEPS = Object.keys(STEP_FIELDS) as ValidationStep[];
+const FIELD_ALIASES: Readonly<Record<string, UploadField>> = {
+  overview: 'synopsis',
+  trailer_file: 'trailer_key',
+  video_file: 'video_key',
+  copyright_document_key: 'copyright_document',
+};
+
+function fieldMessages(value: unknown): string[] {
+  if (typeof value === 'string') return value.trim() ? [value] : [];
+  return Array.isArray(value) ? value.flatMap(fieldMessages) : [];
+}
 
 const UPLOAD_RULES = [
   'producerUi.upload.rules.duration',
@@ -31,6 +67,7 @@ const ALL_GENRES = [
 @Component({
   selector: 'app-producer-upload',
   imports: [TranslatePipe, CommonModule, ReactiveFormsModule, DatePickerComponent],
+  providers: [FormValidationFeedback],
   templateUrl: './producer-upload.component.html',
   styleUrl: './producer-upload.component.scss',
 })
@@ -41,6 +78,9 @@ export class ProducerUploadComponent {
   private readonly uploader        = inject(MultipartUploadService);
   private readonly router          = inject(Router);
   private readonly translate       = inject(TranslateService);
+  private readonly feedback        = inject(FormValidationFeedback);
+  private readonly attemptedSteps  = signal(new Set<ValidationStep>());
+  private readonly serverErrors    = signal<Partial<Record<UploadField, string>>>({});
 
   readonly RULES      = UPLOAD_RULES;
   readonly ALL_GENRES = ALL_GENRES;
@@ -63,6 +103,7 @@ export class ProducerUploadComponent {
   selectedGenres = signal<Set<string>>(new Set());
 
   toggleGenre(genre: string) {
+    this.clearServerError('genres');
     this.selectedGenres.update(set => {
       const next = new Set(set);
       if (next.has(genre)) next.delete(genre);
@@ -116,11 +157,6 @@ export class ProducerUploadComponent {
     return map[this.currentStep()];
   });
 
-  // trailer is optional: done if no file chosen OR upload completed
-  trailerReady    = computed(() => !this.trailerFile() || !!this.trailerKey());
-  movieReady      = computed(() => !!this.movieKey());
-  copyrightReady  = computed(() => !!this.copyrightFile());
-
   get title()       { return this.detailsForm.get('title'); }
   get logline()    { return this.detailsForm.get('logline'); }
   get synopsis()    { return this.detailsForm.get('synopsis'); }
@@ -128,6 +164,12 @@ export class ProducerUploadComponent {
   get cast()        { return this.detailsForm.get('cast'); }
   get director()    { return this.detailsForm.get('director'); }
   get writer()      { return this.detailsForm.get('writer'); }
+
+  constructor() {
+    for (const [key, control] of Object.entries(this.detailsForm.controls)) {
+      control.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clearServerError(key as UploadField));
+    }
+  }
 
   onReleaseDateChange(date: Date): void {
     const iso = toLocalDateString(date); // YYYY-MM-DD
@@ -139,25 +181,21 @@ export class ProducerUploadComponent {
   startUpload() { this.currentStep.set('details'); }
 
   nextFromDetails() {
-    this.detailsForm.markAllAsTouched();
-    if (this.detailsForm.invalid) return;
-    if (this.selectedGenres().size === 0) return;
-    if (!this.thumbnailFile()) { this.thumbnailError.set('producerUi.upload.thumbnailRequired'); return; }
-    this.currentStep.set('trailer');
+    if (this.validate(['details'])) this.currentStep.set('trailer');
   }
 
   nextFromTrailer() {
     if (this.isUploadingTrailer()) return;
-    this.currentStep.set('movie');
+    if (this.validate(['trailer'])) this.currentStep.set('movie');
   }
 
   nextFromMovie() {
-    if (!this.movieReady()) return;
-    this.currentStep.set('copyright');
+    if (this.isUploadingMovie()) return;
+    if (this.validate(['movie'])) this.currentStep.set('copyright');
   }
 
   nextFromCopyright() {
-    this.currentStep.set('review');
+    if (this.validate(['copyright'])) this.currentStep.set('review');
   }
 
   goBack() {
@@ -166,7 +204,83 @@ export class ProducerUploadComponent {
       movie: 'trailer', copyright: 'movie', review: 'copyright',
     };
     const p = prev[this.currentStep()];
-    if (p) this.currentStep.set(p);
+    if (p) {
+      this.feedback.cancelFocus();
+      this.currentStep.set(p);
+    }
+  }
+
+  private fieldsFor(step: ValidationStep) {
+    return Object.entries(STEP_FIELDS[step]).map(([key, label]) => ({ key: key as UploadField, label }));
+  }
+
+  private validate(steps: readonly ValidationStep[]): boolean {
+    if (steps.includes('details')) this.detailsForm.markAllAsTouched();
+    this.attemptedSteps.update(previous => new Set([...previous, ...steps]));
+    return !this.reportInvalid(steps);
+  }
+
+  private reportInvalid(steps: readonly ValidationStep[]): boolean {
+    const invalid = steps.map(step => ({
+      step,
+      fields: this.fieldsFor(step).filter(({ key }) => this.fieldError(key)),
+    }));
+    const first = invalid.find(({ fields }) => fields.length);
+    if (!first) {
+      this.feedback.cancelFocus();
+      return false;
+    }
+    this.currentStep.set(first.step);
+    this.feedback.report(invalid.flatMap(({ fields }) => fields), '[aria-current="step"]');
+    return true;
+  }
+
+  fieldError(field: UploadField): string | null {
+    const serverError = this.serverErrors()[field];
+    if (serverError) return serverError;
+
+    const control = this.detailsForm.get(field);
+    if (control?.touched && control.invalid) {
+      switch (field) {
+        case 'title':
+          return control.hasError('required') ? 'upload.details.titleRequired' : 'formValidation.titleMin';
+        case 'logline':
+        case 'synopsis':
+          if (control.hasError('required')) return `upload.details.${field}Required`;
+          return `upload.details.${field}${control.hasError('minlength') ? 'Min' : 'Max'}`;
+        case 'release_date':
+          return 'upload.details.releaseDateRequired';
+      }
+    }
+
+    switch (field) {
+      case 'genres':
+        return this.attemptedSteps().has('details') && !this.selectedGenres().size ? 'upload.details.genresRequired' : null;
+      case 'thumbnail':
+        return this.thumbnailError() ?? (this.attemptedSteps().has('details') && !this.thumbnailFile() ? 'producerUi.upload.thumbnailRequired' : null);
+      case 'backdrop':
+        return this.backdropError();
+      case 'trailer_key':
+        return this.trailerUploadError() ?? (this.trailerFile() && !this.trailerKey() && !this.isUploadingTrailer() ? 'formValidation.trailerIncomplete' : null);
+      case 'video_key':
+        return this.movieErrors().join(' ') || this.movieUploadError() ||
+          (this.attemptedSteps().has('movie') && !this.movieKey() && !this.isUploadingMovie() ? 'formValidation.movieRequired' : null);
+      case 'copyright_document':
+        return this.copyrightError();
+      case 'terms':
+        return this.attemptedSteps().has('review') && !this.termsAccepted() ? 'formValidation.termsRequired' : null;
+      default:
+        return null;
+    }
+  }
+
+  private clearServerError(field: UploadField): void {
+    if (this.serverErrors()[field]) this.serverErrors.update(errors => ({ ...errors, [field]: undefined }));
+  }
+
+  setTerms(accepted: boolean): void {
+    this.termsAccepted.set(accepted);
+    this.clearServerError('terms');
   }
 
   // ── Thumbnail ─────────────────────────────────────────
@@ -182,6 +296,7 @@ export class ProducerUploadComponent {
       return;
     }
     this.thumbnailError.set(null);
+    this.clearServerError('thumbnail');
     this.thumbnailFile.set(file);
     const reader = new FileReader();
     reader.onload = (e) => this.thumbnailPreview.set(e.target?.result as string);
@@ -191,6 +306,8 @@ export class ProducerUploadComponent {
   removeThumbnail() {
     this.thumbnailFile.set(null);
     this.thumbnailPreview.set(null);
+    this.thumbnailError.set(null);
+    this.clearServerError('thumbnail');
   }
 
   // ── Backdrop handlers ─────────────────────────────────
@@ -206,6 +323,7 @@ export class ProducerUploadComponent {
       return;
     }
     this.backdropError.set(null);
+    this.clearServerError('backdrop');
     this.backdropFile.set(file);
     const reader = new FileReader();
     reader.onload = (e) => this.backdropPreview.set(e.target?.result as string);
@@ -215,6 +333,8 @@ export class ProducerUploadComponent {
   removeBackdrop() {
     this.backdropFile.set(null);
     this.backdropPreview.set(null);
+    this.backdropError.set(null);
+    this.clearServerError('backdrop');
   }
 
   // ── Trailer handlers ──────────────────────────────────
@@ -232,6 +352,7 @@ export class ProducerUploadComponent {
   }
 
   private handleTrailerFile(file: File) {
+    if (this.isUploadingTrailer()) return;
     this.trailerUploadError.set(null);
     if (!hasAllowedExtension(file.name, ALLOWED_VIDEO_EXTENSIONS)) {
       this.trailerUploadError.set(this.translate.instant('uploadErrors.videoType', { types: extensionList(ALLOWED_VIDEO_EXTENSIONS) }));
@@ -252,6 +373,14 @@ export class ProducerUploadComponent {
       this.trailerKey.set(null);
       this.startS3Upload(f, 'trailer_file');
     }
+  }
+
+  removeTrailer() {
+    if (this.isUploadingTrailer()) return;
+    this.trailerFile.set(null);
+    this.trailerKey.set(null);
+    this.trailerUploadError.set(null);
+    this.clearServerError('trailer_key');
   }
 
   // ── Movie handlers ────────────────────────────────────
@@ -288,6 +417,15 @@ export class ProducerUploadComponent {
     }
   }
 
+  removeMovie() {
+    if (this.isUploadingMovie()) return;
+    this.movieFile.set(null);
+    this.movieKey.set(null);
+    this.movieUploadError.set(null);
+    this.movieErrors.set([]);
+    this.clearServerError('video_key');
+  }
+
   // ── Copyright handlers ────────────────────────────────
   onCopyrightSelect(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -305,6 +443,7 @@ export class ProducerUploadComponent {
   removeCopyright() {
     this.copyrightFile.set(null);
     this.copyrightError.set(null);
+    this.clearServerError('copyright_document');
   }
 
   private handleCopyrightFile(file: File) {
@@ -317,12 +456,14 @@ export class ProducerUploadComponent {
       return;
     }
     this.copyrightError.set(null);
+    this.clearServerError('copyright_document');
     this.copyrightFile.set(file);
   }
 
   // ── S3 multipart upload ───────────────────────────────
   private startS3Upload(file: File, fieldName: 'video_file' | 'trailer_file') {
     const isTrailer = fieldName === 'trailer_file';
+    this.clearServerError(isTrailer ? 'trailer_key' : 'video_key');
 
     if (isTrailer) {
       this.isUploadingTrailer.set(true);
@@ -368,9 +509,10 @@ export class ProducerUploadComponent {
   private submissionUuid?: string;
 
   submit() {
-    if (this.isSubmitting() || this.submitSuccess()) return;
-    this.isSubmitting.set(true);
+    if (this.isSubmitting() || this.submitSuccess() || this.isUploadingMovie() || this.isUploadingTrailer()) return;
     this.submitError.set(null);
+    if (!this.validate(VALIDATION_STEPS)) return;
+    this.isSubmitting.set(true);
 
     const v = this.detailsForm.value;
     const fd = new FormData();
@@ -406,21 +548,49 @@ export class ProducerUploadComponent {
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        if (typeof err?.error?.code === 'string' && /^(film_|invalid_full_film$)/.test(err.error.code)) {
+        if (err?.status === 400 && this.reportServerFieldErrors(err.error)) return;
+        const code = err?.error?.code;
+        if (code === 'invalid_full_film' || code === 'film_duration_out_of_range') {
+          const message = uploadErrorMessage(err, 'producerUi.upload.submitFailed');
+          if (message) {
+            this.serverErrors.set({ video_key: message });
+            this.reportInvalid(VALIDATION_STEPS);
+          }
+          return;
+        }
+        if (typeof code === 'string' && code.startsWith('film_')) {
           const message = uploadErrorMessage(err, 'producerUi.upload.submitFailed');
           this.submitError.set(message);
           if (message) this.toast.error(message);
           return;
         }
         const body = err?.error;
-        if (typeof body === 'object' && body !== null) {
-          const first = Object.values(body)[0];
-          this.submitError.set(Array.isArray(first) ? (first[0] as string) : String(first));
-        } else {
-          this.submitError.set('producerUi.upload.submitFailed');
-        }
+        const message = body && typeof body === 'object'
+          ? fieldMessages(body.error ?? body.detail ?? body.non_field_errors)[0] ??
+            Object.values(body).flatMap(fieldMessages)[0]
+          : undefined;
+        this.submitError.set(message ?? 'producerUi.upload.submitFailed');
+        this.toast.error(this.submitError()!);
       },
     });
+  }
+
+  private reportServerFieldErrors(body: unknown): boolean {
+    if (!body || typeof body !== 'object') return false;
+    const response = body as Record<string, unknown>;
+    const knownFields = new Set<string>(VALIDATION_STEPS.flatMap(step => this.fieldsFor(step).map(({ key }) => key)));
+    const errors: Partial<Record<UploadField, string>> = {};
+    for (const source of [response, response['errors'], response['field_errors']]) {
+      if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+      for (const [name, value] of Object.entries(source)) {
+        const key = Object.hasOwn(FIELD_ALIASES, name) ? FIELD_ALIASES[name] : name;
+        const messages = fieldMessages(value);
+        if (knownFields.has(key) && messages.length) errors[key as UploadField] = messages.join(' ');
+      }
+    }
+    if (!Object.keys(errors).length) return false;
+    this.serverErrors.set(errors);
+    return this.reportInvalid(VALIDATION_STEPS);
   }
 
   goToDashboard() { this.router.navigate(['/producer/dashboard']); }

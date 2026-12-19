@@ -292,7 +292,7 @@ $muted-gold-border: color-mix(in srgb, $gold 40%, $zinc-800);
 
 .required { color: $red; margin-left: 2px; }
 .optional  { color: $muted; font-weight: 400; font-size: 0.72rem; }
-.field-error { font-size: 0.775rem; color: $red; }
+.field-error { margin: 0.25rem 0 0; font-size: 0.8125rem; color: $red; }
 .char-count {
   display: block;
   font-size: 0.72rem;

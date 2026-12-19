@@ -1,4 +1,13 @@
 {
+  "formValidation": {
+    "summary": "Reba ibi bisabwa: {{fields}}",
+    "titleMin": "Andika nibura inyuguti 2 mu mutwe wa filime.",
+    "movieRequired": "Ohereza filime yuzuye mbere yo gukomeza.",
+    "trailerIncomplete": "Rangiza kohereza agace ka filime cyangwa ukomeze utagatanzemo.",
+    "termsLabel": "Amabwiriza yo gukoresha urubuga",
+    "termsRequired": "Emera amabwiriza yo gukoresha urubuga mbere yo kohereza.",
+    "continueWithoutFile": "Komeza udatanze iyi dosiye"
+  },
   "feedback": {
     "genreAdded": "\"{{name}}\" yongewemo.",
     "genreRenamed": "Icyiciro cyiswe \"{{name}}\". Filime zavuguruwe: {{count}}.",

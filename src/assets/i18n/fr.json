@@ -1,4 +1,13 @@
 {
+  "formValidation": {
+    "summary": "Vérifiez ces champs : {{fields}}",
+    "titleMin": "Saisissez au moins 2 caractères pour le titre.",
+    "movieRequired": "Téléversez le film complet avant de continuer.",
+    "trailerIncomplete": "Terminez le téléversement de la bande-annonce ou continuez sans elle.",
+    "termsLabel": "Conditions d’utilisation",
+    "termsRequired": "Acceptez les conditions d’utilisation avant l’envoi.",
+    "continueWithoutFile": "Continuer sans ce fichier"
+  },
   "onboarding": {
     "photo": "Photo de profil",
     "photoHint": "Facultatif. Cette photo apparaîtra sur votre profil public de producteur.",

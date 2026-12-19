@@ -170,3 +170,6 @@ button, input, select, textarea { font: inherit; }
     animation: none;
   }
 }
+[data-validation-field], [aria-current="step"][tabindex="-1"] {
+  scroll-margin-top: calc(6rem + var(--ik-demo-banner-height, 0px));
+}
