@@ -49,6 +49,10 @@ export interface AdminAuthorizationAccount {
   is_superuser: boolean;
   has_full_access: boolean;
   has_direct_permissions: boolean;
+  email_verification_required?: boolean;
+  granted_permissions?: string[];
+  effective_permissions?: string[];
+  paused_permissions?: string[];
 }
 
 export type AdminAccountSearchResult = Pick<AdminAuthorizationAccount, 'id' | 'name' | 'email'>;

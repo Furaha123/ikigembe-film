@@ -43,7 +43,7 @@ In the admin rows, `A` means `/api/admin/dashboard`. Path variables appear in br
 | Create an unprivileged Admin and manage approved group grants | | | Yes | Existing staff/superuser capability |
 | Other administration | | | | Yes |
 
-Each delegated workflow is enabled independently. A disabled workflow grants no delegated access, and legacy access requires an explicit full-access grant. Delegated accounts are created without groups, staff status or direct permissions.
+Finance permissions are additive across Django groups and direct grants. New delegated accounts start without grants. Finance access requires an active, verified account and a matching permission. The API resolves current permissions on each request, so group removal takes effect after commit without a new sign-in.
 
 ## Pre-change tests
 
@@ -54,7 +54,7 @@ Each delegated workflow is enabled independently. A disabled workflow grants no 
 
 1. Deploy Django migration `users.0046_admin_authorization` before serving the new authorization code. It gives the Full Admin group to existing Admin-role and staff accounts. It records which accounts have been evaluated so rerunning the backfill cannot grant legacy access to a new or revoked account. If a reserved group already exists with unrelated permissions, resolve the conflict before applying the migration.
 2. Deploy the updated API and then Angular. GET `/api/auth/me/` and the login response expose the active application capabilities as `users.<codename>` strings, plus Django group names. JWT requests resolve the current user and permissions in Django.
-3. Configure the flags independently in this order. Each defaults to false.
+3. Finance flags default to true. Explicit false pauses the corresponding capability for every application admin, including Full Admin, superusers, and direct grants. Invalid boolean values fail startup. Group assignments remain saved. `ADMIN_DELEGATION_ENABLED` still defaults to false.
 
    | Flag | Delegated API access |
    | --- | --- |
@@ -64,9 +64,11 @@ Each delegated workflow is enabled independently. A disabled workflow grants no 
    | `ADMIN_DELEGATION_ENABLED` | Enables Admin Managers to create an unprivileged Admin and grant or revoke Finance Reviewer. Full Admin staff and superusers can use account lookup and manage Finance Reviewer and Payout Approver grants regardless of this flag. |
 
 4. Use `/admin/access` for delegated account creation and explicit group assignment. For an existing account, enter the Admin account ID. GET `A/users/delegation/` returns grantable groups. GET and PUT `A/users/{id}/authorization/` read and replace group assignments within the actor's authority. Reserved groups, direct permissions, staff accounts, and self-grants are outside this API. Provision Admin Manager or Full Admin through trusted Django operations.
-5. Roll back a delegated workflow by setting its flag to false on all API instances. The flag withdraws the corresponding delegated permission. Full Admin staff and superusers retain account creation, lookup, and group assignment. Apply rollback through flags while delegated accounts exist. Reverting to the pre-upgrade application would restore its role-only authorization policy.
+5. Before rollout, review existing assignments, payout approvers, explicit environment values, pending payouts, and report recipients. Keep applicable flags consistent across web and workers. To pause a capability, set its flag to false and restart those services. Restore the previous setting to resume. `ADMIN_FINANCE_READ_ENABLED` controls reads and report-recipient eligibility. Review and approval have independent overrides. To pause all finance access and operator actions, disable all three. Already initiated payouts continue provider reconciliation. A pause does not cancel pending records or reverse a provider submission.
 
 Authorization audit events are stored in `users_adminaccessaudit` with immutable account IDs, grant snapshots, a timestamp and request context. PostgreSQL enforces append-only writes with a trigger. SQLite development and test environments enforce append-only writes through the model API. The finance reports for revenue trend, top movies, genre revenue and withdrawal statistics use finance-read permissions. The mixed reports page and reports containing user or operational data remain full-admin.
+
+Finance pauses apply to admin capabilities. Automated report generation may still create snapshots. Report delivery rechecks recipient access in the outbox. Provider reconciliation continues for submitted payouts. Producer-initiated automatic withdrawals follow the producer wallet workflow and require a separate operational decision if a system-wide transfer stop is needed.
 
 ## Implementation verification
 

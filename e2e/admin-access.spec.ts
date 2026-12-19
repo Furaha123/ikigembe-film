@@ -42,6 +42,7 @@ test('admin access shows protected accounts and saves and audits delegated group
   await expect(overview.getByText('Delegated Admin', { exact: true })).toBeVisible();
   await expect(overview.getByText('Active', { exact: true })).toBeVisible();
   await expect(overview.getByText('Account created', { exact: true })).toBeVisible();
+  await expect(overview.getByText('Verification pending', { exact: true })).toBeVisible();
   const match = page.getByRole('button', { name: `Delegated Admin ${email}` });
   await lookup.fill('Delegated Admin');
   await expect(match).toBeVisible();
@@ -98,6 +99,10 @@ test('admin access shows protected accounts and saves and audits delegated group
   await save.click();
   await confirmSave.click();
   await expect(page.getByText('Permission groups saved.')).toBeVisible();
+  await expect(overview.getByText('Finance Reviewer, Payout Approver', { exact: true })).toBeVisible();
+  for (const permission of ['users.approve_withdrawal', 'users.review_withdrawal', 'users.view_finance']) {
+    await expect(overview.getByText(new RegExp(permission.replace('.', '\\.')))).toBeVisible();
+  }
   await expect(save).toBeDisabled();
 
   await page.getByRole('link', { name: 'View audit log' }).click();

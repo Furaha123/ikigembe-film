@@ -102,8 +102,14 @@
               </div>
               <div>
                 <dt>{{ 'admin.access.assignedGroups' | translate }}</dt>
-                <dd>{{ savedGroups().length }}</dd>
+                <dd>{{ savedGroups().join(', ') || '—' }}</dd>
               </div>
+              @if (selected.email_verification_required !== undefined) {
+                <div>
+                  <dt>{{ 'admin.access.emailVerification' | translate }}</dt>
+                  <dd>{{ (selected.email_verification_required ? 'admin.access.verificationPending' : 'admin.access.verified') | translate }}</dd>
+                </div>
+              }
               @if (dateJoined(); as joined) {
                 <div>
                   <dt>{{ 'admin.access.dateJoined' | translate }}</dt>
@@ -111,6 +117,18 @@
                 </div>
               }
             </dl>
+            @if (selected.granted_permissions; as granted) {
+              <dl class="account-permissions">
+                <dt>{{ 'admin.access.grantedPermissions' | translate }}</dt>
+                <dd>{{ granted.join(', ') || '—' }}</dd>
+                <dt>{{ 'admin.access.effectivePermissions' | translate }}</dt>
+                <dd>{{ selected.effective_permissions?.join(', ') || '—' }}</dd>
+                @if (selected.paused_permissions?.length) {
+                  <dt>{{ 'admin.access.pausedPermissions' | translate }}</dt>
+                  <dd>{{ selected.paused_permissions?.join(', ') }}</dd>
+                }
+              </dl>
+            }
             @if (selected.is_staff || selected.is_superuser || selected.has_full_access || selected.has_direct_permissions) {
               <ul class="account-flags">
                 @if (selected.is_superuser) {
