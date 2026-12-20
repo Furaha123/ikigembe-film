@@ -79,6 +79,48 @@ describe('ActorVideosComponent', () => {
     expect(el().textContent).toContain('marketplace.videos.empty');
   });
 
+  it('filters and pages a large library without rendering stored titles or descriptions', () => {
+    const videos = Array.from({ length: 105 }, (_, i) => video({
+      id: i + 1,
+      created_at: '2026-12-20T12:00:00',
+      title: 'Talent Video 09',
+      description: 'Stored description',
+      duration_seconds: 73,
+      status: i < 100 ? 'approved' : 'rejected',
+      video_url: '/preview.mp4',
+    }));
+    marketplace.getMyVideos.and.returnValue(of(videos));
+    create();
+    const component = fixture.componentInstance;
+
+    expect(el().querySelectorAll('article').length).toBe(12);
+    expect(el().textContent).toContain('Dec 20, 2026 · 01:13');
+    expect(el().textContent).not.toContain('Talent Video 09');
+    expect(el().textContent).not.toContain('Stored description');
+
+    component.setFilter('approved');
+    component.setSort('oldest');
+    component.setPageSize('48');
+    component.goToPage(3);
+    component.view.set('list');
+    fixture.detectChanges();
+    expect(el().querySelectorAll('article').length).toBe(4);
+    expect(component.pageVideos().map(v => v.id)).toEqual([97, 98, 99, 100]);
+
+    const actions = el().querySelector<HTMLButtonElement>('article button[aria-expanded]')!;
+    expect(el().querySelector('a[href*="replaces="]')).toBeNull();
+    actions.click();
+    fixture.detectChanges();
+    expect(el().querySelector('a[href*="replaces=97"]')).not.toBeNull();
+    const deleteButton = Array.from(el().querySelectorAll('article button')).find(
+      button => button.textContent?.trim() === 'marketplace.videos.delete',
+    ) as HTMLButtonElement;
+    deleteButton.click();
+    fixture.detectChanges();
+    expect(el().querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(marketplace.deleteVideo).not.toHaveBeenCalled();
+  });
+
   it('confirms a successful deletion after removing the video', () => {
     const existing = video();
     marketplace.getMyVideos.and.returnValue(of([existing]));
