@@ -4,7 +4,7 @@ import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ToastService } from '../../../shared/services/toast.service';
-import { firstFieldError } from '../../../shared/utils/api-error';
+import { apiErrorMessage, firstFieldError } from '../../../shared/utils/api-error';
 import { AdminInfoComponent } from '../../shared/components/admin-info.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
 import {
@@ -16,12 +16,13 @@ import {
   standalone: true,
   imports: [AdminInfoComponent, CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, AdminSectionTabsComponent],
   templateUrl: './admin-marketplace-settings.component.html',
-  styleUrl: './admin-marketplace-settings.component.scss',
+  styleUrl: '../../shared/styles/admin-settings.scss',
 })
 export class AdminMarketplaceSettingsComponent implements OnInit {
   private readonly svc = inject(AdminMarketplaceService);
   private readonly fb  = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private savedValues = '';
 
   loading = signal(true);
   /** The form is only shown once the real values loaded, so defaults can never overwrite them. */
@@ -49,15 +50,7 @@ export class AdminMarketplaceSettingsComponent implements OnInit {
     this.loadFailed.set(false);
     this.svc.getSettings().subscribe({
       next: (s: MarketplaceSettings) => {
-        this.form.reset({
-          actor_membership_fee:     s.actor_membership_fee,
-          producer_full_plan_fee:   s.producer_full_plan_fee,
-          producer_view_plan_fee:   s.producer_view_plan_fee,
-          casting_announcement_fee: s.casting_announcement_fee,
-          talent_video_max_mb:      s.talent_video_max_mb,
-          talent_video_max_seconds: s.talent_video_max_seconds,
-        });
-        this.updatedAt = s.updated_at;
+        this.apply(s);
         this.loading.set(false);
       },
       error: () => {
@@ -68,30 +61,46 @@ export class AdminMarketplaceSettingsComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.saving()) return;
-    if (this.loadFailed()) return;
+    if (!this.canSave) return;
     this.saving.set(true);
     this.serverError.set(null);
 
     const payload = this.form.getRawValue() as MarketplaceSettingsPayload;
     this.svc.updateSettings(payload).subscribe({
       next: (s: MarketplaceSettings) => {
-        this.updatedAt = s.updated_at;
+        this.apply(s);
         this.saving.set(false);
-        this.form.markAsPristine();
         this.toast.success('admin.marketplaceSettings.saved');
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        const fieldError = firstFieldError(err);
-        this.serverError.set(fieldError);
-        if (!fieldError) this.toast.error('admin.marketplaceSettings.saveFailed');
+        const message = firstFieldError(err) ?? apiErrorMessage(err) ?? 'admin.marketplaceSettings.saveFailed';
+        this.serverError.set(message);
+        this.toast.error(message);
       },
     });
+  }
+
+  get canSave(): boolean {
+    return !this.loading() && !this.loadFailed() && !this.saving() && this.form.valid
+      && JSON.stringify(this.form.getRawValue()) !== this.savedValues;
   }
 
   fieldError(name: string): boolean {
     const c = this.form.get(name);
     return !!(c && c.invalid && (c.dirty || c.touched));
+  }
+
+  private apply(s: MarketplaceSettings): void {
+    this.form.reset({
+      actor_membership_fee: s.actor_membership_fee,
+      producer_full_plan_fee: s.producer_full_plan_fee,
+      producer_view_plan_fee: s.producer_view_plan_fee,
+      casting_announcement_fee: s.casting_announcement_fee,
+      talent_video_max_mb: s.talent_video_max_mb,
+      talent_video_max_seconds: s.talent_video_max_seconds,
+    });
+    this.savedValues = JSON.stringify(this.form.getRawValue());
+    this.updatedAt = s.updated_at;
   }
 }

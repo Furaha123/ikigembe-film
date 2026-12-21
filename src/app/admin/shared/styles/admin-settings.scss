@@ -1,0 +1,208 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.settings-page {
+  max-inline-size: 56rem;
+  padding-block-end: var(--ik-space-8);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.settings-header {
+  display: grid;
+  gap: var(--ik-space-2);
+  margin-block-end: var(--ik-space-6);
+}
+
+.settings-header h1 {
+  font-size: var(--ik-font-title);
+  line-height: 1.2;
+}
+
+.settings-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ik-space-2);
+  min-block-size: 44px;
+  margin-block-end: var(--ik-space-2);
+  color: var(--ik-text-muted);
+  font-size: var(--ik-font-sm);
+
+  &:hover { color: var(--ik-gold); }
+}
+
+.settings-muted,
+.settings-meta {
+  color: var(--ik-text-muted);
+  font-size: var(--ik-font-sm);
+}
+
+.settings-meta {
+  color: var(--ik-text-subtle);
+}
+
+.settings-form {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ik-space-4);
+  border: 0;
+  container-type: inline-size;
+}
+
+.settings-heading,
+.settings-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--ik-space-2);
+}
+
+.settings-heading {
+  margin-block-end: var(--ik-space-3);
+}
+
+.settings-heading h2 {
+  font-size: var(--ik-font-base);
+  font-weight: 650;
+}
+
+.settings-heading svg,
+.settings-back svg {
+  flex: 0 0 auto;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  color: var(--ik-gold);
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ik-space-4) var(--ik-space-6);
+  max-inline-size: 42rem;
+}
+
+@container (min-width: 40rem) {
+  .settings-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-field:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.settings-field {
+  display: grid;
+  align-content: start;
+  gap: var(--ik-space-2);
+  min-inline-size: 0;
+
+  label {
+    font-size: var(--ik-font-sm);
+    font-weight: 600;
+  }
+}
+
+.settings-unit {
+  margin-inline-start: var(--ik-space-1);
+  color: var(--ik-text-muted);
+  font-weight: 400;
+}
+
+.ik-control {
+  max-inline-size: 16rem;
+  font-variant-numeric: tabular-nums;
+
+  &:hover:not(:disabled) { border-color: var(--ik-text-subtle); }
+  &[aria-invalid='true'] { border-color: var(--ik-danger); }
+  &:focus { outline: 2px solid var(--ik-focus); outline-offset: 2px; }
+  &:disabled { opacity: .65; cursor: not-allowed; }
+}
+
+.settings-error {
+  color: var(--ik-danger);
+  font-size: var(--ik-font-sm);
+}
+
+.settings-actions,
+.settings-load-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ik-space-3) var(--ik-space-4);
+}
+
+.settings-actions,
+.settings-save-error {
+  margin-block-start: var(--ik-space-4);
+}
+
+.settings-actions .ik-button:disabled {
+  opacity: 1;
+  background: var(--ik-surface-raised);
+  border-color: var(--ik-border-strong);
+  color: var(--ik-text-subtle);
+}
+
+.settings-load-error .ik-button:hover {
+  border-color: var(--ik-text-subtle);
+}
+
+.settings-note {
+  margin-block-start: var(--ik-space-4);
+  padding-block-start: var(--ik-space-4);
+  border-block-start: 1px solid var(--ik-border);
+  color: var(--ik-text-muted);
+  font-size: var(--ik-font-sm);
+}
+
+.settings-deployment {
+  margin-block-start: var(--ik-space-8);
+  container-type: inline-size;
+}
+
+.settings-facts {
+  margin-block-start: var(--ik-space-3);
+  font-size: var(--ik-font-sm);
+
+  > div {
+    display: grid;
+    gap: var(--ik-space-2);
+    padding-block: var(--ik-space-3);
+    border-block-start: 1px solid var(--ik-border);
+  }
+
+  > div:last-child { padding-block-end: 0; }
+  dt { font-weight: 600; }
+  dt span { display: block; font-weight: 400; }
+  dd {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ik-space-2);
+    color: var(--ik-text-muted);
+  }
+}
+
+.settings-badge-demo {
+  color: var(--ik-gold);
+}
+
+@container (min-width: 30rem) {
+  .settings-facts > div {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: var(--ik-space-4);
+  }
+
+  .settings-facts dd {
+    justify-content: flex-end;
+    text-align: end;
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-page .ik-card { padding: var(--ik-space-4); }
+  .settings-page .ik-control { max-inline-size: none; }
+}

@@ -6,16 +6,17 @@ import { TranslatePipe } from '@ngx-translate/core';
   standalone: true,
   imports: [TranslatePipe],
   template: `
-    <button #trigger type="button" [attr.popovertarget]="panelId()"
-            [attr.aria-expanded]="fallbackOpen()"
+    <button #trigger type="button" [class.large-target]="largeTarget()" [attr.popovertarget]="panelId()"
+            [attr.aria-expanded]="open()"
             [attr.aria-controls]="panelId()"
             (click)="toggleFallback(panel)"
             [attr.aria-label]="'admin.infoAbout' | translate: { topic: (topicKey() | translate) }">
       <span aria-hidden="true">i</span>
     </button>
-    <div #panel class="info-panel" [class.fallback-open]="fallbackOpen()"
-         [id]="panelId()" popover="auto" role="note" tabindex="-1" autofocus
-         (keydown.escape)="closeFallback(trigger)">
+    <div #panel class="info-panel" [class.fallback-open]="open()"
+         [id]="panelId()" popover="auto" role="note" tabindex="-1"
+         (toggle)="syncPopover(panel)"
+         (keydown.escape)="closeFallback(panel, trigger)">
       <ng-content />
     </div>
   `,
@@ -48,16 +49,22 @@ import { TranslatePipe } from '@ngx-translate/core';
       font: 600 11px/1 system-ui, sans-serif;
     }
 
+    button.large-target {
+      width: 44px;
+      height: 44px;
+      margin-block: -8px;
+    }
+
     .info-panel {
       box-sizing: border-box;
       width: min(21rem, calc(100vw - 2rem));
       max-height: calc(100dvh - 2rem);
       overflow: auto;
       padding: .75rem;
-      border: 1px solid #52525b;
-      border-radius: 8px;
-      background: #18181b;
-      color: #f4f4f5;
+      border: 1px solid var(--ik-border-strong);
+      border-radius: var(--ik-radius);
+      background: var(--ik-surface-raised);
+      color: var(--ik-text);
       box-shadow: 0 8px 24px rgb(0 0 0 / .45);
       font: 400 .8125rem/1.5 system-ui, sans-serif;
       text-align: start;
@@ -87,19 +94,26 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class AdminInfoComponent {
   readonly panelId = input.required<string>();
   readonly topicKey = input.required<string>();
-  protected readonly fallbackOpen = signal<boolean | null>(null);
+  readonly largeTarget = input(false);
+  protected readonly open = signal(false);
+
+  protected syncPopover(panel: HTMLElement): void {
+    const open = panel.matches(':popover-open');
+    this.open.set(open);
+    if (open) panel.focus();
+  }
 
   protected toggleFallback(panel: HTMLElement): void {
     if (typeof panel.showPopover === 'function') return;
 
-    this.fallbackOpen.update(open => !open);
-    if (this.fallbackOpen()) requestAnimationFrame(() => panel.focus());
+    this.open.update(open => !open);
+    if (this.open()) requestAnimationFrame(() => panel.focus());
   }
 
-  protected closeFallback(trigger: HTMLButtonElement): void {
-    if (!this.fallbackOpen()) return;
+  protected closeFallback(panel: HTMLElement, trigger: HTMLButtonElement): void {
+    if (typeof panel.showPopover === 'function' || !this.open()) return;
 
-    this.fallbackOpen.set(false);
+    this.open.set(false);
     trigger.focus();
   }
 }

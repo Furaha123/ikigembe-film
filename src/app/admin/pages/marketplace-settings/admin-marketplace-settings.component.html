@@ -1,172 +1,140 @@
-<div class="ms-page">
+<div class="settings-page">
   <app-admin-section-tabs [tabs]="[
     { labelKey: 'admin.nav.platformSettings', path: '/admin/platform-settings', exact: true },
     { labelKey: 'admin.nav.marketplaceSettings', path: '/admin/marketplace-settings', exact: true },
     { labelKey: 'admin.nav.myAccount', path: '/admin/settings', exact: true }
   ]" ariaLabel="admin.nav.settings" />
 
-  <!-- Breadcrumb back link -->
-  <a class="ms-back" routerLink="/admin/marketplace">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-    {{ 'admin.marketplace.title' | translate }}
+  <a class="settings-back" routerLink="/admin/marketplace">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5-7 7 7 7M5 12h15"/></svg> {{ 'admin.marketplace.title' | translate }}
   </a>
 
-  <!-- Header -->
-  <div class="ms-header">
-    <div class="ms-header__left">
-      <h1 class="ms-title">{{ 'admin.marketplaceSettings.title' | translate }}</h1>
-      <app-admin-info panelId="marketplace-settings-info" topicKey="admin.marketplaceSettings.title">
-        {{ 'admin.marketplaceSettings.subtitle' | translate }}
-      </app-admin-info>
-    </div>
+  <header class="settings-header">
+    <h1>{{ 'admin.marketplaceSettings.title' | translate }}</h1>
+    <p class="settings-muted">{{ 'admin.marketplaceSettings.subtitle' | translate }}</p>
     @if (updatedAt) {
-      <p class="ms-updated">
-        {{ 'admin.marketplaceSettings.lastUpdated' | translate }}
-        {{ updatedAt | date:'medium' }}
-      </p>
+      <p class="settings-meta">{{ 'admin.marketplaceSettings.lastUpdated' | translate }} {{ updatedAt | date:'medium' }}</p>
     }
-  </div>
+  </header>
 
   @if (loading()) {
-    <div class="ms-loading">
-      <div class="ms-spinner"></div>
-      <span>{{ 'admin.marketplaceSettings.loading' | translate }}</span>
-    </div>
+    <p class="ik-card settings-muted" role="status">{{ 'admin.marketplaceSettings.loading' | translate }}</p>
   } @else if (loadFailed()) {
-    <div class="ms-load-error" role="alert">
-      {{ 'admin.marketplaceSettings.loadFailed' | translate }}
-      <button type="button" class="ms-btn" (click)="load()">{{ 'admin.payments.retry' | translate }}</button>
+    <div class="ik-card settings-load-error">
+      <p class="settings-error" role="alert">{{ 'admin.marketplaceSettings.loadFailed' | translate }}</p>
+      <button type="button" class="ik-button" (click)="load()">{{ 'admin.payments.retry' | translate }}</button>
     </div>
   } @else {
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-
-      <!-- Actor membership (yearly) -->
-      <section class="ms-section">
-        <div class="ms-section__heading">
-          <h2 class="ms-section__title">
-            <span class="ms-section__icon" aria-hidden="true">🎬</span>
-            {{ 'admin.marketplaceSettings.sectionActorMembership' | translate }}
-          </h2>
-          <app-admin-info panelId="marketplace-sectionActorMembership-info" topicKey="admin.marketplaceSettings.sectionActorMembership">
-            {{ 'admin.marketplaceSettings.sectionActorMembershipDesc' | translate }}
-          </app-admin-info>
-        </div>
-
-        <div class="ms-fields">
-          <div class="ms-field" [class.ms-field--error]="fieldError('actor_membership_fee')">
-            <label class="ms-label" for="fee-actor">
-              {{ 'admin.marketplaceSettings.feeActorMembership' | translate }}
-              <span class="ms-label__unit">RWF</span>
-            </label>
-            <input id="fee-actor" class="ms-input" type="number" min="1" formControlName="actor_membership_fee" />
-            @if (fieldError('actor_membership_fee')) {
-              <span class="ms-error">{{ 'admin.marketplaceSettings.feeMin' | translate }}</span>
-            }
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate [attr.aria-busy]="saving()">
+      <fieldset class="settings-form" [disabled]="saving()">
+        <section class="ik-card settings-card" aria-labelledby="sectionActorMembership-heading">
+          <div class="settings-heading">
+            <h2 id="sectionActorMembership-heading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg> {{ 'admin.marketplaceSettings.sectionActorMembership' | translate }}</h2>
+            <app-admin-info panelId="marketplace-sectionActorMembership-info" topicKey="admin.marketplaceSettings.sectionActorMembership" [largeTarget]="true">
+              {{ 'admin.marketplaceSettings.sectionActorMembershipDesc' | translate }}
+            </app-admin-info>
           </div>
-        </div>
-      </section>
-
-      <!-- Producer plans (yearly) -->
-      <section class="ms-section">
-        <div class="ms-section__heading">
-          <h2 class="ms-section__title">
-            <span class="ms-section__icon" aria-hidden="true">🔍</span>
-            {{ 'admin.marketplaceSettings.sectionProducerPlans' | translate }}
-          </h2>
-          <app-admin-info panelId="marketplace-sectionProducerPlans-info" topicKey="admin.marketplaceSettings.sectionProducerPlans">
-            {{ 'admin.marketplaceSettings.sectionProducerPlansDesc' | translate }}
-          </app-admin-info>
-        </div>
-
-        <div class="ms-fields">
-          <div class="ms-field" [class.ms-field--error]="fieldError('producer_full_plan_fee')">
-            <label class="ms-label" for="fee-full">
-              {{ 'admin.marketplaceSettings.feeFullPlan' | translate }}
-              <span class="ms-label__unit">RWF</span>
-            </label>
-            <input id="fee-full" class="ms-input" type="number" min="1" formControlName="producer_full_plan_fee" />
-            @if (fieldError('producer_full_plan_fee')) {
-              <span class="ms-error">{{ 'admin.marketplaceSettings.feeMin' | translate }}</span>
-            }
+          <div class="settings-fields">
+            <div class="settings-field">
+              <label for="fee-actor">{{ 'admin.marketplaceSettings.feeActorMembership' | translate }} <span class="settings-unit">RWF</span></label>
+              <input id="fee-actor" class="ik-control" type="number" min="1" step="1" formControlName="actor_membership_fee"
+                     [attr.aria-invalid]="fieldError('actor_membership_fee') || null"
+                     [attr.aria-describedby]="fieldError('actor_membership_fee') ? 'fee-actor-error' : null" />
+              @if (fieldError('actor_membership_fee')) {
+                <p id="fee-actor-error" class="settings-error" role="alert">{{ 'admin.marketplaceSettings.feeMin' | translate }}</p>
+              }
+            </div>
           </div>
-          <div class="ms-field" [class.ms-field--error]="fieldError('producer_view_plan_fee')">
-            <label class="ms-label" for="fee-view">
-              {{ 'admin.marketplaceSettings.feeViewPlan' | translate }}
-              <span class="ms-label__unit">RWF</span>
-            </label>
-            <input id="fee-view" class="ms-input" type="number" min="1" formControlName="producer_view_plan_fee" />
-            @if (fieldError('producer_view_plan_fee')) {
-              <span class="ms-error">{{ 'admin.marketplaceSettings.feeMin' | translate }}</span>
-            }
+        </section>
+
+        <section class="ik-card settings-card" aria-labelledby="sectionProducerPlans-heading">
+          <div class="settings-heading">
+            <h2 id="sectionProducerPlans-heading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-7 4h7v4h-7zM7 5V3h10"/></svg> {{ 'admin.marketplaceSettings.sectionProducerPlans' | translate }}</h2>
+            <app-admin-info panelId="marketplace-sectionProducerPlans-info" topicKey="admin.marketplaceSettings.sectionProducerPlans" [largeTarget]="true">
+              {{ 'admin.marketplaceSettings.sectionProducerPlansDesc' | translate }}
+            </app-admin-info>
           </div>
-        </div>
-      </section>
-
-      <!-- Casting call fee (per call, without the Full plan) -->
-      <section class="ms-section">
-        <div class="ms-section__heading">
-          <h2 class="ms-section__title">
-            <span class="ms-section__icon" aria-hidden="true">📢</span>
-            {{ 'admin.marketplaceSettings.sectionCasting' | translate }}
-          </h2>
-          <app-admin-info panelId="marketplace-sectionCasting-info" topicKey="admin.marketplaceSettings.sectionCasting">
-            {{ 'admin.marketplaceSettings.sectionCastingDesc' | translate }}
-          </app-admin-info>
-        </div>
-
-        <div class="ms-fields">
-          <div class="ms-field" [class.ms-field--error]="fieldError('casting_announcement_fee')">
-            <label class="ms-label" for="fee-casting">
-              {{ 'admin.marketplaceSettings.feeCasting' | translate }}
-              <span class="ms-label__unit">RWF</span>
-            </label>
-            <input id="fee-casting" class="ms-input" type="number" min="1" formControlName="casting_announcement_fee" />
-            @if (fieldError('casting_announcement_fee')) {
-              <span class="ms-error">{{ 'admin.marketplaceSettings.feeMin' | translate }}</span>
-            }
+          <div class="settings-fields">
+            <div class="settings-field">
+              <label for="fee-full">{{ 'admin.marketplaceSettings.feeFullPlan' | translate }} <span class="settings-unit">RWF</span></label>
+              <input id="fee-full" class="ik-control" type="number" min="1" step="1" formControlName="producer_full_plan_fee"
+                     [attr.aria-invalid]="fieldError('producer_full_plan_fee') || null"
+                     [attr.aria-describedby]="fieldError('producer_full_plan_fee') ? 'fee-full-error' : null" />
+              @if (fieldError('producer_full_plan_fee')) {
+                <p id="fee-full-error" class="settings-error" role="alert">{{ 'admin.marketplaceSettings.feeMin' | translate }}</p>
+              }
+            </div>
+            <div class="settings-field">
+              <label for="fee-view">{{ 'admin.marketplaceSettings.feeViewPlan' | translate }} <span class="settings-unit">RWF</span></label>
+              <input id="fee-view" class="ik-control" type="number" min="1" step="1" formControlName="producer_view_plan_fee"
+                     [attr.aria-invalid]="fieldError('producer_view_plan_fee') || null"
+                     [attr.aria-describedby]="fieldError('producer_view_plan_fee') ? 'fee-view-error' : null" />
+              @if (fieldError('producer_view_plan_fee')) {
+                <p id="fee-view-error" class="settings-error" role="alert">{{ 'admin.marketplaceSettings.feeMin' | translate }}</p>
+              }
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Talent video limits -->
-      <section class="ms-section">
-        <div class="ms-section__heading">
-          <h2 class="ms-section__title">
-            <span class="ms-section__icon" aria-hidden="true">📏</span>
-            {{ 'admin.marketplaceSettings.sectionLimits' | translate }}
-          </h2>
-          <app-admin-info panelId="marketplace-sectionLimits-info" topicKey="admin.marketplaceSettings.sectionLimits">
-            {{ 'admin.marketplaceSettings.sectionLimitsDesc' | translate }}
-          </app-admin-info>
-        </div>
-        <div class="ms-fields">
-          <div class="ms-field" [class.ms-field--error]="fieldError('talent_video_max_mb')">
-            <label class="ms-label" for="max-mb">{{ 'admin.marketplaceSettings.maxSize' | translate }} <span class="ms-label__unit">MB</span></label>
-            <input id="max-mb" class="ms-input" type="number" min="1" max="4096" formControlName="talent_video_max_mb" />
-            @if (fieldError('talent_video_max_mb')) { <span class="ms-error">{{ 'admin.marketplaceSettings.maxSizeRange' | translate }}</span> }
+        <section class="ik-card settings-card" aria-labelledby="sectionCasting-heading">
+          <div class="settings-heading">
+            <h2 id="sectionCasting-heading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h4l12-5v14L7 14H3zM7 14l2 6h3l-2-5M22 9v6"/></svg> {{ 'admin.marketplaceSettings.sectionCasting' | translate }}</h2>
+            <app-admin-info panelId="marketplace-sectionCasting-info" topicKey="admin.marketplaceSettings.sectionCasting" [largeTarget]="true">
+              {{ 'admin.marketplaceSettings.sectionCastingDesc' | translate }}
+            </app-admin-info>
           </div>
-          <div class="ms-field" [class.ms-field--error]="fieldError('talent_video_max_seconds')">
-            <label class="ms-label" for="max-seconds">{{ 'admin.marketplaceSettings.maxLength' | translate }} <span class="ms-label__unit">{{ 'admin.marketplaceSettings.seconds' | translate }}</span></label>
-            <input id="max-seconds" class="ms-input" type="number" min="10" max="3600" formControlName="talent_video_max_seconds" />
-            @if (fieldError('talent_video_max_seconds')) { <span class="ms-error">{{ 'admin.marketplaceSettings.maxLengthRange' | translate }}</span> }
+          <div class="settings-fields">
+            <div class="settings-field">
+              <label for="fee-casting">{{ 'admin.marketplaceSettings.feeCasting' | translate }} <span class="settings-unit">RWF</span></label>
+              <input id="fee-casting" class="ik-control" type="number" min="1" step="1" formControlName="casting_announcement_fee"
+                     [attr.aria-invalid]="fieldError('casting_announcement_fee') || null"
+                     [attr.aria-describedby]="fieldError('casting_announcement_fee') ? 'fee-casting-error' : null" />
+              @if (fieldError('casting_announcement_fee')) {
+                <p id="fee-casting-error" class="settings-error" role="alert">{{ 'admin.marketplaceSettings.feeMin' | translate }}</p>
+              }
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      @if (serverError()) { <p class="ms-error" role="alert">{{ serverError() }}</p> }
+        <section class="ik-card settings-card" aria-labelledby="sectionLimits-heading">
+          <div class="settings-heading">
+            <h2 id="sectionLimits-heading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 7h4m-4 5h4m-4 5h4M17 7h4m-4 5h4m-4 5h4"/></svg> {{ 'admin.marketplaceSettings.sectionLimits' | translate }}</h2>
+            <app-admin-info panelId="marketplace-sectionLimits-info" topicKey="admin.marketplaceSettings.sectionLimits" [largeTarget]="true">
+              {{ 'admin.marketplaceSettings.sectionLimitsDesc' | translate }}
+            </app-admin-info>
+          </div>
+          <div class="settings-fields">
+            <div class="settings-field">
+              <label for="max-mb">{{ 'admin.marketplaceSettings.maxSize' | translate }} <span class="settings-unit">MB</span></label>
+              <input id="max-mb" class="ik-control" type="number" min="1" max="4096" step="1" formControlName="talent_video_max_mb"
+                     [attr.aria-invalid]="fieldError('talent_video_max_mb') || null"
+                     [attr.aria-describedby]="fieldError('talent_video_max_mb') ? 'max-mb-error' : null" />
+              @if (fieldError('talent_video_max_mb')) {
+                <p id="max-mb-error" class="settings-error" role="alert">{{ 'admin.marketplaceSettings.maxSizeRange' | translate }}</p>
+              }
+            </div>
+            <div class="settings-field">
+              <label for="max-seconds">{{ 'admin.marketplaceSettings.maxLength' | translate }} <span class="settings-unit">{{ 'admin.marketplaceSettings.seconds' | translate }}</span></label>
+              <input id="max-seconds" class="ik-control" type="number" min="10" max="3600" step="1" formControlName="talent_video_max_seconds"
+                     [attr.aria-invalid]="fieldError('talent_video_max_seconds') || null"
+                     [attr.aria-describedby]="fieldError('talent_video_max_seconds') ? 'max-seconds-error' : null" />
+              @if (fieldError('talent_video_max_seconds')) {
+                <p id="max-seconds-error" class="settings-error" role="alert">{{ 'admin.marketplaceSettings.maxLengthRange' | translate }}</p>
+              }
+            </div>
+          </div>
+        </section>
+      </fieldset>
 
-      <!-- Actions -->
-      <div class="ms-actions">
-        <button type="submit" class="ms-btn ms-btn--primary" [disabled]="saving() || form.invalid || form.pristine">
-          @if (saving()) {
-            <span class="ms-spinner ms-spinner--sm" aria-hidden="true"></span>
-          }
+      @if (serverError(); as error) {
+        <p class="action-notice__msg action-notice__msg--error settings-save-error" role="alert">{{ error | translate }}</p>
+      }
+      <div class="settings-actions">
+        <button type="submit" class="ik-button ik-button--primary" [disabled]="!canSave">
           {{ (saving() ? 'admin.marketplaceSettings.saving' : 'admin.marketplaceSettings.save') | translate }}
         </button>
-        <p class="ms-note">{{ 'admin.marketplaceSettings.cacheNote' | translate }}</p>
+        <p class="settings-muted">{{ 'admin.marketplaceSettings.cacheNote' | translate }}</p>
       </div>
-
     </form>
   }
-
 </div>

@@ -39,12 +39,13 @@ const URL = `${environment.apiUrl}/admin/dashboard/platform-settings/`;
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, TranslatePipe, AdminSectionTabsComponent],
   templateUrl: './admin-platform-settings.component.html',
-  styleUrl: '../payments/admin-payments.component.scss',
+  styleUrl: '../../shared/styles/admin-settings.scss',
 })
 export class AdminPlatformSettingsComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
+  private savedValues = '';
 
   loading = signal(true);
   loadError = signal<string | null>(null);
@@ -82,7 +83,7 @@ export class AdminPlatformSettingsComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.saving() || this.loadError()) { this.form.markAllAsTouched(); return; }
+    if (!this.canSave) return;
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.saveError.set(null);
@@ -91,16 +92,24 @@ export class AdminPlatformSettingsComponent implements OnInit {
       // An empty tax field means "not set" — never 0 by accident.
       tax_rate_percent: v.tax_rate_percent === null || (v.tax_rate_percent as unknown) === '' ? null : v.tax_rate_percent,
     }).subscribe({
-      next: ({ settings }) => {
+      next: ({ settings, environment: env }) => {
         this.apply(settings);
+        this.env.set(env);
         this.saving.set(false);
         this.toast.success('admin.platformSettings.saved');
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.saveError.set(firstFieldError(err) ?? apiErrorMessage(err) ?? 'admin.platformSettings.saveFailed');
+        const message = firstFieldError(err) ?? apiErrorMessage(err) ?? 'admin.platformSettings.saveFailed';
+        this.saveError.set(message);
+        this.toast.error(message);
       },
     });
+  }
+
+  get canSave(): boolean {
+    return !this.loading() && !this.loadError() && !this.saving() && this.form.valid
+      && JSON.stringify(this.form.getRawValue()) !== this.savedValues;
   }
 
   invalid(name: string): boolean {
@@ -116,6 +125,7 @@ export class AdminPlatformSettingsComponent implements OnInit {
       payout_minimum: s.payout_minimum,
       payout_day: s.payout_day,
     });
+    this.savedValues = JSON.stringify(this.form.getRawValue());
     this.meta.set({ updated_at: s.updated_at, updated_by: s.updated_by });
   }
 }
