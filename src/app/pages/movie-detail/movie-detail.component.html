@@ -175,7 +175,7 @@
           @for (similar of similarMovies(); track similar.id) {
             <button class="similar-card" (click)="goToMovie(similar.id)">
               <div class="similar-poster">
-                <img [src]="similar.thumbnail_url" [alt]="similar.title || similar.name" loading="lazy" />
+                <app-movie-poster [src]="similar.thumbnail_url" />
                 <span class="similar-badge ik-quality-badge">HD</span>
               </div>
               <p class="similar-name">{{ similar.title || similar.name }}</p>
@@ -211,7 +211,7 @@
         @for (m of moreFromProducer(); track m.id) {
           <button class="mf-card" (click)="goToMovie(m.id)">
             <div class="mf-poster">
-              <img [src]="m.thumbnail_url" [alt]="m.title" loading="lazy" />
+              <app-movie-poster [src]="m.thumbnail_url" />
               <div class="mf-overlay">
                 <div class="mf-play" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="white"><path d="M8 5v14l11-7z"/></svg>

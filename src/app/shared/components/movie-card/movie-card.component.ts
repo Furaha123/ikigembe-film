@@ -1,3 +1,4 @@
+import { MoviePosterComponent } from '../movie-poster/movie-poster.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
@@ -6,7 +7,7 @@ import { IVideoContent } from '../../models/video-content.interface';
 
 @Component({
   selector: 'app-movie-card',
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [MoviePosterComponent, DecimalPipe, TranslatePipe],
   templateUrl: './movie-card.component.html',
   styleUrl: './movie-card.component.scss',
 })

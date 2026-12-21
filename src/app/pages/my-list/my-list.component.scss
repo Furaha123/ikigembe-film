@@ -115,14 +115,7 @@
   border-radius: 8px;
   overflow: hidden;
   aspect-ratio: 2 / 3;
-  background: var(--ik-surface);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
+  --movie-poster-background: var(--ik-surface);
 
   .hd-badge {
     position: absolute;

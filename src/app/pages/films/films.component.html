@@ -83,9 +83,7 @@
           <li>
             <a class="film-card" [routerLink]="['/movie', m.id]">
               <span class="film-card__media">
-                @if (m.thumbnail_url) {
-                  <img [src]="m.thumbnail_url" alt="" loading="lazy" decoding="async" (error)="poster.hidden = true" #poster />
-                }
+                <app-movie-poster [src]="m.thumbnail_url" />
                 <span class="film-card__gradient" aria-hidden="true"></span>
                 @if (+m.price === 0 || m.has_free_preview) {
                   <span class="film-card__badge film-card__badge--free">{{ 'films.free' | translate }}</span>

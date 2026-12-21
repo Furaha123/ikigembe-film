@@ -1,3 +1,4 @@
+import { MoviePosterComponent } from '../../shared/components/movie-poster/movie-poster.component';
 import { Component, OnInit, inject, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,7 +30,7 @@ import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.d
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent, AdSlotComponent, ShareButtonComponent, ReportButtonComponent],
+  imports: [MoviePosterComponent, ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent, AdSlotComponent, ShareButtonComponent, ReportButtonComponent],
   templateUrl: './movie-detail.component.html',
   styleUrls: ['./movie-detail.component.scss']
 })

@@ -77,14 +77,13 @@
 }
 
 .film-card {
-  @include movie-card.shell;
+  @include movie-card.shell($height: auto);
   @include movie-card.hover;
   color: inherit;
   text-decoration: none;
   &:focus-visible { outline: 2px solid brand.$gold; outline-offset: 2px; }
 
   &--skeleton {
-    height: auto;
     animation: pulse 1.4s ease-in-out infinite;
 
     &:hover { transform: none; box-shadow: none; }
@@ -101,19 +100,9 @@
 
 .film-card__media {
   @include movie-card.media;
-  background: linear-gradient(135deg, #1a1a20, #111116);
+  --movie-poster-transition: transform 0.35s ease-out;
 
-  img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    background: #202024;
-    transition: transform .35s ease-out;
-  }
-
-  .film-card:hover & img { transform: scale(1.06); }
+  .film-card:hover & { --movie-poster-transform: scale(1.06); }
 }
 
 .film-card__gradient { @include movie-card.gradient; }
@@ -206,6 +195,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .film-card, .film-card__media img, .film-card__play { transition: none; }
+  .film-card, .film-card__play { transition: none; }
+  .film-card__media { --movie-poster-transition: none; }
   .film-card--skeleton { animation: none; }
 }

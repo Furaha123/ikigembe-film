@@ -1,3 +1,4 @@
+import { MoviePosterComponent } from '../../../shared/components/movie-poster/movie-poster.component';
 import { ProfileAvatarComponent } from '../../../shared/components/profile-avatar.component';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 import {
@@ -21,7 +22,7 @@ import { ProducerUpgradeDialogComponent } from '../../../shared/components/produ
 
 @Component({
   selector: 'app-header',
-  imports: [ProfileAvatarComponent, LanguageSwitcherComponent, RouterLink, RouterLinkActive, CommonModule, TranslatePipe, ProducerUpgradeDialogComponent],
+  imports: [MoviePosterComponent, ProfileAvatarComponent, LanguageSwitcherComponent, RouterLink, RouterLinkActive, CommonModule, TranslatePipe, ProducerUpgradeDialogComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })

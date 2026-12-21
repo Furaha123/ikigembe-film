@@ -1,3 +1,4 @@
+import { MoviePosterComponent } from '../../shared/components/movie-poster/movie-poster.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -14,7 +15,7 @@ import { classifyStreamError, StreamDenial } from '../../shared/utils/stream-err
 @Component({
   selector: 'app-my-list',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent],
+  imports: [MoviePosterComponent, CommonModule, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent],
   templateUrl: './my-list.component.html',
   styleUrls: ['./my-list.component.scss']
 })
