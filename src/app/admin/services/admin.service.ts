@@ -117,8 +117,8 @@ export class AdminService {
     return params;
   }
 
-  suspendUser(id: number): Observable<unknown> {
-    return this.http.post(`${BASE}/admin/dashboard/users/${id}/suspend/`, {});
+  suspendUser(id: number): Observable<{ is_active: boolean }> {
+    return this.http.post<{ is_active: boolean }>(`${BASE}/admin/dashboard/users/${id}/suspend/`, {});
   }
 
   deleteUser(id: number): Observable<unknown> {
@@ -138,8 +138,10 @@ export class AdminService {
   }
 
   /** Lifts a suspension. Producers aren't approved by admins: they complete their profile and sign the agreement. */
-  reactivateProducer(id: number): Observable<unknown> {
-    return this.http.post(`${BASE}/admin/dashboard/producers/${id}/reactivate/`, {});
+  reactivateProducer(id: number): Observable<{ profile_complete?: boolean; contract_signed?: boolean }> {
+    return this.http.post<{ profile_complete?: boolean; contract_signed?: boolean }>(
+      `${BASE}/admin/dashboard/producers/${id}/reactivate/`, {},
+    );
   }
 
   suspendProducer(id: number, reason?: string): Observable<unknown> {

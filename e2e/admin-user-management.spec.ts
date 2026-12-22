@@ -1,6 +1,32 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './support/session';
 
+test('switching directory tabs fetches each destination once without reloading the profile', async ({ page }) => {
+  await signIn(page, 'admin');
+  await page.goto('/admin/users');
+  await expect(page.getByRole('row', { name: /Paul Producer/ })).toBeVisible();
+
+  const requests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'GET' && ['/api/auth/me/', '/api/admin/dashboard/users/', '/api/admin/dashboard/producers/'].includes(path)) {
+      requests.push(path);
+    }
+  });
+
+  const producers = page.locator('app-admin-producers');
+  const producer = producers.getByRole('row', { name: /Paul Producer/ });
+  await page.locator('app-admin-section-tabs a[href="/admin/producers"]').click();
+  await expect(producer).toBeVisible();
+  await producers.getByRole('button', { name: /^Suspended/ }).click();
+  await expect(producers.getByText('No producers match this filter.')).toBeVisible();
+  await producers.getByRole('button', { name: /^Ready/ }).click();
+  await expect(producer).toBeVisible();
+  await producers.locator('app-admin-section-tabs a[href="/admin/users"]').click();
+  await expect(page.locator('app-admin-users').getByRole('row', { name: /Paul Producer/ })).toBeVisible();
+  expect(requests).toEqual(['/api/admin/dashboard/producers/', '/api/admin/dashboard/users/']);
+});
+
 test('staff can filter the user directory and create a platform admin', async ({ page }) => {
   await signIn(page, 'admin');
   await page.goto('/admin/users');

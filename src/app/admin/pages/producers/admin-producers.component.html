@@ -9,7 +9,7 @@
       <p>{{ 'admin.producers.subtitle' | translate }}</p>
     </div>
     <div class="header-actions">
-      <button class="export-btn" (click)="exportToCSV()" [disabled]="isLoading()">
+      <button class="export-btn" (click)="exportToCSV()" [disabled]="isLoading() || loadFailed()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         {{ 'admin.producers.exportCsv' | translate }}
       </button>
@@ -50,6 +50,11 @@
   @if (isLoading()) {
     <div class="table-skeleton">
       @for (i of [1,2,3,4]; track i) { <div class="row-skeleton"></div> }
+    </div>
+  } @else if (loadFailed()) {
+    <div class="panel-empty" role="alert">
+      {{ 'admin.producers.listFailed' | translate }}
+      <button type="button" class="export-btn" (click)="loadProducers()">{{ 'admin.users.retry' | translate }}</button>
     </div>
   } @else {
     <div class="table-wrap">
@@ -97,6 +102,8 @@
                 </button>
               </td>
             </tr>
+          } @empty {
+            <tr><td colspan="5" class="panel-empty">{{ 'admin.producers.listEmpty' | translate }}</td></tr>
           }
         </tbody>
       </table>

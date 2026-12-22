@@ -3,7 +3,7 @@ import { Component, HostListener, inject, signal, computed, effect } from '@angu
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { switchMap, timer } from 'rxjs';
+import { of, switchMap, timer } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminPermissionState } from '../../../core/access/admin-permission-state';
 import { ADMIN_ASSIGN, ADMIN_CREATE } from '../../../core/access/admin-access';
@@ -58,6 +58,7 @@ export class AdminUsersComponent {
   });
 
   constructor() {
+    let previousSearch = '';
     effect(onCleanup => {
       const filters = this.filters();
       const page = this.page();
@@ -65,7 +66,9 @@ export class AdminUsersComponent {
       this.refresh();
       this.isLoading.set(true);
       this.loadFailed.set(false);
-      const subscription = timer(200).pipe(
+      const searchChanged = filters.search !== previousSearch;
+      previousSearch = filters.search;
+      const subscription = (searchChanged ? timer(200) : of(0)).pipe(
         switchMap(() => this.adminService.getUsers(filters, page, pageSize)),
       ).subscribe({
         next: data => {
@@ -179,10 +182,10 @@ export class AdminUsersComponent {
     if (id === null) return;
     this.actionId.set(id);
     this.adminService.suspendUser(id).subscribe({
-      next: () => {
-        this.toast.success('feedback.accountSuspended');
+      next: ({ is_active }) => {
+        this.toast.success(is_active ? 'feedback.accountReactivated' : 'feedback.accountSuspended');
         this.reload();
-        if (this.detailUser()?.id === id) this.detailUser.update(u => u ? { ...u, is_active: false } : u);
+        this.detailUser.update(user => user?.id === id ? { ...user, is_active } : user);
         this.actionId.set(null);
         this.confirmSuspendId.set(null);
       },

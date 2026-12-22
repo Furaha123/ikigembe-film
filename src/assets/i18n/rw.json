@@ -2086,6 +2086,8 @@
       "reactivate": "Reactivate",
       "studio": "Studio",
       "noFilms": "No films submitted yet.",
+      "listEmpty": "Nta mutunganyafilime uhuye n’iyi nyunguruzo.",
+      "listFailed": "Ntibyashobotse kwerekana abatunganyafilime.",
       "documentsFailed": "Could not load the documents. Please try again.",
       "ready": "Ready",
       "incomplete": "Setup incomplete",

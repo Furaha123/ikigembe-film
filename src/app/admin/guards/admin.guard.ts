@@ -12,6 +12,13 @@ export const adminGuard: CanActivateChildFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (!auth.isLoggedIn()) return loginRedirect(router, state.url);
+  const directoryRoutes = ['/admin/users', '/admin/producers'];
+  const path = (url: string) => url.split(/[?#]/, 1)[0];
+  if (directoryRoutes.includes(path(router.url)) && directoryRoutes.includes(path(state.url))
+      && canOpenAdminRoute(state.url, auth.adminPermissions())) {
+    // The destination list checks current authorization on the server.
+    return true;
+  }
   return auth.refreshProfile().pipe(map(() => {
     const permissions = auth.adminPermissions();
     if (canOpenAdminRoute(state.url, permissions)) return true;

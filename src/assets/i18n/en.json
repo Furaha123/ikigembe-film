@@ -2086,6 +2086,8 @@
       "reactivate": "Reactivate",
       "studio": "Studio",
       "noFilms": "No films submitted yet.",
+      "listEmpty": "No producers match this filter.",
+      "listFailed": "Could not load the producers.",
       "documentsFailed": "Could not load the documents. Please try again.",
       "ready": "Ready",
       "incomplete": "Setup incomplete",

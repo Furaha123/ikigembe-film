@@ -1,5 +1,6 @@
 import { ToastService } from '../../../shared/services/toast.service';
-import { Component, HostListener, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, OnInit, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -26,10 +27,12 @@ export class AdminProducersComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
 
   producers     = signal<ProducerItem[]>([]);
   statusFilter  = signal<'all' | ProducerListStatus>('all');
   isLoading     = signal(true);
+  loadFailed    = signal(false);
   actionId      = signal<number | null>(null);
 
   filteredProducers = computed(() => {
@@ -38,8 +41,12 @@ export class AdminProducersComponent implements OnInit {
     return this.producers().filter(p => this.producerStatus(p) === filter);
   });
 
-  filterCount = (f: ProducerListStatus) =>
-    this.producers().filter(p => this.producerStatus(p) === f).length;
+  private readonly statusCounts = computed(() => {
+    const counts = { ready: 0, incomplete: 0, suspended: 0 };
+    for (const producer of this.producers()) counts[this.producerStatus(producer)]++;
+    return counts;
+  });
+  filterCount = (status: ProducerListStatus) => this.statusCounts()[status];
 
   ngOnInit() {
     this.loadProducers();
@@ -47,9 +54,10 @@ export class AdminProducersComponent implements OnInit {
 
   loadProducers() {
     this.isLoading.set(true);
-    this.adminService.getProducers().subscribe({
+    this.loadFailed.set(false);
+    this.adminService.getProducers().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => { this.producers.set(data); this.isLoading.set(false); },
-      error: () => this.isLoading.set(false),
+      error: () => { this.loadFailed.set(true); this.isLoading.set(false); },
     });
   }
 
@@ -79,10 +87,17 @@ export class AdminProducersComponent implements OnInit {
     this.closeMenu();
     this.actionId.set(id);
     this.adminService.reactivateProducer(id).subscribe({
-      next: () => {
+      next: (setup) => {
         this.toast.success('feedback.accountReactivated');
-        this.producers.update(list => list.map(p => p.id === id
-          ? { ...p, is_active: true, status: p.profile_complete && p.contract_signed ? 'ready' : 'incomplete' } : p));
+        this.producers.update(list => list.map(producer => {
+          if (producer.id !== id) return producer;
+          const profile_complete = setup.profile_complete ?? producer.profile_complete;
+          const contract_signed = setup.contract_signed ?? producer.contract_signed;
+          return {
+            ...producer, profile_complete, contract_signed, is_active: true, suspension_reason: null,
+            status: profile_complete && contract_signed ? 'ready' : 'incomplete',
+          };
+        }));
         if (this.detailReport()?.producer.id === id) this.openDetail(id);
         this.actionId.set(null);
       },
