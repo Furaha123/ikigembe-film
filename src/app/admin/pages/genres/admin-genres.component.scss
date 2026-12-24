@@ -28,7 +28,20 @@ $muted: #888;
   &:hover:not(:disabled) { background: #ab893c; border-color: #ab893c; }
 }
 .btn.ghost { color: #c3a250; }
-.genre-delete-dialog { width: min(440px, calc(100vw - 2rem)); box-sizing: border-box; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1.5rem; background: #18181b; border: 1px solid #27272a; border-radius: .75rem; color: #fafafa;
+.genre-delete-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 2rem));
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 1.5rem;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: .75rem;
+  color: #fafafa;
   h2 { margin: 0 0 .75rem; font-size: 1.125rem; overflow-wrap: anywhere; }
   p { color: #a1a1aa; font-size: .875rem; line-height: 1.6; }
   .warn { color: #c3a250; }
