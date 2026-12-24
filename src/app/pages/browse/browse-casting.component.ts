@@ -5,7 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActorMarketplaceService } from '../../shared/services/actor-marketplace.service';
 import { CastingCall } from '../../shared/models/marketplace.interface';
-import { castingIsOpen } from '../../shared/utils/marketplace-status';
+import { castingIsOpen, castingReference } from '../../shared/utils/marketplace-status';
 
 @Component({
   selector: 'app-browse-casting',
@@ -30,20 +30,24 @@ import { castingIsOpen } from '../../shared/utils/marketplace-status';
         <div class="casting__grid">
           @for (call of calls(); track call.id) {
             <a class="casting__card" [routerLink]="['/casting', call.id]"
-               [attr.aria-label]="('home.castingPosters.apply' | translate) + ': ' + call.description">
+               [attr.aria-label]="('home.castingPosters.apply' | translate) + ': ' + reference(call)">
               <div class="casting__media">
                 @if (call.poster_url && !brokenPosters().has(call.id)) {
-                  <img [src]="call.poster_url" alt="" loading="lazy" (error)="posterFailed(call.id)" />
+                  <img [src]="call.poster_url" [alt]="('marketplace.postCasting.posterTitle' | translate) + ' · ' + reference(call)" loading="lazy" (error)="posterFailed(call.id)" />
                 } @else {
                   <div class="casting__placeholder" aria-hidden="true"><span>◈</span></div>
                 }
               </div>
               <div class="casting__content">
+                <p><strong>{{ reference(call) }}</strong>
+                  @if (call.producer_name || call.studio_name) { · {{ call.producer_name || call.studio_name }} }
+                </p>
                 <p class="casting__deadline">{{ 'marketplace.casting.deadline' | translate }}
-                  <time [attr.datetime]="call.deadline_at">{{ call.deadline_at | date:'mediumDate' }}</time>
+                  <time [attr.datetime]="call.deadline_at">{{ call.deadline_at | date:'mediumDate':'+0200' }}</time>
                 </p>
                 <div class="casting__reveal">
-                  <p class="casting__description">{{ call.description }}</p>
+                  @if (call.title && call.title !== reference(call)) { <strong>{{ call.title }}</strong> }
+                  @if (call.description) { <p class="casting__description">{{ call.description }}</p> }
                   <span class="casting__action">{{ 'home.castingPosters.apply' | translate }} <span aria-hidden="true">→</span></span>
                 </div>
               </div>
@@ -58,6 +62,7 @@ import { castingIsOpen } from '../../shared/utils/marketplace-status';
   styleUrl: './browse-casting.component.scss',
 })
 export class BrowseCastingComponent implements OnInit {
+  readonly reference = castingReference;
   readonly title = input('');
   private readonly marketplace = inject(ActorMarketplaceService);
   private readonly destroy = inject(DestroyRef);

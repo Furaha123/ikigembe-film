@@ -33,38 +33,6 @@
             <h2 id="cw-details" class="sr-only" #stepHeading tabindex="-1">{{ 'marketplace.postCasting.simpleDetails' | translate }}</h2>
             <form [formGroup]="details" (ngSubmit)="next()" novalidate>
               <div class="mk-form cw-essential-fields">
-                <div class="mk-field mk-field--wide">
-                  <label for="cw-desc">{{ 'marketplace.postCasting.projectDescription' | translate }} *</label>
-                  <textarea id="cw-desc" formControlName="description" rows="6" maxlength="5000" required (input)="persist()"
-                    [placeholder]="'marketplace.postCasting.simpleDescriptionPlaceholder' | translate"
-                    [attr.aria-invalid]="details.controls.description.invalid && details.controls.description.touched"
-                    aria-describedby="cw-desc-hint cw-desc-err"></textarea>
-                  <div class="cw-field-meta">
-                    <span id="cw-desc-hint" class="mk-hint">{{ 'marketplace.postCasting.simpleDescriptionHint' | translate }}</span>
-                    <span class="mk-hint cw-character-count" aria-hidden="true">{{ details.controls.description.value.length | number }} / 5,000</span>
-                  </div>
-                  @if (details.controls.description.invalid && details.controls.description.touched) {
-                    <p id="cw-desc-err" class="mk-error">{{ 'marketplace.postCasting.descriptionRequired' | translate }}</p>
-                  }
-                </div>
-                <!-- Application deadline -->
-                <div class="mk-field">
-                  <label for="cw-deadline">{{ 'marketplace.postCasting.deadline' | translate }} *</label>
-                  <input id="cw-deadline" type="datetime-local" required formControlName="deadline_at" [min]="editingLive() ? originalDeadline : minDeadline" (input)="persist()"
-                         [attr.aria-invalid]="details.controls.deadline_at.invalid && details.controls.deadline_at.touched"
-                         aria-describedby="cw-deadline-hint cw-deadline-err" />
-                  <span id="cw-deadline-hint" class="mk-hint">{{ (!editingLive() ? 'marketplace.postCasting.deadlineHint'
-                    : deadlineExtended() ? 'marketplace.postCasting.deadlineLocked' : 'marketplace.postCasting.deadlineExtendOnce') | translate }}</span>
-                  @if (details.controls.deadline_at.touched && details.controls.deadline_at.hasError('required')) {
-                    <p id="cw-deadline-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
-                  } @else if (details.controls.deadline_at.touched && details.controls.deadline_at.hasError('past')) {
-                    <p id="cw-deadline-err" class="mk-error">{{ 'marketplace.producerCasting.deadlineFuture' | translate }}</p>
-                  } @else if (details.controls.deadline_at.touched && details.controls.deadline_at.hasError('earlier')) {
-                    <p id="cw-deadline-err" class="mk-error">{{ 'marketplace.postCasting.deadlineOnlyLater' | translate }}</p>
-                  }
-                </div>
-
-
                 <div class="mk-field cw-poster-field">
                   <label for="cw-poster">{{ 'marketplace.postCasting.posterTitle' | translate }} *</label>
                   <div class="cw-dropzone" [class.cw-dropzone--over]="posterDragOver()" [attr.aria-disabled]="posterUploading() || saving()"
@@ -90,6 +58,22 @@
                     @if (posterUploading()) { <p class="mk-muted">{{ 'marketplace.postCasting.posterUploading' | translate }}</p> }
                     @if (posterError()) { <p class="mk-error" role="alert">{{ posterError()! | translate }}</p> }
                   </div>
+                </div>
+                <!-- Application deadline -->
+                <div class="mk-field">
+                  <label for="cw-deadline">{{ 'marketplace.postCasting.deadline' | translate }} (Africa/Kigali) *</label>
+                  <input id="cw-deadline" type="datetime-local" required formControlName="deadline_at" [min]="editingLive() ? originalDeadline : minDeadline" (input)="persist()"
+                         [attr.aria-invalid]="details.controls.deadline_at.invalid && details.controls.deadline_at.touched"
+                         aria-describedby="cw-deadline-hint cw-deadline-err" />
+                  <span id="cw-deadline-hint" class="mk-hint">{{ (!editingLive() ? 'marketplace.postCasting.deadlineHint'
+                    : deadlineExtended() ? 'marketplace.postCasting.deadlineLocked' : 'marketplace.postCasting.deadlineExtendOnce') | translate }}</span>
+                  @if (details.controls.deadline_at.touched && details.controls.deadline_at.hasError('required')) {
+                    <p id="cw-deadline-err" class="mk-error">{{ 'marketplace.errors.required' | translate }}</p>
+                  } @else if (details.controls.deadline_at.touched && details.controls.deadline_at.hasError('past')) {
+                    <p id="cw-deadline-err" class="mk-error">{{ 'marketplace.producerCasting.deadlineFuture' | translate }}</p>
+                  } @else if (details.controls.deadline_at.touched && details.controls.deadline_at.hasError('earlier')) {
+                    <p id="cw-deadline-err" class="mk-error">{{ 'marketplace.postCasting.deadlineOnlyLater' | translate }}</p>
+                  }
                 </div>
               </div>
               <div class="mk-actions">
@@ -125,8 +109,7 @@
               <button type="button" class="mk-btn mk-btn--ghost" (click)="editSection('details')">{{ 'marketplace.wizard.edit' | translate }}</button>
             </div>
             <dl class="mk-summary">
-              <dt>{{ 'marketplace.postCasting.deadline' | translate }}</dt><dd>{{ details.controls.deadline_at.value | date:'medium' }}</dd>
-              <dt>{{ 'marketplace.postCasting.projectDescription' | translate }}</dt><dd class="cw-description">{{ details.controls.description.value }}</dd>
+              <dt>{{ 'marketplace.postCasting.deadline' | translate }}</dt><dd>{{ details.controls.deadline_at.value.replace('T', ' ') }}</dd>
             </dl>
 
             @if (editingLive()) {

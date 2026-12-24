@@ -789,6 +789,7 @@
   },
   "marketplace": {
     "management": {
+      "applicants": "Applicants",
       "project": "Casting call",
       "deadline": "Application deadline",
       "published": "Published",
@@ -1031,6 +1032,7 @@
       "membershipNeeded": "Your actor membership is not active: new uploads and your place in the directory need it."
     },
     "casting": {
+      "viewPoster": "View full poster",
       "videosLoading": "Loading your talent videos…",
       "videoLoadFailed": "We could not check your videos. Try again.",
       "retryVideos": "Reload videos",
@@ -1112,7 +1114,7 @@
       "publish": "Pay and publish",
       "publishTitle": "Casting call announcement fee",
       "publishDesc": "Announcement fee. Your casting call is published as soon as the payment is confirmed.",
-      "viewApplications": "Applications",
+      "viewApplications": "View applications",
       "close": "Close call",
       "confirmClose": "Close this call to new applications?",
       "applicationsTitle": "Applications",
@@ -1131,6 +1133,8 @@
       "closedNotice": "Casting closed. It no longer accepts applications.",
       "publishedNotice": "Casting call published.",
       "pickCall": "Casting call",
+      "searchCalls": "Search by reference, publication date or title",
+      "noMatchingCalls": "No casting calls match your search.",
       "noPublishedCalls": "You don't have any published castings yet.",
       "reviewNote": "Reason",
       "editResend": "Edit & publish",
@@ -1334,16 +1338,12 @@
       "upload": "Upload video"
     },
     "postCasting": {
-      "simpleSubtitle": "Add a few notes, set a deadline and upload your casting poster.",
+      "simpleSubtitle": "Upload your casting poster and set the application deadline.",
       "simpleDetails": "Casting details",
       "projectDescription": "Project description",
-      "simpleDescriptionPlaceholder": "Project name\nAdd any extra notes or details for applicants…",
-      "simpleDescriptionHint": "Your first line becomes the listing title.",
       "posterRequirementsHint": "Put roles, ages, gender, location, languages and skills on your poster.",
-      "descriptionRequired": "Enter a project description (up to 5,000 characters).",
       "posterDropHint": "Drop your casting poster here, or choose an image.",
       "posterRequired": "Add a casting poster before continuing.",
-      "generalApplication": "General application — see project description",
       "title": "Post a casting",
       "editTitle": "Edit casting draft",
       "subtitle": "Describe the project and roles. Your casting is published after the announcement fee is paid.",

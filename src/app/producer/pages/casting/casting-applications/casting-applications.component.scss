@@ -1,2 +1,27 @@
 .apps-header__back { display: inline-flex; align-items: center; gap: .375rem; color: var(--ik-gold); margin-bottom: .5rem; }
 .apps-count { margin: 0 0 .75rem; font-size: .8125rem; }
+
+.app-picker { max-width: 40rem; margin-bottom: .75rem; }
+.app-picker summary { cursor: pointer; padding: .25rem; }
+.app-picker summary strong { margin-inline-start: .5rem; color: #c3a250; }
+.app-picker .mk-field { margin-top: .75rem; }
+.app-options { max-height: 18rem; overflow: auto; margin: .5rem 0 0; padding: .25rem; list-style: none; }
+.app-option {
+  display: flex; align-items: center; gap: .5rem; width: 100%; padding: .5rem;
+  background: transparent; color: inherit; border: 1px solid transparent; border-radius: .5rem;
+  text-align: start; font: inherit; cursor: pointer;
+}
+.app-option:hover, .app-option[aria-current] { border-color: #c3a250; background: rgb(195 162 80 / .1); }
+.app-option:focus-visible, .app-picker summary:focus-visible { outline: 2px solid #c3a250; outline-offset: -2px; }
+.app-option img, .app-option__placeholder {
+  flex: none; width: 2.5rem; aspect-ratio: 2 / 3; object-fit: contain; background: #111114;
+}
+.app-option__placeholder { display: grid; place-items: center; }
+.app-option__copy { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; font-size: .875rem; }
+.app-call { display: flex; gap: 1rem; margin-bottom: 1rem; align-items: start; }
+.app-call img { width: clamp(3rem, 14vw, 6rem); aspect-ratio: 2 / 3; object-fit: contain; background: #111114; }
+.app-call h2, .app-call p { margin: 0; }
+.app-call dl { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .5rem 0; }
+.app-call dt { font-size: .75rem; color: #a1a1aa; }
+.app-call dd { margin: 0; }
+.app-call p { margin-top: .5rem; }

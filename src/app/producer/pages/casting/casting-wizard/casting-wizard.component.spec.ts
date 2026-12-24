@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { CastingWizardComponent, toLocalInput } from './casting-wizard.component';
+import { kigaliInputToIso } from '../../../../shared/utils/film-status';
 import { CastingService } from '../../../services/casting.service';
 import { AuthService, UserProfile } from '../../../../core/services/auth.service';
 import { PaymentModalComponent } from '../../../../shared/components/payment-modal/payment-modal.component';
@@ -21,7 +22,7 @@ class PaymentModalStubComponent {
 const DEADLINE = toLocalInput(new Date(Date.now() + 7 * 86400000).toISOString());
 const saved = (over: Partial<CastingCall> = {}): CastingCall => ({
   id: 42, producer_id: 1, producer_name: 'Eric', studio_name: 'Studio', title: 'Inzira', description: 'Drama',
-  roles: ['Lead'], deadline_at: new Date(DEADLINE).toISOString(), status: 'draft', published_at: null,
+  roles: ['Lead'], deadline_at: kigaliInputToIso(DEADLINE)!, status: 'draft', published_at: null,
   payment_status: null, created_at: '', updated_at: '', ...over,
 });
 
@@ -49,7 +50,6 @@ describe('CastingWizardComponent (post casting)', () => {
     return file;
   };
   const fillToReview = () => {
-    type('#cw-desc', 'Inzira\nDrama in Musanze. Lead actor, 20–30. Shooting in December.');
     type('#cw-deadline', DEADLINE);
     choosePoster();
     click('marketplace.postCasting.reviewTitle');
@@ -60,7 +60,7 @@ describe('CastingWizardComponent (post casting)', () => {
     routeId = null;
     casting = jasmine.createSpyObj<CastingService>('CastingService', ['getCall', 'createCall', 'updateCall', 'purchaseCall', 'getQuote', 'publishWithPlan', 'uploadPoster']);
     casting.getQuote.and.returnValue(of({ amount: 20000, currency: 'RWF', access_days: null }));
-    casting.createCall.and.returnValue(of(saved()));
+    casting.createCall.and.returnValue(of(saved({ poster_url: '/poster.jpg' })));
     casting.updateCall.and.returnValue(of(saved()));
     casting.uploadPoster.and.returnValue(of(saved({ poster_url: '/poster.jpg' })));
     const auth = jasmine.createSpyObj<AuthService>('AuthService', ['getMe']);
@@ -86,21 +86,16 @@ describe('CastingWizardComponent (post casting)', () => {
     fixture.detectChanges();
   };
 
-  it('shows only description, deadline and poster inputs with two steps', () => {
+  it('shows only deadline and poster inputs with two steps', () => {
     create();
-    expect(el().querySelectorAll('form input, form textarea').length).toBe(3);
+    expect(el().querySelectorAll('form input, form textarea').length).toBe(2);
     expect(el().querySelector('#cw-title')).toBeNull();
     expect(el().querySelector('#cw-role-0')).toBeNull();
     expect(el().querySelectorAll('app-wizard-steps li').length).toBe(2);
   });
 
-  it('requires a nonblank description, a future deadline and a poster', () => {
+  it('requires a future Kigali deadline and a poster', () => {
     create();
-    type('#cw-desc', '   ');
-    type('#cw-deadline', DEADLINE);
-    cmp().next();
-    expect(casting.createCall).not.toHaveBeenCalled();
-    type('#cw-desc', 'Inzira');
     type('#cw-deadline', toLocalInput(new Date(Date.now() - 86400000).toISOString()));
     cmp().next();
     expect(casting.createCall).not.toHaveBeenCalled();
@@ -119,33 +114,30 @@ describe('CastingWizardComponent (post casting)', () => {
     expect(getComputedStyle(picker).minHeight).toBe('0px');
   });
 
-  it('derives API metadata and uploads the poster before review', () => {
+  it('sends only the poster and Kigali deadline for a new casting', () => {
     create();
     fillToReview();
-    const payload = casting.createCall.calls.mostRecent().args[0];
-    expect(payload.title).toBe('Inzira');
-    expect(payload.description).toContain('Lead actor, 20–30');
-    expect(payload.roles).toEqual(['marketplace.postCasting.generalApplication']);
-    expect(payload.deadline_at).toBe(new Date(DEADLINE).toISOString());
-    expect(casting.uploadPoster).toHaveBeenCalledTimes(1);
+    const payload = casting.createCall.calls.mostRecent().args[0] as FormData;
+    expect(payload.get('poster')).toEqual(jasmine.any(File));
+    expect(payload.get('deadline_at')).toBe(kigaliInputToIso(DEADLINE));
+    expect(payload.has('title')).toBeFalse();
+    expect(payload.has('description')).toBeFalse();
+    expect(casting.uploadPoster).not.toHaveBeenCalled();
     expect(cmp().step()).toBe('review');
-    cmp().back();
-    fixture.detectChanges();
-    expect(el().querySelector<HTMLTextAreaElement>('#cw-desc')!.value).toContain('Drama in Musanze');
   });
 
-  it('keeps the form and selected file available after an upload failure', () => {
-    casting.uploadPoster.and.returnValue(throwError(() => new Error('Upload failed')));
+  it('keeps the selected poster after a failed create and retries', () => {
+    casting.createCall.and.returnValue(throwError(() => new Error('Upload failed')));
     create();
     fillToReview();
     expect(cmp().step()).toBe('details');
-    expect(cmp().posterError()).toBeTruthy();
+    expect(cmp().saveError()).toBeTruthy();
     expect(cmp().posterPreview()).toContain('blob:');
     expect(casting.getQuote).not.toHaveBeenCalled();
-    casting.uploadPoster.and.returnValue(of(saved({ poster_url: '/poster.jpg' })));
+    casting.createCall.and.returnValue(of(saved({ poster_url: '/poster.jpg' })));
     cmp().next();
     expect(cmp().step()).toBe('review');
-    expect(casting.createCall).toHaveBeenCalledTimes(1);
+    expect(casting.createCall).toHaveBeenCalledTimes(2);
   });
 
   it('rejects unsupported and oversized posters', () => {
@@ -157,13 +149,15 @@ describe('CastingWizardComponent (post casting)', () => {
     expect(cmp().posterPreview()).toBeNull();
   });
 
-  it('restores a former roles draft into the description without a role builder', () => {
+  it('preserves metadata from a former local draft without exposing an editor', () => {
     TestBed.inject(DraftStoreService).save('casting:new', { step: 'roles', title: 'Saved project', description: 'Drama', roles: ['Lead', 'Supporting'] });
     create();
     expect(cmp().step()).toBe('details');
-    expect(cmp().details.controls.description.value).toContain('Saved project');
-    expect(cmp().details.controls.description.value).toContain('Supporting');
     expect(cmp().hasUnsavedChanges()).toBeTrue();
+    fillToReview();
+    const payload = casting.createCall.calls.mostRecent().args[0] as FormData;
+    expect(payload.get('title')).toBe('Saved project');
+    expect(payload.get('description')).toContain('Supporting');
   });
 
   it('saves the draft first, then opens the fee payment for that call', () => {
@@ -244,8 +238,7 @@ describe('CastingWizardComponent (post casting)', () => {
       casting.getCall.and.returnValue(of(live()));
       casting.updateCall.and.returnValue(of(live({ title: 'Inzira II' })));
       create();
-      expect(el().querySelector('#cw-desc')).not.toBeNull();
-      type('#cw-desc', 'Inzira II');
+      expect(el().querySelector('#cw-desc')).toBeNull();
       click('marketplace.postCasting.reviewTitle');
       expect(casting.getQuote).not.toHaveBeenCalled();
       expect(el().textContent).toContain('marketplace.postCasting.liveEditNote');
@@ -254,10 +247,7 @@ describe('CastingWizardComponent (post casting)', () => {
       click('marketplace.postCasting.saveChanges');
       const [id, payload] = casting.updateCall.calls.mostRecent().args;
       expect(id).toBe(42);
-      expect(payload.description).toBe('Inzira II');
-      expect(payload.title).toBe('Inzira');
-      expect(payload.roles).toEqual(['Lead']);
-      expect('deadline_at' in payload).toBeFalse();
+      expect(payload).toEqual({});
       expect(cmp().step()).toBe('result');
       expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'marketplace.postCasting.changesLive', tone: 'success' }));
     });
@@ -275,7 +265,7 @@ describe('CastingWizardComponent (post casting)', () => {
 
       toReview();
       click('marketplace.postCasting.saveChanges');
-      expect(casting.updateCall.calls.mostRecent().args[1].deadline_at).toBe(new Date(later).toISOString());
+      expect(casting.updateCall.calls.mostRecent().args[1].deadline_at).toBe(kigaliInputToIso(later)!);
     });
 
     it('locks the deadline once it has been extended', () => {

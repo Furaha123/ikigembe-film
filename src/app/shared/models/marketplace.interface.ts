@@ -163,6 +163,8 @@ export type CastingCallStatus = 'draft' | 'pending_review' | 'published' | 'reje
 export type CastingAvailabilityFilter = 'all' | 'open' | 'expired';
 
 export interface CastingCall {
+  reference?: string;
+  applicant_count?: number;
   id: number;
   producer_id: number;
   producer_name: string;
@@ -269,6 +271,7 @@ export interface CastingApplication {
   id: number;
   casting_call_id: number;
   casting_call_title: string;
+  casting_call_reference?: string;
   actor_id: number;
   stage_name: string | null;
   /** Actor profile contact details, when shared with the casting owner. */

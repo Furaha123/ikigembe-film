@@ -81,7 +81,7 @@ $surface: #18181b;
 }
 
 .cc-card__poster {
-  object-fit: cover;
+  object-fit: contain;
   transition: transform .3s ease, filter .3s ease;
 }
 

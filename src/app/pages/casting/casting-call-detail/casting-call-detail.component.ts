@@ -1,3 +1,4 @@
+import { castingReference } from '../../../shared/utils/marketplace-status';
 import { AdSlotComponent } from '../../../shared/components/ad-slot/ad-slot.component';
 import { ToastService } from '../../../shared/services/toast.service';
 import {
@@ -53,6 +54,7 @@ interface ApplyDraft {
   styleUrls: ['../../../shared/styles/marketplace-page.scss'],
 })
 export class CastingCallDetailComponent implements OnInit, OnDestroy {
+  readonly reference = castingReference;
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly marketplace = inject(ActorMarketplaceService);

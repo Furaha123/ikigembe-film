@@ -38,40 +38,59 @@
         @let state = publicationState(c);
         @let tone = calloutTone(state);
         <li>
-          <article class="casting-card grid grid-cols-[minmax(0,1fr)_36px] min-[1001px]:grid-cols-[minmax(0,1fr)_auto_36px] gap-3 min-[1001px]:gap-5 bg-[#18181b] border border-[#27272a] rounded-xl p-5 hover:border-[#3f3f46] focus-within:border-[#c3a250] transition-colors"
-                   [attr.aria-labelledby]="'casting-title-' + c.id">
-            <div class="casting-card__project flex min-w-0 items-start gap-3">
-              @if (c.poster_url) { <img [src]="c.poster_url" alt="" loading="lazy" class="cm-poster" /> }
-              @else { <span class="cm-poster cm-poster--empty" aria-hidden="true">▧</span> }
-              <div class="casting-card__copy min-w-0">
-                <h2 class="cm-name" [id]="'casting-title-' + c.id">{{ c.title }}</h2>
-                <p class="cm-excerpt line-clamp-2 text-sm text-zinc-400">{{ c.description }}</p>
-                @if (tone) {
-                  <details class="cm-notice" [class.cm-notice--danger]="tone === 'danger'">
-                    <summary>{{ 'marketplace.management.statusDetails' | translate }}</summary>
-                    <p>{{ 'marketplace.publication.' + state + 'Text' | translate }}</p>
-                    @if (c.review_note || c.removal_reason) { <p>{{ c.removal_reason || c.review_note }}</p> }
-                  </details>
+          <article class="casting-card" [attr.aria-labelledby]="'casting-title-' + c.id">
+            @if (c.poster_url) {
+              <a class="casting-card__poster" [href]="c.poster_url" target="_blank" rel="noopener"
+                [attr.aria-label]="('marketplace.casting.viewPoster' | translate) + ' · ' + reference(c)"
+                (click)="$event.preventDefault(); posterDialog.showModal()">
+                <img [src]="c.poster_url" alt="" loading="lazy" />
+              </a>
+              <dialog #posterDialog class="casting-poster-dialog" [attr.aria-label]="reference(c)">
+                <form method="dialog"><button class="mk-btn mk-btn--ghost">{{ 'marketplace.common.close' | translate }}</button></form>
+                @if (posterDialog.open) {
+                  <img [src]="c.poster_url" [alt]="('marketplace.postCasting.posterTitle' | translate) + ' · ' + reference(c)" />
                 }
-              </div>
+              </dialog>
+            } @else {
+              <span class="casting-card__poster" aria-hidden="true">▧</span>
+            }
+            <div class="casting-card__copy">
+              <h2 class="cm-name" [id]="'casting-title-' + c.id">{{ reference(c) }}</h2>
+              @if (c.title && c.title !== reference(c)) { <p class="cm-excerpt">{{ c.title }}</p> }
+              @if (tone) {
+                <details class="cm-notice" [class.cm-notice--danger]="tone === 'danger'">
+                  <summary>{{ 'marketplace.management.statusDetails' | translate }}</summary>
+                  <p>{{ 'marketplace.publication.' + state + 'Text' | translate }}</p>
+                  @if (c.review_note || c.removal_reason) { <p>{{ c.removal_reason || c.review_note }}</p> }
+                </details>
+              }
             </div>
             <div class="casting-card__meta flex flex-wrap items-center gap-x-5 gap-y-2">
               <span [class]="publicationClass(state)">{{ 'marketplace.publication.' + state | translate }}</span>
               <dl class="casting-card__dates">
                 <div>
                   <dt>{{ 'marketplace.management.deadline' | translate }}</dt>
-                  <dd><time [attr.datetime]="c.deadline_at">{{ c.deadline_at | date:'mediumDate' }} <span class="casting-card__time">{{ c.deadline_at | date:'shortTime' }}</span></time></dd>
+                  <dd><time [attr.datetime]="c.deadline_at">{{ c.deadline_at | date:'mediumDate':'+0200' }} <span class="casting-card__time">{{ c.deadline_at | date:'shortTime':'+0200' }}</span></time></dd>
                 </div>
-                @if (c.published_at) {
+                @if (c.status !== 'draft' && c.published_at) {
                   <div>
                     <dt>{{ 'marketplace.management.published' | translate }}</dt>
-                    <dd><time [attr.datetime]="c.published_at">{{ c.published_at | date:'mediumDate' }}</time></dd>
+                    <dd><time [attr.datetime]="c.published_at">{{ c.published_at | date:'mediumDate':'+0200' }}</time></dd>
+                  </div>
+                }
+                @if (c.applicant_count !== undefined) {
+                  <div>
+                    <dt>{{ 'marketplace.management.applicants' | translate }}</dt><dd>{{ c.applicant_count }}</dd>
                   </div>
                 }
               </dl>
             </div>
-            <div class="casting-card__actions cm-row-actions justify-self-end">
-              <app-action-menu [menuId]="'casting-actions-' + c.id" [label]="'castingActions.menuLabel' | translate: { title: c.title }"
+            <div class="casting-card__actions">
+              <a class="mk-btn mk-btn--ghost" routerLink="/producer/applications" [queryParams]="{ call: c.id }"
+                [attr.aria-label]="('marketplace.producerCasting.viewApplications' | translate) + ' · ' + reference(c)">
+                {{ 'marketplace.producerCasting.viewApplications' | translate }}
+              </a>
+              <app-action-menu [menuId]="'casting-actions-' + c.id" [label]="'castingActions.menuLabel' | translate: { title: reference(c) }"
                 [items]="rowActions(c)" (selected)="runRowAction(c, $event)" />
             </div>
           </article>
@@ -90,7 +109,7 @@
   @if (confirmation(); as action) {
     <div class="casting-confirm bg-[#18181b] border border-[#27272a] rounded-2xl p-6 shadow-2xl max-w-sm w-full">
     <h2 id="casting-confirm-title">{{ (action.type === 'delete' ? 'castingActions.deleteTitle' : 'castingActions.closeTitle') | translate }}</h2>
-    <p class="casting-confirm__project">{{ action.call.title }}</p>
+    <p class="casting-confirm__project">{{ reference(action.call) }}</p>
     <p id="casting-confirm-text">{{ (action.type === 'delete' ? 'castingActions.deleteHelp' : 'marketplace.producerCasting.confirmClose') | translate }}</p>
     <div class="casting-confirm__actions">
       <button type="button" class="casting-confirm__cancel bg-[#27272a] hover:bg-[#3f3f46] text-zinc-200 font-medium py-2 px-4 rounded-xl transition-colors" (click)="cancelConfirmation()" [disabled]="closingId() !== null" autofocus>{{ 'marketplace.common.cancel' | translate }}</button>

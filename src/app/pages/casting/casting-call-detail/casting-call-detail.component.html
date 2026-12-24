@@ -20,12 +20,15 @@
 
           <div class="mk-casting-detail">
             @if (c.poster_url) {
-              <img [src]="c.poster_url" [alt]="c.title" class="mk-casting-poster" loading="lazy" />
+              <a [href]="c.poster_url" target="_blank" rel="noopener" [attr.aria-label]="('marketplace.casting.viewPoster' | translate) + ' · ' + reference(c)">
+                <img [src]="c.poster_url" [alt]="('marketplace.postCasting.posterTitle' | translate) + ' · ' + reference(c)" class="mk-casting-poster" loading="lazy" />
+              </a>
             }
 
             <div class="mk-casting-detail__body">
-              <h1>{{ c.title }}</h1>
-              <app-report-button targetType="casting_call" [targetId]="c.id" [label]="c.title" />
+              <h1>{{ c.title && c.title !== reference(c) ? c.title : reference(c) }}</h1>
+              @if (c.title && c.title !== reference(c)) { <p class="mk-muted">{{ reference(c) }}</p> }
+              <app-report-button targetType="casting_call" [targetId]="c.id" [label]="reference(c)" />
               <span [class]="statusClass(unavailable() ? 'closed' : displayStatus(c, now()))">
                 {{ 'marketplace.castingStatus.' + (unavailable() ? 'closed' : displayStatus(c, now())) | translate }}
               </span>
@@ -120,7 +123,7 @@
                 }
 
                 <dt>{{ 'marketplace.casting.deadline' | translate }}</dt>
-                <dd>{{ c.deadline_at | date:'medium' }}</dd>
+                <dd>{{ c.deadline_at | date:'medium':'+0200' }}</dd>
 
                 @if (c.published_at) {
                   <dt>{{ 'marketplace.casting.published' | translate }}</dt>

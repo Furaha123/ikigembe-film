@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { CastingApplicationsComponent } from './casting-applications.component';
 import { CastingService } from '../../../services/casting.service';
-import { CastingApplication } from '../../../../shared/models/marketplace.interface';
+import { CastingApplication, CastingCall } from '../../../../shared/models/marketplace.interface';
 
 const app = (over: Partial<CastingApplication> = {}): CastingApplication => ({
   id: 1, casting_call_id: 5, casting_call_title: 'Lead', actor_id: 9, stage_name: 'Grace Akimana',
@@ -13,22 +13,58 @@ const app = (over: Partial<CastingApplication> = {}): CastingApplication => ({
 });
 
 describe('CastingApplicationsComponent applicant table', () => {
-  const render = (apps: CastingApplication[]) => {
+  const render = (
+    apps: CastingApplication[],
+    picker?: { calls: CastingCall[]; route: BehaviorSubject<ReturnType<typeof convertToParamMap>> },
+  ) => {
     const casting = jasmine.createSpyObj<CastingService>('CastingService', ['getMyCalls', 'getApplications']);
-    casting.getMyCalls.and.returnValue(of([]));
+    casting.getMyCalls.and.returnValue(of(picker?.calls ?? []));
     casting.getApplications.and.returnValue(of(apps));
+    const params = convertToParamMap(picker ? {} : { id: '5' });
+    const query = picker?.route ?? new BehaviorSubject(convertToParamMap({}));
     TestBed.configureTestingModule({
       imports: [CastingApplicationsComponent],
       providers: [
         provideRouter([]), provideTranslateService(),
         { provide: CastingService, useValue: casting },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }), queryParamMap: convertToParamMap({}) } } },
+        { provide: ActivatedRoute, useValue: {
+          paramMap: of(params), queryParamMap: query,
+          snapshot: { paramMap: params, queryParamMap: query.value },
+        } },
       ],
     });
     const fixture = TestBed.createComponent(CastingApplicationsComponent);
     fixture.detectChanges();
     return fixture;
   };
+
+  it('selects an owned closed call from the URL and cancels stale applicant requests', () => {
+    const route = new BehaviorSubject(convertToParamMap({ call: '11' }));
+    const calls = [
+      { id: 10, title: 'Music project', status: 'published', applicant_count: 2 },
+      { id: 11, title: 'Dance project', status: 'closed', applicant_count: 0 },
+    ] as CastingCall[];
+    const fixture = render([], { calls, route });
+    const casting = TestBed.inject(CastingService) as jasmine.SpyObj<CastingService>;
+    expect(casting.getApplications).toHaveBeenCalledOnceWith(11);
+    expect(fixture.componentInstance.call()?.id).toBe(11);
+
+    const cancel = jasmine.createSpy('cancel');
+    casting.getApplications.and.returnValue(new Observable(() => cancel));
+    route.next(convertToParamMap({ call: '10' }));
+    route.next(convertToParamMap({ call: '10', other: 'same call' }));
+    expect(casting.getApplications).toHaveBeenCalledTimes(2);
+
+    route.next(convertToParamMap({ call: '999' }));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(casting.getApplications).toHaveBeenCalledTimes(2);
+    expect(casting.getMyCalls).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.call()).toBeNull();
+    expect(fixture.componentInstance.error()).toBe('marketplace.casting.notFound');
+
+    route.next(convertToParamMap({ call: '11' }));
+    expect(casting.getApplications).toHaveBeenCalledWith(11);
+  });
 
   it('shows actor contacts, location and submission time in six columns without status noise', () => {
     const fixture = render([app({ status: 'shortlisted', location: 'Remera', district: 'Gasabo', province: 'Kigali' })]);

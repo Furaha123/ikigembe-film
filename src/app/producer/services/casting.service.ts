@@ -42,7 +42,7 @@ export class CastingService {
   // ── Casting calls ─────────────────────────────────────────────────────
 
   /** Creates a draft (201). */
-  createCall(payload: CastingCallPayload): Observable<CastingCall> {
+  createCall(payload: CastingCallPayload | FormData): Observable<CastingCall> {
     return this.access.request('my-casting-calls', () => this.http.post<CastingCall>(`${BASE}/casting-calls/`, payload));
   }
 

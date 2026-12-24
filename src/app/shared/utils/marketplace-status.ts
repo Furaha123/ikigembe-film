@@ -1,5 +1,9 @@
 import { ActorVideoStatus, ApplicationStatus, CastingCall, CastingCallStatus } from '../models/marketplace.interface';
 
+export function castingReference(call: Pick<CastingCall, 'id' | 'reference'>): string {
+  return call.reference || `CS-${String(call.id).padStart(4, '0')}`;
+}
+
 export function castingDisplayStatus(call: CastingCall, now = Date.now()): CastingCallStatus {
   return call.status === 'published' && (call.is_open === false || !(new Date(call.deadline_at).getTime() > now))
     ? 'closed' : call.status;

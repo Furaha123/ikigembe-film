@@ -10,7 +10,7 @@
         @if (pickerMode) {
           {{ 'marketplace.nav.castingApplications' | translate }}
         } @else if (call()) {
-          {{ 'marketplace.producerCasting.applicationsFor' | translate: { title: call()!.title } }}
+          {{ 'marketplace.producerCasting.applicationsFor' | translate: { title: reference(call()!) } }}
         } @else {
           {{ 'marketplace.producerCasting.applicationsTitle' | translate }}
         }
@@ -19,28 +19,76 @@
     </div>
   </header>
 
-  @if (pickerMode && pickable().length) {
-    <div class="mk-field" style="max-width: 420px; margin-bottom: 1rem">
-      <label for="app-call">{{ 'marketplace.producerCasting.pickCall' | translate }}</label>
-      <select id="app-call" [value]="callId()" (change)="onPick($event)">
-        @for (c of pickable(); track c.id) {
-          <option [value]="c.id" [selected]="c.id === callId()">{{ c.title }} ({{ 'marketplace.castingStatus.' + c.status | translate }})</option>
+  @if (pickerMode && calls().length) {
+    <details #picker class="app-picker mk-card" (keydown)="onPickerKey($event, picker)">
+      <summary>
+        {{ 'marketplace.producerCasting.pickCall' | translate }}
+        @if (call(); as c) { <strong>{{ reference(c) }}</strong> }
+      </summary>
+      <div class="mk-field">
+        <label for="app-call-search">{{ 'marketplace.producerCasting.searchCalls' | translate }}</label>
+        <input #searchBox id="app-call-search" type="search" [value]="search()" (input)="search.set(searchBox.value)" />
+      </div>
+      <ul class="app-options">
+        @for (c of matching(); track c.id) {
+          <li><button type="button" class="app-option" [attr.aria-current]="c.id === callId() ? 'true' : null" (click)="select(c.id, picker)">
+            @if (c.poster_url) { <img [src]="c.poster_url" alt="" loading="lazy" /> }
+            @else { <span class="app-option__placeholder" aria-hidden="true">▧</span> }
+            <span class="app-option__copy">
+              <strong>{{ reference(c) }}</strong>
+              @if (c.title && c.title !== reference(c)) { <span>{{ c.title }}</span> }
+              @if (c.status !== 'draft' && c.published_at) {
+                <time [attr.datetime]="c.published_at">{{ c.published_at | date:'mediumDate':'+0200' }}</time>
+              }
+              @if (c.applicant_count !== undefined) {
+                <span>{{ 'marketplace.producerCasting.applicantCount' | translate: { n: c.applicant_count } }}</span>
+              }
+            </span>
+            <span [class]="publicationClass(publicationState(c))">{{ 'marketplace.publication.' + publicationState(c) | translate }}</span>
+          </button></li>
+        } @empty {
+          <li class="mk-muted">{{ 'marketplace.producerCasting.noMatchingCalls' | translate }}</li>
         }
-      </select>
-    </div>
+      </ul>
+    </details>
   }
 
-  <div aria-live="polite">
+  @if (call(); as c) {
+    <section class="mk-card app-call" [attr.aria-label]="reference(c)">
+      @if (c.poster_url) {
+        <a [href]="c.poster_url" target="_blank" rel="noopener" [attr.aria-label]="('marketplace.casting.viewPoster' | translate) + ' · ' + reference(c)">
+          <img [src]="c.poster_url" alt="" />
+        </a>
+      }
+      <div>
+        <h2>{{ reference(c) }}</h2>
+        <dl>
+          @if (c.status !== 'draft' && c.published_at) {
+            <div><dt>{{ 'marketplace.management.published' | translate }}</dt><dd>{{ c.published_at | date:'mediumDate':'+0200' }}</dd></div>
+          }
+          <div><dt>{{ 'marketplace.management.deadline' | translate }}</dt><dd>{{ c.deadline_at | date:'medium':'+0200' }}</dd></div>
+        </dl>
+        <span [class]="publicationClass(publicationState(c))">{{ 'marketplace.publication.' + publicationState(c) | translate }}</span>
+        @if (c.applicant_count !== undefined || (!loading() && !error())) {
+          <p>{{ 'marketplace.producerCasting.applicantCount' | translate: { n: !loading() && !error() ? applications().length : c.applicant_count } }}</p>
+        }
+      </div>
+    </section>
+  }
+
+  <div aria-live="polite" [attr.aria-busy]="loading()">
     @if (loading()) {
       <p class="mk-muted">{{ 'marketplace.common.loading' | translate }}</p>
     } @else if (error()) {
       <p class="mk-error" role="alert">{{ error()! | translate }}</p>
       @if (callId()) {
         <button type="button" class="mk-btn mk-btn--ghost" (click)="loadApplications()">{{ 'marketplace.common.retry' | translate }}</button>
+      } @else if (pickerMode && !calls().length && error() !== 'marketplace.casting.notFound') {
+        <button type="button" class="mk-btn mk-btn--ghost" (click)="retryCalls()">{{ 'marketplace.common.retry' | translate }}</button>
       }
     } @else if (pickerMode && !callId()) {
       <div class="mk-empty">
-        <p>{{ 'marketplace.producerCasting.noPublishedCalls' | translate }}</p>
+        <p>{{ 'marketplace.producerCasting.empty' | translate }}</p>
         <a routerLink="/producer/casting/new" class="mk-btn">{{ 'marketplace.nav.postCasting' | translate }}</a>
       </div>
     } @else if (applications().length === 0) {

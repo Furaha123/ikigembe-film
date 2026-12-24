@@ -99,13 +99,13 @@
         <article class="cc-card" [class.cc-card--closed]="!open">
           <a class="cc-card__link" [routerLink]="['/casting', c.id]"
              [attr.aria-label]="((open ? 'home.castingPosters.apply' : 'marketplace.casting.viewDetails') | translate)
-               + ': ' + c.title + (open ? '' : ' · ' + ('marketplace.casting.applicationsClosed' | translate))">
+               + ': ' + reference(c) + (open ? '' : ' · ' + ('marketplace.casting.applicationsClosed' | translate))">
             <div class="cc-card__media">
               @if (c.poster_url && !brokenPosters().has(c.id)) {
-                <img [src]="c.poster_url" [alt]="c.title" class="cc-card__poster" loading="lazy"
+                <img [src]="c.poster_url" [alt]="('marketplace.postCasting.posterTitle' | translate) + ' · ' + reference(c)" class="cc-card__poster" loading="lazy"
                      width="240" height="360" (error)="posterFailed(c.id)" />
               } @else {
-                <div class="cc-card__placeholder" aria-hidden="true"><span>{{ c.title }}</span></div>
+                <div class="cc-card__placeholder" aria-hidden="true"><span>{{ reference(c) }}</span></div>
               }
               <span class="cc-status" [class.cc-status--open]="open">
                 {{ (open ? 'marketplace.casting.availability.open' : 'marketplace.castingStatus.closed') | translate }}
@@ -114,11 +114,12 @@
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm4.24 14.24L11 13V7h1.5v5.25l4.5 2.67-1.01 1.74-.76-.42z"/>
                 </svg>
-                {{ 'marketplace.casting.deadline' | translate }} · {{ c.deadline_at | date:'mediumDate' }}
+                {{ 'marketplace.casting.deadline' | translate }} · {{ c.deadline_at | date:'mediumDate':'+0200' }}
               </span>
             </div>
             <div class="cc-card__body">
-              <h2 class="cc-card__title">{{ c.title }}</h2>
+              <h2 class="cc-card__title">{{ c.title && c.title !== reference(c) ? c.title : reference(c) }}</h2>
+              @if (c.title && c.title !== reference(c)) { <small>{{ reference(c) }}</small> }
               <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" />
               <span class="cc-card__action" [class.cc-card__action--open]="open">
                 {{ (open ? 'home.castingPosters.apply' : 'marketplace.casting.applicationsClosed') | translate }}

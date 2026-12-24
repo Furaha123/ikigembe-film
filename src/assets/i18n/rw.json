@@ -789,6 +789,7 @@
   },
   "marketplace": {
     "management": {
+      "applicants": "Abasabye",
       "project": "Itangazo rya casting",
       "deadline": "Igihe ntarengwa cyo gusaba",
       "published": "Byatangajwe",
@@ -1031,6 +1032,7 @@
       "membershipNeeded": "Your actor membership is not active: new uploads and your place in the directory need it."
     },
     "casting": {
+      "viewPoster": "Reba ifoto yose",
       "videosLoading": "Turimo gufungura videwo zawe…",
       "videoLoadFailed": "Ntitwashoboye kureba videwo zawe. Ongera ugerageze.",
       "retryVideos": "Ongera ufungure videwo",
@@ -1112,7 +1114,7 @@
       "publish": "Pay and publish",
       "publishTitle": "Casting call announcement fee",
       "publishDesc": "Announcement fee. Your casting call is published as soon as the payment is confirmed.",
-      "viewApplications": "Applications",
+      "viewApplications": "Reba abasabye",
       "close": "Close call",
       "confirmClose": "Close this call to new applications?",
       "applicationsTitle": "Applications",
@@ -1131,6 +1133,8 @@
       "closedNotice": "Casting closed. It no longer accepts applications.",
       "publishedNotice": "Itangazo ryo gushaka abakinnyi ryatangajwe.",
       "pickCall": "Casting call",
+      "searchCalls": "Shakisha ukoresheje nimero, itariki yo gutangaza cyangwa umutwe",
+      "noMatchingCalls": "Nta tangazo rihuye n’ibyo washakishije.",
       "noPublishedCalls": "You don't have any published castings yet.",
       "reviewNote": "Reason",
       "editResend": "Edit & publish",
@@ -1334,16 +1338,12 @@
       "upload": "Ohereza videwo"
     },
     "postCasting": {
-      "simpleSubtitle": "Ongeraho ibisobanuro bike, ushyireho igihe ntarengwa kandi ushyireho ifoto ya casting.",
+      "simpleSubtitle": "Shyiraho ifoto y’itangazo hanyuma uhitemo igihe ntarengwa cyo gusaba.",
       "simpleDetails": "Ibisobanuro bya casting",
       "projectDescription": "Ibisobanuro by’umushinga",
-      "simpleDescriptionPlaceholder": "Izina ry’umushinga\nOngeraho ibisobanuro cyangwa amakuru y’inyongera ku basaba…",
-      "simpleDescriptionHint": "Umurongo wa mbere uba umutwe w’itangazo.",
       "posterRequirementsHint": "Shyira imyanya, imyaka, igitsina, aho bizabera, indimi n’ubuhanga ku ifoto yawe.",
-      "descriptionRequired": "Andika ibisobanuro by’umushinga (inyuguti ntizirenge 5.000).",
       "posterDropHint": "Kurura ifoto yo kwamamaza casting uyishyire hano, cyangwa uyihitemo.",
       "posterRequired": "Ongeraho ifoto yo kwamamaza casting mbere yo gukomeza.",
-      "generalApplication": "Gusaba muri rusange — reba ibisobanuro by’umushinga",
       "title": "Post a casting",
       "editTitle": "Edit casting draft",
       "subtitle": "Describe the project and roles. Your casting is published after the announcement fee is paid.",

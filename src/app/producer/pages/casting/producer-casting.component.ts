@@ -8,7 +8,7 @@ import { CastingService } from '../../services/casting.service';
 import { PaymentModalComponent } from '../../../shared/components/payment-modal/payment-modal.component';
 import { CastingCall, ServicePurchase } from '../../../shared/models/marketplace.interface';
 import {
-  CastingPublicationState, castingDisplayStatus, castingPublicationClass, castingPublicationState,
+  CastingPublicationState, castingDisplayStatus, castingPublicationClass, castingPublicationState, castingReference,
 } from '../../../shared/utils/marketplace-status';
 import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -43,6 +43,7 @@ export class ProducerCastingComponent implements OnInit {
   @ViewChild('actionDialog') private actionDialog?: ElementRef<HTMLDialogElement>;
 
   readonly filters: CastingFilter[] = ['all', 'published', 'draft', 'closed'];
+  readonly reference = castingReference;
   readonly publicationState = castingPublicationState;
   readonly publicationClass = castingPublicationClass;
   readonly displayStatus = castingDisplayStatus;
@@ -82,7 +83,6 @@ export class ProducerCastingComponent implements OnInit {
   rowActions(c: CastingCall): ActionMenuItem[] {
     const items: ActionMenuItem[] = [];
     const state = this.publicationState(c);
-    if (c.status === 'published' || c.status === 'closed') items.push({ id: 'applications', label: 'marketplace.producerCasting.viewApplications' });
     if (c.status === 'draft' || c.status === 'rejected' || this.displayStatus(c) === 'published') {
       items.push({ id: 'edit', label: c.status === 'rejected' ? 'marketplace.producerCasting.editResend' : 'castingActions.edit' });
     }
@@ -100,7 +100,6 @@ export class ProducerCastingComponent implements OnInit {
   runRowAction(c: CastingCall, action: { id: string; event: Event }) {
     if (this.closingId() !== null || !this.rowActions(c).some(item => item.id === action.id && !item.disabled)) return;
     switch (action.id) {
-      case 'applications': void this.router.navigate(['/producer/casting', c.id]); break;
       case 'edit': void this.router.navigate(['/producer/casting', c.id, 'edit']); break;
       case 'publish': this.publish(c); break;
       case 'refresh': this.load(); break;

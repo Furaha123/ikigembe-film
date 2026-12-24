@@ -234,19 +234,19 @@
           <tbody>
             @for (c of calls(); track c.id) {
               <tr>
-                <td class="title-cell"><span class="cell-title">{{ c.title }}</span></td>
+                <td class="title-cell"><span class="cell-title">{{ reference(c) }}</span> @if (c.title && c.title !== reference(c)) { <small>{{ c.title }}</small> }</td>
                 <td><app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" /></td>
                 <td class="muted">{{ c.deadline_at | date:'d MMM yyyy' }}</td>
                 <td><span class="badge" [class]="callBadge(c.status)">{{ 'marketplace.castingStatus.' + c.status | translate }}</span></td>
                 <td class="moderation-actions-cell align-middle text-right">
                   <app-action-menu [menuId]="'casting-moderation-actions-' + c.id"
-                    [label]="'moderationActions.menuLabel' | translate: { title: c.title }"
+                    [label]="'moderationActions.menuLabel' | translate: { title: reference(c) }"
                     [items]="callActions(c)" (selected)="runCallAction(c, $event)" />
                 </td>
               </tr>
               @if (reviewedCallId() === c.id) {
                 <tr class="moderation-review-row"><td colspan="5">
-                  <section class="moderation-review" [attr.aria-label]="c.title">
+                  <section class="moderation-review" [attr.aria-label]="reference(c)">
                     @if (c.poster_url) { <img [src]="c.poster_url" alt="" loading="lazy" /> }
                     <div>
                       <h2>{{ c.title }}</h2>

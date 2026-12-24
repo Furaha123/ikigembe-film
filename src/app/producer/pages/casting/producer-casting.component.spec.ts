@@ -31,23 +31,24 @@ describe('ProducerCastingComponent compact cards', () => {
   };
 
   it('keeps the poster box without a poster and shows a published call with its actions', () => {
-    const el = render([call({ shooting_location: 'Kigali' })]);
+    const el = render([call({ applicant_count: 0 })]);
     const card = el.querySelector('article.casting-card')!;
-    expect(card.querySelector('.cm-poster--empty')).not.toBeNull();
+    expect(card.querySelector('.casting-card__poster')).not.toBeNull();
     expect(card.querySelector('.mk-badge')?.classList).toContain('mk-badge--ok');
-    expect(card.querySelector('.cm-excerpt')?.textContent).toContain('Kigali');
+    expect(card.querySelector('.cm-name')?.textContent).toContain('CS-0001');
+    expect(card.querySelector('a[href="/producer/applications?call=1"]')).not.toBeNull();
+    expect(card.querySelector('.casting-card__dates')?.textContent).toContain('0');
     expect(card.querySelector('.cm-notice')).toBeNull();
-    expect(card.querySelector('.cm-excerpt')?.classList).toContain('line-clamp-2');
     expect(card.querySelector('.casting-card__dates time')).not.toBeNull();
-    expect(card.querySelectorAll('.cm-row-actions button[aria-haspopup="menu"]').length).toBe(1);
-    expect(card.querySelectorAll('[role="menuitem"]').length).toBe(3);
+    expect(card.querySelectorAll('.casting-card__actions button[aria-haspopup="menu"]').length).toBe(1);
+    expect(card.querySelectorAll('[role="menuitem"]').length).toBe(2);
     expect(card.querySelector('.cm-actions')).toBeNull();
   });
 
   it('puts a removal reason in a red callout and leaves no actions', () => {
     const el = render([call({ status: 'removed', removal_reason: 'incomplete', poster_url: 'https://cdn.example/p.jpg' })]);
     const card = el.querySelector('article.casting-card')!;
-    expect(card.querySelector('img.cm-poster')).not.toBeNull();
+    expect(card.querySelector('.casting-card__poster img')).not.toBeNull();
     const callout = card.querySelector('.cm-notice')!;
     expect(callout.classList).toContain('cm-notice--danger');
     expect(callout.textContent).toContain('incomplete');

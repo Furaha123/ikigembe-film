@@ -9,7 +9,7 @@ import {
   AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { CastingService } from '../../../services/casting.service';
 import { AuthService, UserProfile } from '../../../../core/services/auth.service';
@@ -20,6 +20,7 @@ import { ProducerIdentityComponent } from '../../../../shared/components/produce
 import { DraftStoreService } from '../../../../shared/services/draft-store.service';
 import { CastingCall, CastingCallPayload, ServicePurchase, ServiceQuote } from '../../../../shared/models/marketplace.interface';
 import { marketplaceErrorMessage } from '../../../../shared/utils/marketplace-error';
+import { kigaliInputToIso, kigaliInputValue } from '../../../../shared/utils/film-status';
 import { firstFieldError } from '../../../../shared/utils/api-error';
 import { castingIsOpen, castingPublicationClass, castingPublicationState } from '../../../../shared/utils/marketplace-status';
 
@@ -30,25 +31,20 @@ const POSTER_MAX_BYTES = 5 * 1024 * 1024;
 
 export interface CastingWizardDraft {
   step: string;
-  description: string;
+  kigali?: boolean;
   deadline_at: string;
   // Read older local drafts without discarding their project information.
   title?: string;
+  description?: string;
   roles?: string[];
   [key: string]: unknown;
 }
 
-/** `datetime-local` value for an ISO timestamp, in local time. */
-export function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+export const toLocalInput = kigaliInputValue;
 
 export function futureDate(control: AbstractControl<string>): ValidationErrors | null {
   if (!control.value) return null;
-  const t = new Date(control.value).getTime();
+  const t = Date.parse(kigaliInputToIso(control.value) ?? '');
   return Number.isFinite(t) && t > Date.now() ? null : { past: true };
 }
 
@@ -68,7 +64,6 @@ export function notEarlierThan(original: string) {
 export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
-  private readonly translate = inject(TranslateService);
   private readonly casting = inject(CastingService);
   private readonly auth = inject(AuthService);
   private readonly drafts = inject(DraftStoreService);
@@ -107,9 +102,9 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   /** Object URL created for local preview; must be revoked when done. */
   private posterObjectUrl: string | null = null;
   private pendingPoster: File | null = null;
+  private legacyDraft: Pick<CastingCallPayload, 'title' | 'description'> | null = null;
 
   details = this.fb.nonNullable.group({
-    description: ['', [Validators.required, notBlank, Validators.maxLength(5000)]],
     deadline_at: ['', [Validators.required, futureDate]],
   });
 
@@ -161,7 +156,7 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
           return;
         }
         this.originalDeadline = toLocalInput(c.deadline_at);
-        this.details.patchValue({ description: c.description, deadline_at: toLocalInput(c.deadline_at) });
+        this.details.patchValue({ deadline_at: toLocalInput(c.deadline_at) });
         if (c.poster_url) this.posterPreview.set(c.poster_url);
         this.restoreDraft();
         if (this.editingLive()) this.applyLiveDeadlineRules();
@@ -287,7 +282,19 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     }
     const payload = this.payload();
     const id = this.callId();
-    const req: Observable<CastingCall> = id ? this.casting.updateCall(id, payload) : this.casting.createCall(payload as CastingCallPayload);
+    const creating = id === null;
+    if (creating && !this.pendingPoster) {
+      this.posterError.set('marketplace.postCasting.posterRequired');
+      return;
+    }
+    const form = new FormData();
+    if (creating && this.pendingPoster) {
+      form.append('poster', this.pendingPoster);
+      form.append('deadline_at', payload.deadline_at!);
+      if (this.legacyDraft?.title) form.append('title', this.legacyDraft.title);
+      if (this.legacyDraft?.description) form.append('description', this.legacyDraft.description);
+    }
+    const req: Observable<CastingCall> = creating ? this.casting.createCall(form) : this.casting.updateCall(id, payload);
     this.saving.set(true);
     this.saveError.set(null);
     req.subscribe({
@@ -296,6 +303,11 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
         this.drafts.clear(this.draftKey);
         this.callId.set(call.id);
         this.call.set(call);
+        if (creating) {
+          this.pendingPoster = null;
+          this.revokePosterObjectUrl();
+          this.posterPreview.set(call.poster_url ?? null);
+        }
         this.details.markAsPristine();
         this.drafts.clear('casting:new');
         if (onSaved) onSaved(call);
@@ -411,7 +423,7 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   persist(): void {
     if (this.step() === 'result') return;
-    this.drafts.save<CastingWizardDraft>(this.draftKey, { step: this.step(), ...this.details.getRawValue() });
+    this.drafts.save<CastingWizardDraft>(this.draftKey, { ...this.legacyDraft, step: this.step(), kigali: true, ...this.details.getRawValue() });
   }
 
   hasUnsavedChanges(): boolean {
@@ -431,9 +443,15 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     const extra = legacy ? [d.title, ...(d.roles ?? []), d['project_type'], d['genre'], d['shooting_location'],
       d['project_start_date'], d['project_end_date'], d['availability_notes'], d['appearance_notes'],
       d['required_skills'], d['required_languages']].filter(v => typeof v === 'string' && v.trim()) : [];
+    if (!this.callId()) {
+      const title = typeof d.title === 'string' ? d.title : '';
+      const description = [typeof d.description === 'string' ? d.description : '', ...extra].filter(Boolean).join('\n\n');
+      this.legacyDraft = { title: title.slice(0, 255), description };
+    }
     this.details.patchValue({
-      description: [typeof d.description === 'string' ? d.description : '', ...extra].filter(Boolean).join('\n\n'),
-      deadline_at: typeof d.deadline_at === 'string' ? d.deadline_at : '',
+      deadline_at: typeof d.deadline_at === 'string' && d.deadline_at
+        ? d.kigali ? d.deadline_at : toLocalInput(new Date(d.deadline_at))
+        : '',
     });
     // A local draft cannot retain a selected File; return to the form to reselect the poster.
     this.step.set('details');
@@ -453,14 +471,10 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   private payload(): Partial<CastingCallPayload> {
     const v = this.details.getRawValue();
-    const description = v.description.trim();
-    const base: Partial<CastingCallPayload> = {
-      // Compatibility with the current API and actor application role selector.
-      title: this.call()?.title || description.split(/\r?\n/)[0].slice(0, 255),
-      description,
-      roles: this.call()?.roles.length ? this.call()!.roles : [this.translate.instant('marketplace.postCasting.generalApplication')],
-    };
-    if (!this.editingLive() || v.deadline_at !== this.originalDeadline) base.deadline_at = new Date(v.deadline_at).toISOString();
+    const base: Partial<CastingCallPayload> = {};
+    if (!this.editingLive() || v.deadline_at !== this.originalDeadline) {
+      base.deadline_at = kigaliInputToIso(v.deadline_at) ?? undefined;
+    }
     return base;
   }
 
@@ -480,8 +494,4 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   toMyCastings(): void {
     void this.router.navigate(['/producer/casting']);
   }
-}
-
-function notBlank(control: AbstractControl<string>): ValidationErrors | null {
-  return (control.value ?? '').trim() ? null : { required: true };
 }

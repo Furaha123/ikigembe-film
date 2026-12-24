@@ -1,3 +1,4 @@
+import { castingReference } from '../../../shared/utils/marketplace-status';
 import { AdminServerPagerComponent } from '../../shared/components/admin-server-pager.component';
 import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
@@ -46,6 +47,7 @@ const CALL_STATUSES: (CastingCallStatus | '')[] = ['', 'published', 'draft', 'cl
   ],
 })
 export class AdminMarketplaceComponent implements OnInit, OnDestroy {
+  readonly reference = castingReference;
   private readonly toast = inject(ToastService);
   private readonly marketplace = inject(AdminMarketplaceService);
 
@@ -134,7 +136,7 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
   runCallAction(call: CastingCall, action: { id: string; event: Event }): void {
     if (!this.callActions(call).some(item => item.id === action.id && !item.disabled)) return;
     if (action.id === 'review') this.reviewedCallId.set(this.reviewedCallId() === call.id ? null : call.id);
-    else if (action.id === 'remove') this.openReason('remove-call', call.id, call.title);
+    else if (action.id === 'remove') this.openReason('remove-call', call.id, this.reference(call));
   }
 
   closeReason(): void { if (this.actionId() === null) this.reasonDialog.set(null); }

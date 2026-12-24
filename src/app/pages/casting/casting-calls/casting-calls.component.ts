@@ -1,3 +1,4 @@
+import { castingReference } from '../../../shared/utils/marketplace-status';
 import { AdSlotComponent } from '../../../shared/components/ad-slot/ad-slot.component';
 import {
   Component, DestroyRef, OnInit, inject, signal,
@@ -25,6 +26,7 @@ import { castingIsOpen } from '../../../shared/utils/marketplace-status';
   styleUrls: ['../../../shared/styles/marketplace-page.scss', './casting-calls.component.scss'],
 })
 export class CastingCallsComponent implements OnInit {
+  readonly reference = castingReference;
   readonly availabilityOptions: readonly CastingAvailabilityFilter[] = ['all', 'open', 'expired'];
   readonly availability = signal<CastingAvailabilityFilter>('all');
 
