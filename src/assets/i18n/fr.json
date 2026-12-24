@@ -100,6 +100,7 @@
     }
   },
   "producerUi": {
+    "copyrightNotice": {"label": "Mention de droit d’auteur", "hint": "S’affiche sur le film et la bande-annonce pendant la lecture. Laissez le champ vide pour la masquer.", "removed": "Supprimer la mention", "tooLong": "Saisissez 120 caractères au maximum."},
     "layout": {
       "changeLanguage": "Changer de langue"
     }

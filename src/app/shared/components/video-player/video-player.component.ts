@@ -37,6 +37,7 @@ interface QualityLevel {
 export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy {
   /** Plain URL (trailers, producer/admin previews). Ignored when `source` is set. */
   @Input() src = '';
+  @Input() copyrightNotice = '';
   /** Entitled playback from /stream/ — takes precedence over `src`. */
   @Input() source: PlaybackSource | null = null;
   /**
@@ -139,6 +140,11 @@ export class VideoPlayerComponent implements AfterViewInit, OnChanges, OnDestroy
       left: 4 + Math.round(Math.random() * 72),
     }), WATERMARK_MOVE_MS);
     this.loadFromInputs();
+  }
+
+  watermarkTop(): number {
+    const top = this.watermarkPos().top;
+    return this.source?.copyright_notice ? 28 + (top - 5) * 57 / 80 : top;
   }
 
   ngOnChanges(changes: SimpleChanges) {

@@ -166,6 +166,7 @@ export function toPlaybackSource(res: StreamResponse): PlaybackSource {
     type: res.stream_type,
     fallbackSrc: res.fallback_url,
     subtitles: res.subtitles ?? [],
+    ...(res.movie.copyright_notice ? { copyright_notice: res.movie.copyright_notice } : {}),
     ...(res.watermark ? { watermark: res.watermark } : {}),
   };
 }

@@ -20,6 +20,7 @@ const STEP_FIELDS = {
     title: 'upload.details.movieTitle',
     logline: 'upload.details.logline',
     synopsis: 'upload.details.synopsis',
+    copyright_notice: 'producerUi.copyrightNotice.label',
     release_date: 'upload.details.releaseDate',
     director: 'upload.details.director',
     writer: 'upload.details.writer',
@@ -90,6 +91,7 @@ export class ProducerUploadComponent {
 
   // ── Details form ─────────────────────────────────────
   detailsForm = this.fb.group({
+    copyright_notice: ['', Validators.maxLength(120)],
     title:        ['', [Validators.required, Validators.minLength(2)]],
     logline:     ['', [Validators.required, Validators.minLength(10), Validators.maxLength(200)]],
     synopsis:     ['', [Validators.required, Validators.minLength(20), Validators.maxLength(600)]],
@@ -250,6 +252,8 @@ export class ProducerUploadComponent {
           return `upload.details.${field}${control.hasError('minlength') ? 'Min' : 'Max'}`;
         case 'release_date':
           return 'upload.details.releaseDateRequired';
+        case 'copyright_notice':
+          return 'producerUi.copyrightNotice.tooLong';
       }
     }
 
@@ -539,6 +543,7 @@ export class ProducerUploadComponent {
 
     if (this.thumbnailFile()) fd.append('thumbnail', this.thumbnailFile()!);
     if (this.backdropFile())  fd.append('backdrop',  this.backdropFile()!);
+    if (v.copyright_notice?.trim()) fd.append('copyright_notice', v.copyright_notice.trim());
     if (this.copyrightFile()) fd.append('copyright_document', this.copyrightFile()!);
 
     this.producerService.submitMovie(fd).subscribe({

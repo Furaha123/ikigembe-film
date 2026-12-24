@@ -29,9 +29,13 @@
     }
   </video>
 
+  @if ((source ? source.copyright_notice : copyrightNotice); as notice) {
+    <div class="vp-copyright-notice">{{ notice }}</div>
+  }
+
   @if (source?.watermark) {
     <!-- Session code (PLAYBACK_WATERMARK): moves around so it can't be cropped out of a recording. -->
-    <div class="vp-watermark" aria-hidden="true" [style.top.%]="watermarkPos().top" [style.left.%]="watermarkPos().left">
+    <div class="vp-watermark" aria-hidden="true" [style.top.%]="watermarkTop()" [style.left.%]="watermarkPos().left">
       {{ source!.watermark }}
     </div>
   }

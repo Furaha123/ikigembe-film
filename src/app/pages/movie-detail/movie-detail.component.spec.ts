@@ -27,6 +27,7 @@ class FooterStubComponent {}
 @Component({ selector: 'app-video-player', template: '' })
 class PlayerStubComponent implements OnDestroy {
   @Input() src = '';
+  @Input() copyrightNotice = '';
   @Input() source: PlaybackSource | null = null;
   @Input() refreshSource: (() => Observable<PlaybackSource>) | null = null;
   @Input() poster = '';

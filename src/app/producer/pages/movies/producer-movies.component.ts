@@ -59,6 +59,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
   editGenres  = signal<Set<string>>(new Set());
 
   editForm = this.fb.group({
+    copyright_notice: ['', Validators.maxLength(120)],
     title:            ['', [Validators.required, Validators.minLength(2)]],
     overview:         [''],
   });
@@ -192,6 +193,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     this.editGenres.set(new Set(movie.genres));
     this.saveError.set(null);
     this.editForm.reset({
+      copyright_notice: movie.copyright_notice ?? '',
       title:            movie.title,
       overview:         movie.overview ?? '',
     });
@@ -220,11 +222,13 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     this.saveErrorText.set(null);
 
     const v = this.editForm.value;
+    const notice = v.copyright_notice?.trim() ?? '';
+    const noticeChange = notice === (movie.copyright_notice ?? '') ? {} : { copyright_notice: notice };
     if (this.isRequestMode(movie)) {
       // Approved film: the change waits for an admin (nothing changes until then).
       this.producerService.requestFilmChange(movie.id, {
         kind: 'edit',
-        changes: { title: v.title!, overview: v.overview ?? '', genres: Array.from(this.editGenres()) },
+        changes: { ...noticeChange, title: v.title!, overview: v.overview ?? '', genres: Array.from(this.editGenres()) },
       }).subscribe({
         next: () => {
           this.isSaving.set(false);
@@ -241,6 +245,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
       return;
     }
     this.producerService.updateFilm(movie.id, {
+      ...noticeChange,
       title:            v.title!,
       overview:         v.overview ?? null,
       genres:           Array.from(this.editGenres()),

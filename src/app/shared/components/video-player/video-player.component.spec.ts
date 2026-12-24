@@ -78,6 +78,17 @@ describe('VideoPlayerComponent', () => {
     expect(video().getAttribute('src')).toBe('https://cdn.test/trailer.mp4');
   });
 
+  it('renders a copyright notice as text and removes it when the source changes', () => {
+    const notice = '© <b>Studio</b>';
+    load({ ...hlsSource, copyright_notice: notice, watermark: 'IKG-7F3A2C91' });
+    const overlay = fixture.nativeElement.querySelector('.vp-copyright-notice');
+    expect(overlay.textContent.trim()).toBe(notice);
+    expect(overlay.querySelector('b')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.vp-watermark')).not.toBeNull();
+    load(hlsSource);
+    expect(fixture.nativeElement.querySelector('.vp-copyright-notice')).toBeNull();
+  });
+
   it('re-requests the stream once on a fatal 403 and loads the fresh URL', () => {
     const fresh: PlaybackSource = { ...hlsSource, src: 'https://api.test/master.m3u8?token=new', fallbackSrc: null };
     const refresh = jasmine.createSpy('refresh').and.returnValue(of(fresh));

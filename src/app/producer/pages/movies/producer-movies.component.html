@@ -211,6 +211,14 @@
       </div>
 
       <div class="modal-body" [formGroup]="editForm">
+          <div class="edit-field">
+            <label for="pm-edit-copyright-notice">{{ 'producerUi.copyrightNotice.label' | translate }} ({{ 'producerUi.common.optionalLower' | translate }})</label>
+            <input type="text" id="pm-edit-copyright-notice" class="edit-input" formControlName="copyright_notice" maxlength="120"
+                   placeholder="© 2026 Studio Name" aria-describedby="pm-edit-copyright-hint pm-edit-copyright-count" />
+            <small id="pm-edit-copyright-hint">{{ 'producerUi.copyrightNotice.hint' | translate }}</small>
+            <span class="char-count" id="pm-edit-copyright-count">{{ editForm.controls.copyright_notice.value?.length ?? 0 }}/120</span>
+          </div>
+
 
         <div class="edit-note">
           {{ (isRequestMode(editMovie()) ? 'producerUi.movies.requestNote' : 'movies.edit.note') | translate }}

@@ -254,6 +254,7 @@
         } @else {
         <app-video-player
           [src]="videoSrc()"
+          [copyrightNotice]="movie.copyright_notice ?? ''"
           [source]="playback()"
           [refreshSource]="playback() ? refreshStream : null"
           [startAt]="playback() ? startAt() : 0"

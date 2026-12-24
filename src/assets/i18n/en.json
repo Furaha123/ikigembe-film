@@ -4083,6 +4083,7 @@
     "hintEnd": "Click to set end date"
   },
   "producerUi": {
+    "copyrightNotice": {"label": "Copyright notice", "hint": "Shown on the film and trailer during playback. Leave blank to hide it.", "removed": "Remove notice", "tooLong": "Use 120 characters or fewer."},
     "common": {
       "close": "Close",
       "cancel": "Cancel",

@@ -48,6 +48,7 @@ export interface ProducerMovie {
   id: number;
   title: string;
   overview: string | null;
+  copyright_notice?: string;
   thumbnail_url: string | null;
   price: number;
   views: number;
@@ -79,7 +80,7 @@ export interface FilmChangeRequest {
   movie_id: number;
   movie_title: string;
   kind: FilmChangeKind;
-  changes: Partial<Record<'title' | 'overview' | 'genres' | 'cast' | 'release_date', unknown>>;
+  changes: Partial<Record<'title' | 'overview' | 'genres' | 'copyright_notice' | 'cast' | 'release_date', unknown>>;
   reason: string;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   review_note: string | null;
@@ -100,6 +101,7 @@ export interface ProducerMovieDetail {
   id: number;
   title: string;
   overview: string;
+  copyright_notice?: string;
   thumbnail_url: string | null;
   backdrop_url: string | null;
   trailer_url: string | null;
@@ -357,7 +359,7 @@ export class ProducerService {
     return this.movieUpload.api(fieldName);
   }
 
-  updateFilm(id: number, payload: Partial<Pick<ProducerMovie, 'title' | 'overview' | 'genres'>>): Observable<ProducerMovie> {
+  updateFilm(id: number, payload: Partial<Pick<ProducerMovie, 'title' | 'overview' | 'genres' | 'copyright_notice'>>): Observable<ProducerMovie> {
     return this.http.patch<ProducerMovie>(`${BASE}/producer/films/${id}/`, payload);
   }
 

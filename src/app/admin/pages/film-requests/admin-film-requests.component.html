@@ -43,8 +43,8 @@
           @if (r.kind === 'edit') {
             <dl class="facts">
               @for (f of changedFields(r); track f) {
-                <dt>{{ f }}</dt>
-                <dd><span class="muted">{{ r.current[f] }}</span> → <strong>{{ proposed(r, f) }}</strong></dd>
+                <dt>{{ f === 'copyright_notice' ? ('producerUi.copyrightNotice.label' | translate) : f }}</dt>
+                <dd><span class="muted">{{ r.current[f] }}</span> → <strong>{{ f === 'copyright_notice' && !proposed(r, f) ? ('producerUi.copyrightNotice.removed' | translate) : proposed(r, f) }}</strong></dd>
               }
             </dl>
           }

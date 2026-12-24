@@ -25,6 +25,7 @@ describe('ProducerUploadComponent validation feedback', () => {
 
   function fillDetails() {
     component.detailsForm.setValue({
+      copyright_notice: '',
       title: 'Kigali Stories', logline: 'A filmmaker follows a story across Kigali.',
       synopsis: 'Three friends reunite in Kigali and film their first documentary.',
       release_date: '2026-12-19', director: '', writer: '', cast: '',
@@ -87,6 +88,18 @@ describe('ProducerUploadComponent validation feedback', () => {
     expect(document.activeElement).toBe(field('release_date'));
     expect(field('release_date').getAttribute('aria-invalid')).toBe('true');
     expect(toasts.notifications()[0].params?.['fields']).toContain('formValidation.termsLabel');
+  });
+
+  it('sends the copyright notice as text separately from the proof document', () => {
+    fillDetails();
+    component.detailsForm.controls.copyright_notice.setValue('  © Studio  ');
+    component.movieKey.set('uploads/movie.mp4');
+    component.termsAccepted.set(true);
+    component.submit();
+
+    const payload = submitMovie.calls.mostRecent().args[0] as FormData;
+    expect(payload.get('copyright_notice')).toBe('© Studio');
+    expect(payload.has('copyright_document')).toBeFalse();
   });
 
   it('keeps Next available for a missing movie and focuses its upload zone without smooth motion', () => {

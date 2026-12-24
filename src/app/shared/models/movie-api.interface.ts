@@ -19,6 +19,7 @@ export interface ProductionTerms {
 }
 
 export interface MovieDetailResponse extends IVideoContent {
+  copyright_notice?: string;
   trailer_pre_roll_enabled?: boolean;
   /** Admin-only agreement summary; absent on older API responses. */
   production_terms?: ProductionTerms | null;
@@ -75,6 +76,7 @@ export interface ProducerMoviesResponse {
 }
 
 export interface MoviePreview {
+  copyright_notice?: string;
   id: number;
   title: string;
   overview: string;
@@ -109,6 +111,7 @@ export interface SubtitleTrack {
 export type StreamType = 'hls' | 'mp4';
 
 export interface StreamMovie {
+  copyright_notice?: string;
   id: number;
   title: string;
   video_url: string | null;
@@ -138,6 +141,7 @@ export interface StreamResponse {
  * keep it in memory only for the lifetime of the player — never persist it.
  */
 export interface PlaybackSource {
+  copyright_notice?: string;
   src: string;
   type: StreamType;
   fallbackSrc: string | null;

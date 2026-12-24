@@ -175,6 +175,16 @@
               <ng-container *ngTemplateOutlet="inlineError; context: { $implicit: 'synopsis' }" />
             </div>
 
+
+          <div class="field">
+            <label for="pu-copyright-notice">{{ 'producerUi.copyrightNotice.label' | translate }} ({{ 'producerUi.common.optionalLower' | translate }})</label>
+            <input type="text" id="pu-copyright-notice" formControlName="copyright_notice" maxlength="120" data-validation-field="copyright_notice"
+                   placeholder="© 2026 Studio Name" [attr.aria-invalid]="fieldError('copyright_notice') ? 'true' : null"
+                   [attr.aria-describedby]="fieldError('copyright_notice') ? 'pu-copyright-hint pu-copyright-count pu-copyright_notice-error' : 'pu-copyright-hint pu-copyright-count'" />
+            <small id="pu-copyright-hint">{{ 'producerUi.copyrightNotice.hint' | translate }}</small>
+            <span class="char-count" id="pu-copyright-count">{{ detailsForm.controls.copyright_notice.value?.length ?? 0 }}/120</span>
+            <ng-container *ngTemplateOutlet="inlineError; context: { $implicit: 'copyright_notice' }" />
+          </div>
             <!-- Release Date -->
             <div class="field" [class.has-error]="fieldError('release_date')">
               <span id="pu-release-label" class="field-label">{{ 'upload.details.releaseDate' | translate }} <span class="required">*</span></span>
@@ -664,6 +674,10 @@
 
           <div class="review-section">
             <h3 class="review-section-title">{{ 'upload.review.sections.copyright' | translate }} <span class="optional">{{ 'producerUi.common.optional' | translate }}</span></h3>
+            <div class="review-row">
+              <span class="review-key">{{ 'producerUi.copyrightNotice.label' | translate }}</span>
+              <span class="review-val">{{ detailsForm.controls.copyright_notice.value?.trim() || ('producerUi.common.notProvided' | translate) }}</span>
+            </div>
             <div class="review-row">
               <span class="review-key">{{ 'upload.review.labels.document' | translate }}</span>
               <span class="review-val">{{ copyrightFile()?.name ?? ('producerUi.common.notProvided' | translate) }}</span>
