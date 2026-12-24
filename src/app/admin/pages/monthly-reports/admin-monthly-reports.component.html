@@ -421,7 +421,7 @@
                 }
               </ul>
             } @else {
-              <p class="muted">{{ 'admin.monthlyReports.noEmail' | translate }}</p>
+              <p class="muted">{{ ('admin.monthlyReports.emailState.' + (r.email_state ?? 'not_sent')) | translate }}</p>
             }
           </section>
         }

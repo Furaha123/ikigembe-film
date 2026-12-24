@@ -1897,7 +1897,7 @@
       "abuseReports": "Abuse reports",
       "marketplaceModeration": "Moderation",
       "marketplaceMembers": "Ubunyamuryango",
-      "payouts": "Producer payouts",
+      "payouts": "Kubikuza kw’abatunganya filime",
       "diagnostics": "Diagnostics",
       "usage": "Usage estimates",
       "genres": "Genres"
@@ -2100,6 +2100,7 @@
       "identitySigned": "{{type}} · signed by {{name}} on {{date}}"
     },
     "withdrawalsPage": {
+      "historicalFilters": "Imimerere y’ubusabe bwa kera",
       "title": "Withdrawals",
       "subtitle": "Review and process producer payout requests.",
       "status": {
@@ -2160,6 +2161,8 @@
       "loadFailed": "Couldn't load withdrawals. Refresh to try again."
     },
     "contractsPage": {
+      "renewalRequired": "Amasezerano akeneye kuvugururwa",
+      "renewed": "Amasezerano yavuguruwe",
       "colContractId": "Nomero y’amasezerano",
       "review": "Suzuma",
       "refresh": "Ongera ufungure",
@@ -2495,25 +2498,26 @@
         "contactInfo": "Contact info (email, phone)"
       },
       "revenueTrend": {
+        "partners": "Umugabane w’abandi bafatanyabikorwa",
         "title": "Revenue Trend",
-        "subtitle": "Monthly breakdown for the selected period",
-        "tabRevenue": "Revenue",
-        "tabCommission": "Commission",
-        "tabProducer": "Producer",
+        "subtitle": "Iki cyegeranyo cyerekana ibyagurishijwe bya filime byanditswe gusa. Ntikirimo ubunyamuryango, amafaranga y’abakinnyi, amatangazo yo gutoranya abakinnyi cyangwa serivisi z’abatunganya filime.",
+        "tabRevenue": "Ayinjijwe mu kugurisha filime mbere y’amafaranga ya serivisi",
+        "tabCommission": "Umugabane w’urubuga mbere y’imisoro n’amafaranga ya serivisi",
+        "tabProducer": "Umugabane w’uwatunganyije filime",
         "loadFailed": "Failed to load revenue data.",
         "empty": "No revenue data for this period.",
-        "totalRevenue": "Total Revenue",
-        "producerShare": "Producer Share",
-        "platformCommission": "Platform Commission",
-        "commission": "Commission",
-        "purchases": "Purchases",
+        "totalRevenue": "Ayinjijwe mu kugurisha filime mbere y’amafaranga ya serivisi",
+        "producerShare": "Umugabane w’uwatunganyije filime",
+        "platformCommission": "Umugabane w’urubuga mbere y’imisoro n’amafaranga ya serivisi",
+        "commission": "Umugabane w’urubuga mbere y’imisoro n’amafaranga ya serivisi",
+        "purchases": "Filime zaguzwe",
         "period": "Period",
         "totals": "Totals",
         "exportTitle": "REVENUE TREND REPORT",
         "exportTotals": "TOTALS",
-        "colTotalRevenueRwf": "Total Revenue (RWF)",
-        "colProducerShareRwf": "Producer Share (RWF)",
-        "colCommissionRwf": "Commission (RWF)",
+        "colTotalRevenueRwf": "Ayinjijwe mu kugurisha filime mbere y’amafaranga ya serivisi (RWF)",
+        "colProducerShareRwf": "Umugabane w’uwatunganyije filime (RWF)",
+        "colCommissionRwf": "Umugabane w’urubuga mbere y’imisoro n’amafaranga ya serivisi (RWF)",
         "sheetName": "Revenue Trend"
       },
       "payingUsers": {
@@ -2593,6 +2597,9 @@
       }
     },
     "payments": {
+      "fulfillmentPending": "Gutanga serivisi yishyuwe biracyategerejwe",
+      "nextReconcileAt": "Igenzura rikurikira",
+      "pageNumber": "Urupapuro {{page}}",
       "title": "Payments",
       "subtitle": "Every payment on the platform — films and marketplace fees — with refunds.",
       "unresolved": "Unresolved payments",
@@ -2624,6 +2631,7 @@
         "real": "Amafaranga nyayo",
         "simulated": "Ubwishyu bw’igerageza",
         "fees": "Amafaranga ya serivisi yo kwishyura",
+
         "unknownFees": "Ubwishyu amafaranga ya serivisi atazwi"
       },
       "paid": "Paid",
@@ -2790,7 +2798,7 @@
       "defaultSplit": "Default revenue split",
       "defaultSplitValue": "{{p}}% producer when a film has no contract split",
       "splitInfo": "Revenue split (distribution agreement): producer {{p}}% · platform {{platform}}% of each sale. Change it for one film with a revenue share on the film, or for everyone with a new agreement version.",
-      "payouts": "Producer payouts",
+      "payouts": "Kubikuza kw’abatunganya filime",
       "payoutMinimum": "Minimum monthly payout",
       "payoutMinimumHint": "A producer owed less is paid with the next month instead.",
       "payoutDay": "Payout day",
@@ -2818,6 +2826,19 @@
       "loadFailed": "We could not load the requests."
     },
     "finance": {
+      "unknownFees": "Ibisobanuro by’amafaranga ya serivisi yo kwishyura ntibiboneka",
+      "periodNotEnded": "Iki gihe kiracyakomeza kandi ntigishobora gufungwa ubu.",
+      "periodUnavailable": "Iki gihe cy’inyungu ntikiboneka.",
+      "periodHelp": "Uko ibihe by’inyungu bikora",
+      "periodRules": "Buri gihe gikubiyemo ibikorwa byanditswe mu kwezi kumwe kwa Kigali. Gufunga byikora bitangira ku munsi wagenwe wo kwishyura mu kwezi gukurikira. Amasezerano agena uko amafaranga ya filime agabanywa. Amafaranga yabikujwe abarwa mu bwishyu agabanya asigaye kwishyurwa. Atageze ku gipimo cyo kwishyura yimurirwa mu gihe gikurikira. Kubura amasezerano cyangwa igenamiterere ry’imisoro bishobora kubuza gufunga.",
+      "endExclusive": "(itariki isoza ntibarwa, isaha ya Kigali)",
+      "scheduledClose": "Gufunga byikora bishobora gutangira ku wa {{date}} (Kigali)",
+      "receipts": "Amafaranga yose yakiriwe kandi yanditswe",
+      "confirmedRefunds": "Amafaranga yemejwe ko yasubijwe kandi yanditswe",
+      "bookedRevenue": "Ayanditswe nyuma yo gukuramo ayasubijwe",
+      "settlement": "Kwishyura abatunganya filime",
+      "settledStatements": "Inyandiko {{settled}} muri {{total}} zarishyuwe",
+      "settlementPendingClose": "Inyandiko zikorwa igihe ukwezi gufunzwe",
       "title": "Revenue periods",
       "subtitle": "Close each month once: producers and contract parties receive their percentage of each sale; the platform pays the tax from its share. Closed months never change; later corrections land in the next open month.",
       "month": "Month",
@@ -2901,11 +2922,13 @@
         "blocked": "Byahagaritswe"
       },
       "emailState": {
+        "no_recipients": "Nta bahabwa ubutumwa babyemerewe bagenwe",
+        "not_sent": "Ntiyoherejwe",
         "pending": "Itegereje",
-        "accepted": "Yemewe na serivisi yohereza",
-        "delivered": "Yageze ku wayohererejwe",
+        "accepted": "Serivisi yo kohereza yayakiriye",
+        "delivered": "Yageze ku wayagenewe",
         "failed": "Yanze",
-        "captured": "Yabitswe mu buryo bw'igerageza",
+        "captured": "Yafashwe mu buryo bw’igerageza",
         "deferred": "Gutanga imeri byatinze",
         "bounced": "Imeri yagaruwe",
         "complained": "Yatanzweho ikirego"
@@ -3142,8 +3165,8 @@
       "exportFailed": "Couldn't export the members."
     },
     "payouts": {
-      "title": "Producer payouts",
-      "subtitle": "Kurikirana kandi ugenzure amafaranga abatunganya filime babikuza igihe bayakeneye binyuze kuri Mobile Money.",
+      "title": "Kubikuza kw’abatunganya filime",
+      "subtitle": "Ubusabe bwo kubikuza bw’abatunganya filime. Ubwishyu bwa buri kwezi bugaragara mu bihe by’inyungu.",
       "provider": {
         "manual": {
           "title": "Manual payouts",

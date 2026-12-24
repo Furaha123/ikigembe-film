@@ -187,6 +187,7 @@ export interface ContractIdentityDocument {
 }
 
 export interface ProducerContractItem {
+  renewal_status?: 'active' | 'expiring-soon' | 'renewal-required' | 'renewed' | 'terminated';
   id: number;
   producer_id: number;
   producer_email: string;
@@ -378,6 +379,8 @@ export interface PayingUsersReport {
 
 // ── Report interfaces ──────────────────────────────────
 export interface RevenueTrendItem {
+  period_date?: string;
+  other_partner_share?: number;
   period_start: string;
   total_revenue: number;
   failed_attempts: number;

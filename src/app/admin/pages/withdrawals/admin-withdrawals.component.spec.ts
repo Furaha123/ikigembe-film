@@ -34,6 +34,27 @@ describe('AdminWithdrawalsComponent', () => {
     expect(rows[0].textContent).toContain('payoutUi.requested');
   });
 
+  it('finds legacy Approved withdrawals through history and keeps the completion action gated', () => {
+    const permissions = TestBed.inject(AdminPermissionState);
+    permissions.permissions.set([ADMIN_WITHDRAWAL_REVIEW]);
+    const fixture = TestBed.createComponent(AdminWithdrawalsComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const approved = { ...component.withdrawals()[0], status: 'Approved' };
+    api.getWithdrawals.and.returnValue(of({ results: [approved], total_results: 1, total_pages: 1 }));
+    const filters = fixture.nativeElement.querySelector('.withdrawal-history-filters') as HTMLDetailsElement;
+    expect(component.filters).not.toContain('Approved');
+    filters.open = true;
+    filters.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(api.getWithdrawals).toHaveBeenCalledWith(1, '', 'Approved');
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('admin.withdrawalsPage.status.Approved');
+    expect(fixture.nativeElement.querySelector('tbody').textContent).not.toContain('admin.withdrawalsPage.markPaid');
+    permissions.permissions.set([ADMIN_WITHDRAWAL_APPROVAL]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody').textContent).toContain('admin.withdrawalsPage.markPaid');
+  });
+
   it('waits for confirmation before approving and preserves the server status', () => {
     api.approveWithdrawal.and.returnValue(of({ status: 'Approved' } as never));
     const fixture = TestBed.createComponent(AdminWithdrawalsComponent);

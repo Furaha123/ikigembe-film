@@ -10,7 +10,7 @@ import { IdentityDocumentDialogComponent } from '../../shared/components/identit
 import { ProducerContractItem } from '../../models/admin.interface';
 import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 
-type ContractFilter = 'all' | 'active' | 'expiring' | 'expired' | 'terminated' | 'none';
+type ContractFilter = 'all' | 'active' | 'expiring' | 'expired' | 'renewed' | 'terminated' | 'none';
 
 @Component({
   selector: 'app-admin-contracts',
@@ -88,7 +88,7 @@ export class AdminContractsComponent implements OnInit {
   }
 
   canTerminate(c: ProducerContractItem): boolean {
-    return c.status === 'active' && this.daysRemaining(c) > 0;
+    return ['active', 'expiring'].includes(this.contractState(c));
   }
 
   terminate() {
@@ -98,7 +98,7 @@ export class AdminContractsComponent implements OnInit {
     this.terminationError.set(null);
     this.adminService.terminateContract(c.id, this.reason.trim()).subscribe({
       next: result => {
-        this.contracts.update(rows => rows.map(row => row.id === c.id ? result.contract : row));
+        this.contracts.update(rows => rows.map(row => row.id === c.id ? { ...result.contract, renewal_status: 'terminated' } : row));
         this.saving.set(false);
         this.closeTermination();
         this.toast.success('admin.contractsPage.terminateSuccess');
@@ -134,31 +134,27 @@ export class AdminContractsComponent implements OnInit {
     });
   }
 
-  daysRemaining(c: ProducerContractItem): number {
-    return Math.ceil((new Date(c.expires_at).getTime() - Date.now()) / 86400000);
-  }
-
   contractState(c: ProducerContractItem): Exclude<ContractFilter, 'all'> {
+    if (c.renewal_status === 'expiring-soon') return 'expiring';
+    if (c.renewal_status === 'renewal-required') return 'expired';
+    if (c.renewal_status) return c.renewal_status;
     if (c.status === 'terminated') return 'terminated';
     if (!c.signed_at) return 'none';
-    if (c.status === 'expired') return 'expired';
-    const days = this.daysRemaining(c);
-    if (days <= 0) return 'expired';
-    if (days <= 30) return 'expiring';
-    return 'active';
+    return c.status === 'expired' ? 'expired' : 'active';
   }
 
   stateLabel(state: string): string {
     if (state === 'terminated') return 'admin.contractsPage.terminated';
     if (state === 'active')   return 'admin.contractsPage.active';
     if (state === 'expiring') return 'admin.contractsPage.expiringSoon';
-    if (state === 'expired')  return 'admin.contractsPage.expired';
+    if (state === 'expired')  return 'admin.contractsPage.renewalRequired';
+    if (state === 'renewed')  return 'admin.contractsPage.renewed';
     return 'admin.contractsPage.notSigned';
   }
 
   stateClass(state: string): string {
     if (state === 'terminated') return 'badge-terminated';
-    if (state === 'active')   return 'badge-active';
+    if (state === 'active' || state === 'renewed') return 'badge-active';
     if (state === 'expiring') return 'badge-expiring';
     if (state === 'expired')  return 'badge-expired';
     return 'badge-none';
@@ -175,7 +171,7 @@ export class AdminContractsComponent implements OnInit {
 
   formatDate(iso: string | null): string {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Kigali' });
   }
 
   getInitials(name: string): string {

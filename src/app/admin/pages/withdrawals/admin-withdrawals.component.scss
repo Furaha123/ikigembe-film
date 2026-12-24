@@ -288,3 +288,19 @@ dialog.detail-modal, dialog.confirm-modal { background: #18181b; border-color: #
 .filter-tab:focus-visible, .table-wrap:focus-visible { outline: 2px solid #c3a250; outline-offset: 3px; }
 .table-wrap table th, .table-wrap table td { border-bottom-color: #27272a; }
 .table-wrap table .amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.withdrawal-history-filters {
+  margin-block: .5rem 1rem;
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--ik-gold);
+    outline-offset: 3px;
+  }
+
+  .filter-tabs { margin-block-start: .5rem; }
+}

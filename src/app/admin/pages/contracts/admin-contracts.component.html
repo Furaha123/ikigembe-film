@@ -27,7 +27,10 @@
       {{ 'admin.contractsPage.expiringSoon' | translate }} <span class="filter-count expiring">{{ filterCount('expiring') }}</span>
     </button>
     <button class="filter-tab" [class.active]="filter() === 'expired'" (click)="filter.set('expired')">
-      {{ 'admin.contractsPage.expired' | translate }} <span class="filter-count expired">{{ filterCount('expired') }}</span>
+      {{ 'admin.contractsPage.renewalRequired' | translate }} <span class="filter-count expired">{{ filterCount('expired') }}</span>
+    </button>
+    <button type="button" class="filter-tab" [class.active]="filter() === 'renewed'" (click)="filter.set('renewed')">
+      {{ 'admin.contractsPage.renewed' | translate }} <span class="filter-count">{{ filterCount('renewed') }}</span>
     </button>
     <button class="filter-tab" [class.active]="filter() === 'terminated'" (click)="filter.set('terminated')">
       {{ 'admin.contractsPage.terminated' | translate }} <span class="filter-count expired">{{ filterCount('terminated') }}</span>
@@ -68,7 +71,6 @@
               <td><span class="badge" [ngClass]="stateClass(contractState(c))">{{ stateLabel(contractState(c)) | translate }}</span></td>
               <td class="date-cell">{{ formatDate(c.signed_at) }}<small>{{ 'admin.contractsPage.contractVersion' | translate: { version: c.version } }}</small></td>
               <td class="date-cell">{{ formatDate(c.expires_at) }}
-                @if (canTerminate(c)) { <small [class.text-warning]="daysRemaining(c) <= 30">{{ 'admin.contractsPage.daysShort' | translate: { days: daysRemaining(c) } }}</small> }
               </td>
               <td class="row-actions-cell align-middle text-right">
                 <app-action-menu [menuId]="'contract-actions-' + c.id"

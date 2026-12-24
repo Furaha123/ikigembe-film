@@ -59,9 +59,19 @@ describe('AdminMarketplaceComponent (moderation)', () => {
 
   it('opens on the live videos and offers no approve or reject', () => {
     expect(svc.listActorVideos).toHaveBeenCalledWith('approved', 1);
-    expect(el().textContent).toContain('Monologue');
+    expect(el().querySelector('tbody')?.textContent).not.toContain('Monologue');
     expect(button('admin.marketplace.approve')).toBeUndefined();
     expect(button('admin.marketplace.reject')).toBeUndefined();
+  });
+
+  it('ignores an earlier video response after a status change', () => {
+    const previous = new Subject<ReturnType<typeof pageOf<typeof VIDEO>>>();
+    svc.listActorVideos.and.returnValues(previous, of(pageOf<ActorVideo>([{ ...VIDEO, status: 'removed' }])));
+    const component = fixture.componentInstance;
+    component.loadVideos();
+    component.setVideoStatus('removed');
+    previous.next(pageOf([VIDEO]));
+    expect(component.videos()[0].status).toBe('removed');
   });
 
   it('keeps producer and submitted search filters across statuses and pages', () => {

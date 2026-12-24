@@ -34,6 +34,9 @@
   <div aria-live="polite">
     @if (error()) {
       <p class="watch-error" role="alert">{{ error()! | translate }}</p>
+      <button type="button" class="page-btn" (click)="tab() === 'videos' ? loadVideos(1) : loadCalls(1)">
+        {{ 'admin.reports.retry' | translate }}
+      </button>
     }
   </div>
 
@@ -46,19 +49,19 @@
     <div class="kpi-bar" [class.kpi-bar--loading]="countsLoading()">
       <div class="kpi-card">
         <span class="kpi-label">{{ 'admin.marketplace.kpiTotal' | translate }}</span>
-        <span class="kpi-value">{{ countsLoading() ? '—' : (kpiTotal() ?? 0) }}</span>
+        <span class="kpi-value">{{ kpiTotal() ?? '—' }}</span>
       </div>
       <div class="kpi-card kpi-card--green">
         <span class="kpi-label">{{ 'admin.marketplace.kpiLive' | translate }}</span>
-        <span class="kpi-value">{{ countsLoading() ? '—' : (kpiApproved() ?? 0) }}</span>
+        <span class="kpi-value">{{ kpiApproved() ?? '—' }}</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">{{ 'admin.marketplace.kpiProcessing' | translate }}</span>
-        <span class="kpi-value">{{ countsLoading() ? '—' : (kpiProcessing() ?? 0) }}</span>
+        <span class="kpi-value">{{ kpiProcessing() ?? '—' }}</span>
       </div>
       <div class="kpi-card kpi-card--red">
         <span class="kpi-label">{{ 'admin.marketplace.kpiRemoved' | translate }}</span>
-        <span class="kpi-value">{{ countsLoading() ? '—' : (kpiRemoved() ?? 0) }}</span>
+        <span class="kpi-value">{{ kpiRemoved() ?? '—' }}</span>
       </div>
     </div>
 
@@ -88,7 +91,7 @@
           type="search"
           [placeholder]="'admin.marketplace.searchVideos' | translate"
           [value]="videoSearch()"
-          (input)="videoSearch.set($any($event.target).value)"
+          (input)="searchVideos($any($event.target).value)"
         />
       </div>
     </div>
@@ -96,15 +99,14 @@
     <!-- Table -->
     @if (videosLoading()) {
       <div class="table-skeleton" aria-busy="true">
-        @for (i of [1,2,3,4,5]; track i) { <div class="row-skeleton"></div> }
+        @for (i of [1,2,3,4,5,6]; track i) { <div class="row-skeleton"></div> }
       </div>
-    } @else {
+    } @else if (!error()) {
       <div class="moderation-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
       <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.marketplace.title' | translate">
         <table>
           <thead>
             <tr>
-              <th>{{ 'admin.marketplace.colTitle' | translate }}</th>
               <th>{{ 'admin.marketplace.colActor' | translate }}</th>
               <th>{{ 'admin.marketplace.colSubmitted' | translate }}</th>
               <th>{{ 'admin.marketplace.status' | translate }}</th>
@@ -112,17 +114,15 @@
             </tr>
           </thead>
           <tbody>
-            @for (v of filteredVideos(); track v.id) {
+            @for (v of videos(); track v.id) {
               <tr>
-                <td class="title-cell">
-                  <span class="cell-title">{{ v.title }}</span>
-                  @if (v.reject_reason) {
-                    <span class="cell-reason">{{ v.reject_reason }}</span>
-                  }
-                </td>
                 <td>
                   <span class="cell-actor">
-                    <span class="actor-avatar" aria-hidden="true">{{ actorInitials(v) }}</span>
+                    @if (v.thumbnail_url) {
+                      <img class="actor-avatar" [src]="v.thumbnail_url" alt="" loading="lazy" />
+                    } @else {
+                      <span class="actor-avatar" aria-hidden="true">{{ actorInitials(v) }}</span>
+                    }
                     <span class="actor-text">
                       <span class="actor-name">{{ v.actor_name || '#' + v.actor_id }}</span>
                       @if (v.actor_email) {
@@ -142,7 +142,7 @@
                 </td>
               </tr>
               @if (reviewedVideoId() === v.id) {
-                <tr class="moderation-review-row"><td colspan="5">
+                <tr class="moderation-review-row"><td colspan="4">
                   <section class="moderation-review" [attr.aria-label]="v.title">
                     <div>
                       <h2>{{ v.title }}</h2>
@@ -154,7 +154,7 @@
               }
             } @empty {
               <tr>
-                <td colspan="5">
+                <td colspan="4">
                   <div class="empty-row">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
                     {{ videoSearch() ? ('admin.marketplace.noSearchResults' | translate) : ('admin.marketplace.emptyVideos' | translate) }}
@@ -167,24 +167,14 @@
       </div>
       </div>
 
-      <!-- Pagination -->
-      @if (videoPages() > 1) {
-        <div class="pagination">
-          <button class="page-btn" (click)="loadVideos(videoPage() - 1)" [disabled]="videoPage() <= 1">‹</button>
-          <span class="page-info">{{ videoPage() }} / {{ videoPages() }}</span>
-          <button class="page-btn" (click)="loadVideos(videoPage() + 1)" [disabled]="videoPage() >= videoPages()">›</button>
-        </div>
-      }
-
       @if (videoTotal() !== null) {
         <p class="result-count" aria-live="polite">
           {{ 'admin.marketplace.resultCount' | translate: { n: videoTotal() } }}
-          @if (videoSearch() && filteredVideos().length !== videos().length) {
-            · {{ filteredVideos().length }} {{ 'admin.marketplace.shown' | translate }}
-          }
         </p>
       }
     }
+    <app-admin-server-pager [page]="videoPage()" [totalPages]="videoPages()"
+        (pageChange)="loadVideos($event)" />
   }
 
   <!-- ════════════════════════════════════════════════════
@@ -226,9 +216,9 @@
 
     @if (callsLoading()) {
       <div class="table-skeleton" aria-busy="true">
-        @for (i of [1,2,3,4,5]; track i) { <div class="row-skeleton"></div> }
+        @for (i of [1,2,3,4,5,6]; track i) { <div class="row-skeleton"></div> }
       </div>
-    } @else {
+    } @else if (!error()) {
       <div class="moderation-table-frame bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
       <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.marketplace.title' | translate">
         <table>
@@ -242,7 +232,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (c of filteredCalls(); track c.id) {
+            @for (c of calls(); track c.id) {
               <tr>
                 <td class="title-cell"><span class="cell-title">{{ c.title }}</span></td>
                 <td><app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" [compact]="true" /></td>
@@ -282,23 +272,16 @@
       </div>
       </div>
 
-      @if (callPages() > 1) {
-        <div class="pagination">
-          <button class="page-btn" (click)="loadCalls(callPage() - 1)" [disabled]="callPage() <= 1">‹</button>
-          <span class="page-info">{{ callPage() }} / {{ callPages() }}</span>
-          <button class="page-btn" (click)="loadCalls(callPage() + 1)" [disabled]="callPage() >= callPages()">›</button>
-        </div>
-      }
+
 
       @if (callTotal() !== null) {
         <p class="result-count" aria-live="polite">
           {{ 'admin.marketplace.resultCount' | translate: { n: callTotal() } }}
-          @if (callSearch() && filteredCalls().length !== calls().length) {
-            · {{ filteredCalls().length }} {{ 'admin.marketplace.shown' | translate }}
-          }
         </p>
       }
     }
+    <app-admin-server-pager [page]="callPage()" [totalPages]="callPages()"
+        (pageChange)="loadCalls($event)" />
   }
 
   <!-- ── Reason dialog ─────────────────────────────────── -->

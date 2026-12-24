@@ -1897,7 +1897,7 @@
       "abuseReports": "Abuse reports",
       "marketplaceModeration": "Moderation",
       "marketplaceMembers": "Subscriptions",
-      "payouts": "Producer payouts",
+      "payouts": "Producer withdrawals",
       "diagnostics": "Diagnostics",
       "usage": "Usage estimates",
       "genres": "Genres"
@@ -2100,6 +2100,7 @@
       "identitySigned": "{{type}} · signed by {{name}} on {{date}}"
     },
     "withdrawalsPage": {
+      "historicalFilters": "Historical statuses",
       "title": "Withdrawals",
       "subtitle": "Review and process producer payout requests.",
       "status": {
@@ -2160,6 +2161,8 @@
       "loadFailed": "Couldn't load withdrawals. Refresh to try again."
     },
     "contractsPage": {
+      "renewalRequired": "Renewal Required",
+      "renewed": "Renewed",
       "colContractId": "Contract ID",
       "review": "Review",
       "refresh": "Refresh",
@@ -2495,25 +2498,26 @@
         "contactInfo": "Contact info (email, phone)"
       },
       "revenueTrend": {
+        "partners": "Other Partner Film Share",
         "title": "Revenue Trend",
-        "subtitle": "Monthly breakdown for the selected period",
-        "tabRevenue": "Revenue",
-        "tabCommission": "Commission",
-        "tabProducer": "Producer",
+        "subtitle": "Booked film sales only. Excludes memberships, actor fees, casting revenue and producer services.",
+        "tabRevenue": "Net Film Sales Before Fees",
+        "tabCommission": "Platform Film Share Before Tax & Fees",
+        "tabProducer": "Producer Film Share",
         "loadFailed": "Failed to load revenue data.",
         "empty": "No revenue data for this period.",
-        "totalRevenue": "Total Revenue",
-        "producerShare": "Producer Share",
-        "platformCommission": "Platform Commission",
-        "commission": "Commission",
-        "purchases": "Purchases",
+        "totalRevenue": "Net Film Sales Before Fees",
+        "producerShare": "Producer Film Share",
+        "platformCommission": "Platform Film Share Before Tax & Fees",
+        "commission": "Platform Film Share Before Tax & Fees",
+        "purchases": "Film Purchases",
         "period": "Period",
         "totals": "Totals",
         "exportTitle": "REVENUE TREND REPORT",
         "exportTotals": "TOTALS",
-        "colTotalRevenueRwf": "Total Revenue (RWF)",
-        "colProducerShareRwf": "Producer Share (RWF)",
-        "colCommissionRwf": "Commission (RWF)",
+        "colTotalRevenueRwf": "Net Film Sales Before Fees (RWF)",
+        "colProducerShareRwf": "Producer Film Share (RWF)",
+        "colCommissionRwf": "Platform Film Share Before Tax & Fees (RWF)",
         "sheetName": "Revenue Trend"
       },
       "payingUsers": {
@@ -2593,6 +2597,9 @@
       }
     },
     "payments": {
+      "fulfillmentPending": "Payment fulfillment is pending",
+      "nextReconcileAt": "Next reconciliation",
+      "pageNumber": "Page {{page}}",
       "title": "Payments",
       "subtitle": "Every payment on the platform — films and marketplace fees — with refunds.",
       "unresolved": "Unresolved payments",
@@ -2624,6 +2631,7 @@
         "real": "Real Money",
         "simulated": "Simulated (Demo)",
         "fees": "Provider Fees",
+
         "unknownFees": "Payments with unknown fee"
       },
       "paid": "Paid",
@@ -2790,7 +2798,7 @@
       "defaultSplit": "Default revenue split",
       "defaultSplitValue": "{{p}}% producer when a film has no contract split",
       "splitInfo": "Revenue split (distribution agreement): producer {{p}}% · platform {{platform}}% of each sale. Change it for one film with a revenue share on the film, or for everyone with a new agreement version.",
-      "payouts": "Producer payouts",
+      "payouts": "Producer withdrawals",
       "payoutMinimum": "Minimum monthly payout",
       "payoutMinimumHint": "A producer owed less is paid with the next month instead.",
       "payoutDay": "Payout day",
@@ -2818,6 +2826,19 @@
       "loadFailed": "We could not load the requests."
     },
     "finance": {
+      "unknownFees": "Provider fee breakdown unavailable",
+      "periodNotEnded": "The period is still in progress and cannot be closed yet.",
+      "periodUnavailable": "This revenue period is unavailable.",
+      "periodHelp": "How revenue periods work",
+      "periodRules": "Each period groups booked activity for one Kigali calendar month. Automatic closing starts on the configured payout day of the following month. Contract splits determine film allocations. Previous withdrawals counted under the settlement rules reduce what remains to settle, and amounts below the payout minimum carry forward. Missing agreements or tax settings can block closing.",
+      "endExclusive": "(end date excluded, Kigali time)",
+      "scheduledClose": "Eligible for automatic close from {{date}} (Kigali)",
+      "receipts": "Gross receipts booked",
+      "confirmedRefunds": "Confirmed refunds booked",
+      "bookedRevenue": "Booked revenue after refunds",
+      "settlement": "Producer settlement",
+      "settledStatements": "{{settled}} of {{total}} statements settled",
+      "settlementPendingClose": "Statements are created on close",
       "title": "Revenue periods",
       "subtitle": "Close each month once: producers and contract parties receive their percentage of each sale; the platform pays the tax from its share. Closed months never change; later corrections land in the next open month.",
       "month": "Month",
@@ -2901,11 +2922,13 @@
         "blocked": "Blocked"
       },
       "emailState": {
+        "no_recipients": "No eligible recipients configured",
+        "not_sent": "Not sent",
         "pending": "Queued",
-        "accepted": "Accepted by mail backend",
-        "delivered": "Delivery confirmed",
+        "accepted": "Accepted by provider",
+        "delivered": "Delivered",
         "failed": "Failed",
-        "captured": "Captured in demo mode",
+        "captured": "Captured in test mode",
         "deferred": "Delivery delayed",
         "bounced": "Bounced",
         "complained": "Spam complaint"
@@ -3142,8 +3165,8 @@
       "exportFailed": "Couldn't export the members."
     },
     "payouts": {
-      "title": "Producer payouts",
-      "subtitle": "Monitor and audit on-demand producer withdrawals processed via Mobile Money.",
+      "title": "Producer withdrawals",
+      "subtitle": "On-demand producer withdrawals. Monthly producer settlements are tracked in Revenue Periods.",
       "provider": {
         "manual": {
           "title": "Manual payouts",

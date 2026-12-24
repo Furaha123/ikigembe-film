@@ -146,13 +146,10 @@
         </table>
       </div>
 
-      @if (d.total_pages > 1) {
-        <nav class="pager" [attr.aria-label]="'admin.payments.pagination' | translate">
-          <button type="button" class="btn ghost" [disabled]="d.page <= 1" (click)="search(d.page - 1)">{{ 'admin.payments.prev' | translate }}</button>
-          <span>{{ d.page }} / {{ d.total_pages }}</span>
-          <button type="button" class="btn ghost" [disabled]="d.page >= d.total_pages" (click)="search(d.page + 1)">{{ 'admin.payments.next' | translate }}</button>
-        </nav>
-      }
     }
+  }
+  @if (data(); as pageData) {
+    <app-admin-server-pager [page]="pageData.page" [totalPages]="pageData.total_pages"
+      (pageChange)="goToPage($event)" />
   }
 </div>

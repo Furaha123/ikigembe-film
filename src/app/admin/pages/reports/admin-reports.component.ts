@@ -10,7 +10,7 @@ import { PayingUsersComponent }       from './paying-users/paying-users.componen
 import { TrafficAnalyticsComponent }  from './traffic-analytics/traffic-analytics.component';
 import { AdPerformanceComponent } from './ad-performance/ad-performance.component';
 import { DatePickerComponent, type DateRange } from '../../../shared/components/date-picker/date-picker';
-import { toLocalDateString } from '../../../shared/utils/local-date';
+import { kigaliDateString, toLocalDateString } from '../../../shared/utils/local-date';
 
 type ReportKey    = 'revenue' | 'movies' | 'users' | 'withdrawals' | 'paying' | 'traffic' | 'ads';
 type RangePreset  = '7D' | '14D' | '28D' | '1M' | '3M' | '6M' | '1Y';
@@ -46,7 +46,7 @@ export class AdminReportsComponent {
   sidebarOpen   = signal(true);
   selectedRange = signal<RangePreset | 'custom'>('1Y');
   dateFrom      = signal<string>(this.defaultFrom());
-  dateTo        = signal<string>(toLocalDateString(new Date()));
+  dateTo        = signal<string>(kigaliDateString());
 
   readonly rangePresets: RangePreset[] = ['7D', '14D', '28D', '1M', '3M', '6M', '1Y'];
 
@@ -89,19 +89,19 @@ export class AdminReportsComponent {
 
   setRange(r: RangePreset): void {
     this.selectedRange.set(r);
-    const to   = new Date();
-    const from = new Date();
+    const to = kigaliDateString();
+    const from = new Date(to);
     switch (r) {
-      case '7D':  from.setDate(from.getDate() - 7);          break;
-      case '14D': from.setDate(from.getDate() - 14);         break;
-      case '28D': from.setDate(from.getDate() - 28);         break;
-      case '1M':  from.setMonth(from.getMonth() - 1);        break;
-      case '3M':  from.setMonth(from.getMonth() - 3);        break;
-      case '6M':  from.setMonth(from.getMonth() - 6);        break;
-      case '1Y':  from.setFullYear(from.getFullYear() - 1);  break;
+      case '7D':  from.setUTCDate(from.getUTCDate() - 7);          break;
+      case '14D': from.setUTCDate(from.getUTCDate() - 14);         break;
+      case '28D': from.setUTCDate(from.getUTCDate() - 28);         break;
+      case '1M':  from.setUTCMonth(from.getUTCMonth() - 1);        break;
+      case '3M':  from.setUTCMonth(from.getUTCMonth() - 3);        break;
+      case '6M':  from.setUTCMonth(from.getUTCMonth() - 6);        break;
+      case '1Y':  from.setUTCFullYear(from.getUTCFullYear() - 1);  break;
     }
-    this.dateFrom.set(toLocalDateString(from));
-    this.dateTo.set(toLocalDateString(to));
+    this.dateFrom.set(from.toISOString().slice(0, 10));
+    this.dateTo.set(to);
     this.propagateDates();
   }
 
@@ -126,9 +126,9 @@ export class AdminReportsComponent {
   }
 
   private defaultFrom(): string {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - 1);
-    return toLocalDateString(d);
+    const day = new Date(kigaliDateString());
+    day.setUTCFullYear(day.getUTCFullYear() - 1);
+    return day.toISOString().slice(0, 10);
   }
 
   exportActive(): void {

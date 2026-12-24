@@ -78,7 +78,16 @@ describe('AdminContractsComponent', () => {
     expect(component.filtered()).toEqual([terminated]);
     expect(component.filterCount('expired')).toBe(0);
     expect(component.canTerminate(terminated)).toBeFalse();
-    expect(component.canTerminate({ ...ACTIVE, expires_at: '2020-01-01' })).toBeFalse();
+    expect(component.canTerminate({ ...ACTIVE, renewal_status: 'renewal-required' })).toBeFalse();
+  });
+
+  it('uses server renewal state even when an older agreement has a later expiry date', () => {
+    const renewed = { ...ACTIVE, renewal_status: 'renewed' as const };
+    component.contracts.set([renewed]);
+    component.filter.set('renewed');
+    expect(component.filtered()).toEqual([renewed]);
+    expect(component.canTerminate(renewed)).toBeFalse();
+    expect(component.stateLabel(component.contractState(renewed))).toBe('admin.contractsPage.renewed');
   });
 
   it('requires a reason, prevents duplicate submissions, and updates the list after success', () => {

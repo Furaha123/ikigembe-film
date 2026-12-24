@@ -22,6 +22,10 @@ export interface MarketplaceSettings {
   updated_by:   number | null;
 }
 
+export interface ActorVideoPage extends Paginated<ActorVideo> {
+  status_counts?: Partial<Record<ActorVideoStatus, number>>;
+}
+
 export type MemberStatus = 'active' | 'upcoming' | 'expired';
 
 /** Members filters; also the URL query params of /admin/marketplace/members. */
@@ -82,10 +86,10 @@ export class AdminMarketplaceService {
   private readonly http = inject(HttpClient);
   private readonly access = inject(MarketplaceAccessService);
 
-  listActorVideos(status: ActorVideoStatus = 'approved', page = 1): Observable<Paginated<ActorVideo>> {
-    return this.access.request('moderation', () => this.http.get<Paginated<ActorVideo>>(`${BASE}/actor-videos/`, {
-      params: new HttpParams().set('status', status).set('page', page),
-    }));
+  listActorVideos(status: ActorVideoStatus = 'approved', page = 1, search = ''): Observable<ActorVideoPage> {
+    let params = new HttpParams().set('status', status).set('page', page).set('page_size', 6);
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.access.request('moderation', () => this.http.get<ActorVideoPage>(`${BASE}/actor-videos/`, { params }));
   }
 
   removeVideo(id: number, reason?: string): Observable<AdminActionResponse> {
@@ -93,7 +97,7 @@ export class AdminMarketplaceService {
   }
 
   listCastingCalls(status: CastingCallStatus | '' = '', page = 1, producer = '', search = ''): Observable<CastingCallPage> {
-    let params = new HttpParams().set('page', page);
+    let params = new HttpParams().set('page', page).set('page_size', 6);
     if (status) params = params.set('status', status);
     if (producer) params = params.set('producer', producer);
     if (search.trim()) params = params.set('search', search.trim());
@@ -108,7 +112,7 @@ export class AdminMarketplaceService {
   // ── Members (yearly plans) ──
 
   listMembers(filters: MemberFilters): Observable<MemberPage> {
-    return this.access.request('moderation', () => this.http.get<MemberPage>(`${BASE}/members/`, { params: memberParams(filters) }));
+    return this.access.request('moderation', () => this.http.get<MemberPage>(`${BASE}/members/`, { params: memberParams(filters).set('page_size', 6) }));
   }
 
   /** CSV of every row matching the filters (no paging). */

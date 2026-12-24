@@ -1,6 +1,6 @@
 import { ToastService } from '../../../shared/services/toast.service';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
-import { convertToParamMap, provideRouter } from '@angular/router';
+import { convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, Subject } from 'rxjs';
 import { AdminPaymentsComponent, filtersFromParams } from './admin-payments.component';
@@ -14,7 +14,7 @@ const ROW = {
   gateway_status: null, payer_phone: null, created_at: '2026-10-01T10:00:00Z', completed_at: null, unresolved: false,
 };
 const PAGE: LedgerPage = {
-  page: 1, page_size: 25, total_results: 1, total_pages: 1,
+  page: 1, page_size: 5, total_results: 1, total_pages: 1,
   totals: { paid: 1000, refunded: 0, net: 1000, currency: 'RWF' }, results: [ROW],
 };
 
@@ -47,10 +47,26 @@ describe('AdminPaymentsComponent', () => {
   });
 
   it('loads the first server page and shows the totals', () => {
-    expect(api.ledger).toHaveBeenCalledWith(jasmine.objectContaining({ page: 1, page_size: 25 }));
+    expect(api.ledger).toHaveBeenCalledWith(jasmine.objectContaining({ page: 1, page_size: 5 }));
     const text = (fixture.nativeElement as HTMLElement).textContent!;
     expect(text).toContain('Film: Umurage');
     expect(text).toContain('1,000');
+  });
+
+  it('navigates from a numbered button using the URL filters', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigate([], { queryParams: { status: 'Completed', q: 'Umurage' } });
+    api.ledger.and.returnValue(of({ ...PAGE, total_pages: 9, total_results: 45 }));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('app-admin-server-pager button');
+    const final = Array.from(buttons).find(button => button.textContent?.trim() === '9');
+    final!.click();
+    await fixture.whenStable();
+    expect(router.url).toContain('status=Completed');
+    expect(router.url).toContain('q=Umurage');
+    expect(router.url).toContain('page=9');
+    expect(api.ledger).toHaveBeenCalledWith(jasmine.objectContaining({ page: 9, q: 'Umurage', page_size: 5 }));
   });
 
   it('renders the channel beside a separate demo indicator in the table', () => {

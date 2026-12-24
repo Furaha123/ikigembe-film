@@ -127,16 +127,6 @@
         <p class="settings-muted">{{ 'admin.platformSettings.environmentHint' | translate }}</p>
         <dl class="settings-facts">
           <div>
-            <dt>{{ 'admin.platformSettings.singleDevice' | translate }}</dt>
-            <dd>
-              @if (e.enforce_single_device_view === true) {
-                <span class="ik-badge ik-badge--success">{{ 'admin.platformSettings.enabled' | translate }}</span>
-              } @else if (e.enforce_single_device_view === false) {
-                <span class="ik-badge">{{ 'admin.platformSettings.disabled' | translate }}</span>
-              }
-            </dd>
-          </div>
-          <div>
             <dt>
               {{ 'admin.platformSettings.gateway' | translate }}
               @if (e.payment_demo_mode === true) {

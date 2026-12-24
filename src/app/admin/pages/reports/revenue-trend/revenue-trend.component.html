@@ -3,7 +3,7 @@
   <div class="section-header">
     <div>
       <h3>{{ 'admin.reports.revenueTrend.title' | translate }}</h3>
-      <p>{{ 'admin.traffic.financeTrend' | translate }}</p>
+      <p>{{ 'admin.reports.revenueTrend.subtitle' | translate }}</p>
     </div>
     <div class="section-actions">
       @if (!embedded()) { <app-date-picker (dateChange)="onDateRangeChange($event)" /> }
@@ -13,7 +13,7 @@
         <button type="button" [attr.aria-pressed]="activeTab() === 'producer'" [class.active]="activeTab() === 'producer'"   (click)="switchTab('producer')">{{ 'admin.reports.revenueTrend.tabProducer' | translate }}</button>
       </div>
       @if (!embedded()) {
-      <button type="button" class="btn-export" (click)="export()" [disabled]="isLoading()">
+      <button type="button" class="btn-export" (click)="export()" [disabled]="isLoading() || hasError()">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z"/></svg>
         {{ 'admin.reports.export' | translate }}
       </button>
@@ -36,7 +36,7 @@
     <div class="metric-grid">
       <app-report-metric [label]="'admin.reports.revenueTrend.totalRevenue' | translate" [value]="exactCurrency(totalRevenue())" accent="var(--ik-gold)" />
       <app-report-metric [label]="'admin.reports.revenueTrend.producerShare' | translate" [value]="exactCurrency(totalProd())" />
-      <app-report-metric [label]="'admin.reports.revenueTrend.commission' | translate" [value]="exactCurrency(totalComm())" accent="#a5b4fc" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.commission' | translate" [value]="exactCurrency(totalComm())" />
       <app-report-metric [label]="'admin.reports.revenueTrend.purchases' | translate" [value]="(totalPurchases() | number) ?? '0'" />
     </div>
 
@@ -51,10 +51,6 @@
     }
 
     @if (trend().length > 0) {
-      <div class="breakdown-header">
-        <h4>{{ 'admin.reports.revenueTrend.period' | translate }} · {{ 'admin.monthlyReports.tab' | translate }}</h4>
-        <a class="monthly-reports-link" routerLink="/admin/reports/monthly">{{ 'admin.monthlyReports.tab' | translate }} · PDF · CSV →</a>
-      </div>
       <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.revenueTrend.title' | translate">
         <table>
           <thead>
@@ -72,21 +68,23 @@
           <tbody>
             @for (row of sortedRows(); track row.period_start) {
               <tr>
-                <td>{{ row.period_start | date:'MMMM yyyy' }}</td>
+                <td>{{ monthLabel(row.period_date ?? row.period_start) }}</td>
                 <td class="r gold fw">{{ exactCurrency(row.total_revenue) }}</td>
                 <td class="r">{{ exactCurrency(row.producer_share) }}</td>
                 <td class="r purple">{{ exactCurrency(row.platform_commission) }}</td>
                 <td class="r">{{ row.purchase_count }}</td>
+                <td class="r">{{ row.other_partner_share == null ? '—' : exactCurrency(row.other_partner_share) }}</td>
               </tr>
             }
           </tbody>
           <tfoot>
             <tr>
               <td class="fw">{{ 'admin.reports.revenueTrend.totals' | translate }}</td>
-              <td class="r gold fw">{{ fmt(totalRevenue()) }}</td>
-              <td class="r fw">{{ fmt(totalProd()) }}</td>
-              <td class="r purple fw">{{ fmt(totalComm()) }}</td>
+              <td class="r gold fw">{{ exactCurrency(totalRevenue()) }}</td>
+              <td class="r fw">{{ exactCurrency(totalProd()) }}</td>
+              <td class="r purple fw">{{ exactCurrency(totalComm()) }}</td>
               <td class="r fw">{{ totalPurchases() }}</td>
+              <td class="r fw">{{ partnerTotals() === '—' ? '—' : exactCurrency(totalPartner()) }}</td>
             </tr>
           </tfoot>
         </table>

@@ -48,6 +48,19 @@
     }
   </div>
 
+  <details class="withdrawal-history-filters">
+    <summary>{{ 'admin.withdrawalsPage.historicalFilters' | translate }}</summary>
+    <div class="filter-tabs">
+      @for (f of historicalFilters; track f) {
+        <button type="button" class="filter-tab" [class.active]="activeFilter() === f"
+          [attr.aria-pressed]="activeFilter() === f" (click)="setFilter(f)">
+          {{ ('admin.withdrawalsPage.status.' + f) | translate }}
+          <span class="tab-count">{{ counts()[f] }}</span>
+        </button>
+      }
+    </div>
+  </details>
+
   @if (isLoading()) {
     <div class="table-skeleton">
       @for (i of [1,2,3,4,5]; track i) {

@@ -1,3 +1,4 @@
+import { adminPageNumbers } from '../admin-page-numbers';
 import {
   ChangeDetectionStrategy, Component, Input, TemplateRef, signal, computed, OnChanges, SimpleChanges
 } from '@angular/core';
@@ -64,17 +65,7 @@ export class AdminTableComponent implements OnChanges {
     return this.filtered().slice(start, start + this.rowsPerPage());
   });
 
-  visiblePages = computed<(number | '...')[]>(() => {
-    const total = this.totalPages();
-    const cur   = this.currentPage();
-    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-    const pages: (number | '...')[] = [1];
-    if (cur > 3) pages.push('...');
-    for (let i = Math.max(2, cur - 1); i <= Math.min(total - 1, cur + 1); i++) pages.push(i);
-    if (cur < total - 2) pages.push('...');
-    pages.push(total);
-    return pages;
-  });
+  visiblePages = computed(() => adminPageNumbers(this.currentPage(), this.totalPages()));
 
   onSearch(q: string) { this.searchQuery.set(q); this.currentPage.set(1); }
   onRowsChange(n: number) { this.rowsPerPage.set(+n); this.currentPage.set(1); }

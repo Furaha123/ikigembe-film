@@ -10,6 +10,10 @@
     <div>
       <h1>{{ 'admin.finance.title' | translate }}</h1>
       <p>{{ 'admin.finance.subtitle' | translate }}</p>
+      <details>
+        <summary>{{ 'admin.finance.periodHelp' | translate }}</summary>
+        <p>{{ 'admin.finance.periodRules' | translate }}</p>
+      </details>
     </div>
     @if (canMutate()) {
     <form class="header-actions" (ngSubmit)="openMonth()">
@@ -21,11 +25,6 @@
     </form>
     }
   </div>
-
-  <nav class="filters" [attr.aria-label]="'payoutUi.queueType' | translate">
-    <a class="btn ghost" routerLink="/admin/payouts">{{ 'payoutUi.scheduled' | translate }}</a>
-    <a class="btn ghost" routerLink="/admin/payouts" [queryParams]="{ queue: 'withdrawals' }">{{ 'payoutUi.onDemand' | translate }}</a>
-  </nav>
 
   <div aria-live="polite">
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -52,18 +51,26 @@
         <div class="row-between period-heading">
           <div class="period-summary">
           <h2 id="fin-title">{{ p.label }} <span class="period-status" [class.closed]="p.status === 'closed'">{{ 'admin.finance.status.' + p.status | translate }}</span></h2>
-          @if (p.simulated) {
+          <p class="muted">{{ p.starts_at | date:'mediumDate':'+0200' }} –
+            {{ p.ends_at | date:'mediumDate':'+0200' }} {{ 'admin.finance.endExclusive' | translate }}</p>
+          @if (p.activity?.scheduled_close_date; as closeDate) {
+            <p class="muted">{{ 'admin.finance.scheduledClose' | translate: { date: closeDate } }}</p>
+          }
+          @if (p.activity ? p.activity.includes_demo : p.simulated) {
             <p class="warn" role="note"><strong>{{ 'payment.simulated' | translate }}</strong> {{ 'admin.finance.simulatedPeriod' | translate }}</p>
           }
-          @if (p.provider_fees; as pf) {
+          @if (p.provider_fees_available !== false && p.provider_fees) {
+            @let pf = p.provider_fees;
             <p class="muted">{{ 'admin.fees.totalsLine' | translate: { actual: (pf.actual | number), estimated: (pf.estimated | number), unknown: pf.unknown_payments } }}
               · {{ 'admin.fees.borneByPlatform' | translate }}</p>
+          } @else {
+            <p class="muted">{{ 'admin.finance.unknownFees' | translate }}</p>
           }
           </div>
           <div class="drawer-actions">
             @if (p.status === 'closed') {
               <button type="button" class="btn ghost" (click)="downloadCsv()">{{ 'admin.finance.exportCsv' | translate }}</button>
-            } @else if (canMutate() && !(p.issues?.length)) {
+            } @else if (canMutate() && !(p.issues?.length) && p.activity?.has_ended !== false) {
               @if (confirmClose()) {
                 <span class="warn">{{ 'admin.finance.confirmClose' | translate }}</span>
                 <button type="button" class="btn ghost" (click)="confirmClose.set(false)">{{ 'admin.payments.cancel' | translate }}</button>
@@ -76,11 +83,32 @@
         </div>
 
         @if (p.status === 'closed') {
-          <p class="muted">{{ 'admin.finance.closedInfo' | translate: { date: (p.closed_at | date:'medium'), by: p.closed_by ?? '—', tax: p.tax_rate_percent, ops: p.operations_percent } }}</p>
+          <p class="muted">{{ 'admin.finance.closedInfo' | translate: { date: (p.closed_at | date:'medium':'+0200'), by: p.closed_by ?? '—', tax: p.tax_rate_percent, ops: p.operations_percent } }}</p>
         } @else {
           <p class="muted">{{ 'admin.finance.previewInfo' | translate }}</p>
+          @if (p.activity?.has_ended === false) {
+            <p class="muted">{{ 'admin.finance.periodNotEnded' | translate }}</p>
+          }
         }
 
+        @if (p.activity; as activity) {
+          <dl class="facts">
+            <dt>{{ 'admin.finance.receipts' | translate }}</dt>
+            <dd>{{ activity.receipts == null ? '—' : 'RWF ' + (activity.receipts | number) }}</dd>
+            <dt>{{ 'admin.finance.confirmedRefunds' | translate }}</dt>
+            <dd>{{ activity.refunds == null ? '—' : 'RWF ' + (activity.refunds | number) }}</dd>
+            <dt>{{ 'admin.finance.bookedRevenue' | translate }}</dt>
+            <dd>{{ activity.booked == null ? '—' : 'RWF ' + (activity.booked | number) }}</dd>
+            <dt>{{ 'admin.finance.settlement' | translate }}</dt>
+            <dd>
+              @if (activity.settlement; as settlement) {
+                {{ 'admin.finance.settledStatements' | translate: settlement }}
+              } @else {
+                {{ 'admin.finance.settlementPendingClose' | translate }}
+              }
+            </dd>
+          </dl>
+        }
         @if (p.issues?.length) {
           <div class="period-warning" role="alert">
             <svg class="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M10.3 4.9 2.6 18.2A2 2 0 0 0 4.3 21h15.4a2 2 0 0 0 1.7-2.8L13.7 4.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5m0 3v.5"/></svg>
@@ -92,8 +120,6 @@
           </div>
         } @else {
           <dl class="facts">
-            <dt>{{ 'admin.finance.gross' | translate }}</dt>
-            <dd>RWF {{ (p.totals.gross ?? p.ledger_total ?? 0) | number }}</dd>
             @for (party of parties; track party) {
               @if (partyTotals()[party] !== undefined) {
                 <dt>{{ 'admin.finance.party.' + party | translate }}</dt><dd>RWF {{ partyTotals()[party] | number }}</dd>
@@ -132,7 +158,6 @@
       @if (statements().length) {
         <div class="row-between">
           <h2>{{ 'admin.finance.statements' | translate }}</h2>
-          <a class="btn small" routerLink="/admin/payouts" [queryParams]="{ period: p.label }">{{ 'admin.finance.openPayouts' | translate }}</a>
         </div>
         <ul class="refund-list">
           @for (s of statements(); track s.id) {
@@ -142,7 +167,7 @@
                 <span>RWF {{ s.amount | number }}</span>
               </div>
               @if (s.payout_status === 'paid') {
-                <p class="success">{{ 'admin.finance.paidOut' | translate: { ref: s.payout_reference, date: (s.paid_at | date:'mediumDate') } }}</p>
+                <p class="success">{{ 'admin.finance.paidOut' | translate: { ref: s.payout_reference, date: (s.paid_at | date:'mediumDate':'+0200') } }}</p>
               } @else if (s.payout_id) {
                 <p class="muted">{{ 'admin.finance.inPayout' | translate: { id: s.payout_id } }}</p>
               } @else {

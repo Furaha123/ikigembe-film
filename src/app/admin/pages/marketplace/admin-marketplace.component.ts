@@ -1,10 +1,10 @@
+import { AdminServerPagerComponent } from '../../shared/components/admin-server-pager.component';
 import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of, Observable, Subscription } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, Subscription } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminMarketplaceService } from '../../services/admin-marketplace.service';
 import { AdminInfoComponent } from '../../shared/components/admin-info.component';
@@ -38,7 +38,7 @@ const CALL_STATUSES: (CastingCallStatus | '')[] = ['', 'published', 'draft', 'cl
 @Component({
   selector: 'app-admin-marketplace',
   standalone: true,
-  imports: [AdminInfoComponent, ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent, ActionMenuComponent],
+  imports: [AdminServerPagerComponent, AdminInfoComponent, ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, VideoPlayerComponent, AdminSectionTabsComponent, ProducerIdentityComponent, ActionMenuComponent],
   templateUrl: './admin-marketplace.component.html',
   styleUrls: [
     '../movies/admin-movies.component.scss',
@@ -66,16 +66,6 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
   videoCounts    = signal<Partial<Record<ActorVideoStatus, number>>>({});
   countsLoading  = signal(true);
 
-  filteredVideos = computed(() => {
-    const q = this.videoSearch().toLowerCase().trim();
-    if (!q) return this.videos();
-    return this.videos().filter(v =>
-      v.title?.toLowerCase().includes(q) ||
-      v.actor_name?.toLowerCase().includes(q) ||
-      v.actor_email?.toLowerCase().includes(q) ||
-      String(v.actor_id).includes(q)
-    );
-  });
 
   /** Avatar letters: "Uwase Aline" → "UA"; the id's first digit when the actor has no name. */
   actorInitials(v: ActorVideo): string {
@@ -105,11 +95,13 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
   callProducer = signal('');
   callProducers = signal<CastingProducer[]>([]);
   private callRequest?: Subscription;
-
-  filteredCalls = computed(() => this.calls());
+  private videoRequest?: Subscription;
+  private videoSearchTimer?: ReturnType<typeof setTimeout>;
 
   // ── Shared dialog state ───────────────────────────────
-  error          = signal<string | null>(null);
+  private videoError = signal<string | null>(null);
+  private callError = signal<string | null>(null);
+  error = computed(() => this.tab() === 'videos' ? this.videoError() : this.callError());
   actionId       = signal<number | null>(null);
   reasonDialog   = signal<ReasonDialog | null>(null);
   reason         = signal('');
@@ -149,11 +141,23 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
 
   // ─────────────────────────────────────────────────────
   ngOnInit(): void {
-    this.loadStatusCounts();
     this.loadVideos(1);
   }
 
-  ngOnDestroy(): void { this.callRequest?.unsubscribe(); }
+  ngOnDestroy(): void {
+    clearTimeout(this.videoSearchTimer);
+    this.callRequest?.unsubscribe();
+    this.videoRequest?.unsubscribe();
+  }
+
+  searchVideos(value: string): void {
+    this.videoSearch.set(value);
+    this.videoRequest?.unsubscribe();
+    this.videoError.set(null);
+    this.videosLoading.set(true);
+    clearTimeout(this.videoSearchTimer);
+    this.videoSearchTimer = setTimeout(() => this.loadVideos(1), 250);
+  }
 
   searchCalls(): void {
     this.appliedCallSearch.set(this.callSearch().trim());
@@ -174,7 +178,6 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
 
   setTab(t: Tab): void {
     this.tab.set(t);
-    this.error.set(null);
     if (t === 'casting' && this.calls().length === 0) this.loadCalls(1);
   }
 
@@ -191,38 +194,31 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
     this.loadCalls(1);
   }
 
-  // ── Parallel count loader ─────────────────────────────
-  loadStatusCounts(): void {
-    this.countsLoading.set(true);
-    const reqs = VIDEO_STATUSES.map(s =>
-      this.marketplace.listActorVideos(s, 1).pipe(
-        catchError(() => of({ results: [], page: 1, total_results: 0, total_pages: 0 }))
-      )
-    );
-    forkJoin(reqs).subscribe(results => {
-      const counts: Partial<Record<ActorVideoStatus, number>> = {};
-      VIDEO_STATUSES.forEach((s, i) => (counts[s] = results[i].total_results));
-      this.videoCounts.set(counts);
-      this.countsLoading.set(false);
-    });
-  }
-
   loadVideos(page = this.videoPage()): void {
+    clearTimeout(this.videoSearchTimer);
+    this.videoRequest?.unsubscribe();
+    this.videoError.set(null);
     this.videosLoading.set(true);
-    this.marketplace.listActorVideos(this.videoStatus(), page).subscribe({
+    const query = this.videoSearch().trim();
+    const request = query ? this.marketplace.listActorVideos(this.videoStatus(), page, query)
+      : this.marketplace.listActorVideos(this.videoStatus(), page);
+    this.videoRequest = request.subscribe({
       next: (res) => {
+        this.videoCounts.set(res.status_counts ? { approved: 0, processing: 0, removed: 0, ...res.status_counts } : {});
+        this.countsLoading.set(false);
         this.videos.set(res.results);
         this.videoPage.set(res.page);
         this.videoPages.set(res.total_pages);
         this.videoTotal.set(res.total_results);
         this.videosLoading.set(false);
       },
-      error: (err: HttpErrorResponse) => { this.videosLoading.set(false); this.fail(err); },
+      error: (err: HttpErrorResponse) => { this.videosLoading.set(false); this.countsLoading.set(false); this.videoError.set(this.errorKey(err)); },
     });
   }
 
   loadCalls(page = this.callPage()): void {
     this.callRequest?.unsubscribe();
+    this.callError.set(null);
     this.callsLoading.set(true);
     this.callRequest = this.marketplace.listCastingCalls(this.callStatus(), page, this.callProducer(), this.appliedCallSearch()).subscribe({
       next: (res) => {
@@ -233,7 +229,7 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
         this.callProducers.set(res.producers ?? []);
         this.callsLoading.set(false);
       },
-      error: (err: HttpErrorResponse) => { this.callsLoading.set(false); this.fail(err); },
+      error: (err: HttpErrorResponse) => { this.callsLoading.set(false); this.callError.set(this.errorKey(err)); },
     });
   }
 
@@ -263,7 +259,6 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
           this.loadCalls();
         } else {
           this.loadVideos();
-          this.loadStatusCounts();
         }
       },
       error: (err: HttpErrorResponse) => {
@@ -324,7 +319,7 @@ export class AdminMarketplaceComponent implements OnInit, OnDestroy {
     return `${base} ${color}`;
   }
 
-  private fail(err: HttpErrorResponse): void {
-    this.error.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed');
+  private errorKey(err: HttpErrorResponse): string {
+    return marketplaceErrorMessage(err) ?? 'marketplace.errors.actionFailed';
   }
 }

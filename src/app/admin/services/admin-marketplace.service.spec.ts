@@ -23,6 +23,7 @@ describe('AdminMarketplaceService', () => {
     const req = http.expectOne(r => r.url === `${BASE}/actor-videos/`);
     expect(req.request.params.get('status')).toBe('approved');
     expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('page_size')).toBe('6');
     req.flush({ page: 1, results: [], total_results: 0, total_pages: 0 });
   });
 
@@ -46,6 +47,7 @@ describe('AdminMarketplaceService', () => {
     service.listCastingCalls('', 2).subscribe();
     const req = http.expectOne(r => r.url === `${BASE}/casting-calls/`);
     expect(req.request.params.has('status')).toBeFalse();
+    expect(req.request.params.get('page_size')).toBe('6');
     expect(req.request.params.get('page')).toBe('2');
     req.flush({ page: 2, results: [], total_results: 0, total_pages: 0 });
 
@@ -71,8 +73,8 @@ describe('AdminMarketplaceService', () => {
   it('lists members with only the filters that are set, and exports them without paging', () => {
     service.listMembers({ q: 'aline', plan: 'actor', status: '', page: 2 }).subscribe();
     const req = http.expectOne(r => r.url === `${BASE}/members/`);
-    expect(req.request.params.keys().sort()).toEqual(['page', 'plan', 'q']);
-    req.flush({ page: 2, page_size: 25, total_results: 0, total_pages: 0, active: {}, results: [] });
+    expect(req.request.params.keys().sort()).toEqual(['page', 'page_size', 'plan', 'q']);
+    req.flush({ page: 2, page_size: 6, total_results: 0, total_pages: 0, active: {}, results: [] });
 
     service.exportMembers({ plan: 'producer_full', page: 3 }).subscribe();
     const csv = http.expectOne(r => r.url === `${BASE}/members/export/`);

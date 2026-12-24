@@ -1,3 +1,7 @@
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { AdminServerPagerComponent } from '../../shared/components/admin-server-pager.component';
 import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,7 +41,7 @@ export function memberFiltersFromParams(params: ParamMap): MemberFilters {
 @Component({
   selector: 'app-admin-marketplace-members',
   standalone: true,
-  imports: [AdminInfoComponent, CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, AdminPlanBadgeComponent],
+  imports: [AdminServerPagerComponent, AdminInfoComponent, CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, AdminPlanBadgeComponent],
   templateUrl: './admin-marketplace-members.component.html',
   styleUrls: ['../payments/admin-payments.component.scss', './admin-marketplace-members.component.scss'],
 })
@@ -46,6 +50,9 @@ export class AdminMarketplaceMembersComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private request?: Subscription;
 
   readonly plans = MEMBER_PLANS;
   readonly statuses = MEMBER_STATUSES;
@@ -57,18 +64,20 @@ export class AdminMarketplaceMembersComponent implements OnInit {
   exporting = signal(false);
 
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.filters = memberFiltersFromParams(params);
       this.load();
     });
   }
 
   load(): void {
+    this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.marketplace.listMembers(this.filters).subscribe({
+    this.request = this.marketplace.listMembers(this.filters).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.data.set(page); this.loading.set(false); },
       error: (err: unknown) => {
+        this.data.set(null);
         this.loading.set(false);
         this.error.set(marketplaceErrorMessage(err) ?? 'admin.members.loadFailed');
       },
@@ -76,8 +85,15 @@ export class AdminMarketplaceMembersComponent implements OnInit {
   }
 
   /** Apply the form: the URL is the source of truth (shareable, survives reloads). */
-  search(page = 1): void {
-    const f = { ...this.filters, page };
+  search(): void {
+    this.navigate({ ...this.filters, page: 1 });
+  }
+
+  goToPage(page: number): void {
+    this.navigate({ ...memberFiltersFromParams(this.route.snapshot.queryParamMap), page });
+  }
+
+  private navigate(f: MemberFilters): void {
     const queryParams: Record<string, string | null> = {};
     for (const [k, v] of Object.entries(f)) {
       queryParams[k] = v === '' || v === undefined || (k === 'page' && v === 1) ? null : String(v);
@@ -99,7 +115,7 @@ export class AdminMarketplaceMembersComponent implements OnInit {
   export(): void {
     if (this.exporting() || !isPlatformBrowser(this.platformId)) return;
     this.exporting.set(true);
-    this.marketplace.exportMembers(this.filters).subscribe({
+    this.marketplace.exportMembers(memberFiltersFromParams(this.route.snapshot.queryParamMap)).subscribe({
       next: (blob) => {
         this.exporting.set(false);
         const url = URL.createObjectURL(blob);

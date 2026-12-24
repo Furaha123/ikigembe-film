@@ -224,6 +224,7 @@ $muted:   #888;
 .actor-email { color: $muted; font-size: 0.75rem; overflow-wrap: anywhere; }
 
 .actor-avatar {
+  object-fit: cover;
   width: 26px;
   height: 26px;
   border-radius: 50%;

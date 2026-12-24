@@ -48,7 +48,8 @@ export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
   detailItem = signal<WithdrawalItem | null>(null);
   confirmAction = signal<{ id: number; type: 'approve' | 'complete' | 'reject' } | null>(null);
 
-  readonly filters: StatusFilter[] = ['all', 'Pending', 'Approved', 'Processing', 'Completed', 'Failed', 'Rejected'];
+  readonly filters: StatusFilter[] = ['all', 'Pending', 'Processing', 'Completed', 'Failed'];
+  readonly historicalFilters: readonly StatusFilter[] = ['Approved', 'Rejected'];
   /** Outcome of the last action, announced in an aria-live region. */
   notice = signal<{ kind: 'success' | 'error'; text: string | null; key: string; params?: Record<string, unknown> } | null>(null);
 
@@ -185,7 +186,7 @@ export class AdminWithdrawalsComponent implements OnInit, OnDestroy {
   }
 
   statusKey(status: string): string {
-    return (this.filters as string[]).includes(status) ? `admin.withdrawalsPage.status.${status}` : status;
+    return Object.hasOwn(this.counts(), status) ? `admin.withdrawalsPage.status.${status}` : status;
   }
 
   getPaymentSummary(w: WithdrawalItem): string {

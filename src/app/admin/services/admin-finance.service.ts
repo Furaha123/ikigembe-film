@@ -34,11 +34,19 @@ export interface FinancePeriod {
   simulated?: boolean;
   /** Provider fees booked in the period (closed: snapshot). Unknown fees are counted, never zero. */
   provider_fees?: { actual: number; estimated: number; known_total: number; unknown_payments: number };
+  provider_fees_available?: boolean;
   /** When this month's payouts were prepared (on close). */
   payouts_prepared_at?: string | null;
   allocations?: AllocationRow[];
   /** Why the period can't be allocated yet (missing tax rate or agreement). */
   issues?: string[];
+  activity?: {
+    receipts: number | null; refunds: number | null; booked: number | null;
+    scheduled_close_date: string | null;
+    includes_demo: boolean | null;
+    has_ended: boolean;
+    settlement: { total: number; settled: number } | null;
+  };
   preview?: boolean;
   ledger_total?: number;
 }
@@ -187,6 +195,7 @@ export interface MonthlyReportSummary {
 
 export interface MonthlyReport extends MonthlyReportSummary {
   data: MonthlyReportData;
+  email_state?: 'not_sent' | 'no_recipients';
   email?: {
     id: number; to: string; attempts: number; status: string; delivery_status: string;
     accepted_at: string | null; delivery_updated_at: string | null; queued_at: string;

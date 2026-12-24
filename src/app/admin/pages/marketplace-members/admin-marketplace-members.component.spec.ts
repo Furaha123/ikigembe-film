@@ -12,7 +12,7 @@ const row = (over: Partial<MemberRow> = {}): MemberRow => ({
   years_bought: 1, ...over,
 });
 const page = (results: MemberRow[]): MemberPage => ({
-  page: 1, page_size: 25, total_results: results.length, total_pages: 1,
+  page: 1, page_size: 6, total_results: results.length, total_pages: 1,
   active: { actor: 4, producer_full: 2, producer_view: 1 }, results,
   revenue: { currency: 'RWF', simulated: false,
     actors: { total: 12500, membership: 10000, talent_upload: 2500 },
@@ -40,7 +40,7 @@ describe('AdminMarketplaceMembersComponent', () => {
       providers: [
         provideRouter([]), provideTranslateService(),
         { provide: AdminMarketplaceService, useValue: service },
-        { provide: ActivatedRoute, useValue: { queryParamMap: query } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query, get snapshot() { return { queryParamMap: query.value }; } } },
       ],
     });
     fixture = TestBed.createComponent(AdminMarketplaceMembersComponent);

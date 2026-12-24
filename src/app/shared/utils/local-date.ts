@@ -24,3 +24,11 @@ export function isoToKigaliParts(iso: string): { date: string; time: string } {
   const shifted = new Date(new Date(iso).getTime() + KIGALI_OFFSET_MS).toISOString();
   return { date: shifted.slice(0, 10), time: shifted.slice(11, 16) };
 }
+
+/** Kigali calendar day for an instant, independent of the browser time zone. */
+export function kigaliDateString(instant = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Africa/Kigali', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(instant);
+  return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-');
+}
