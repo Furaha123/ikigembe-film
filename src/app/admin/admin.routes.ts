@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './guards/admin.guard';
+import { adminGuard, adminUnsavedChangesGuard } from './guards/admin.guard';
 import { marketplaceGuard, marketplaceRoute } from '../core/access/marketplace.guard';
 import { AdminLayoutComponent } from './layout/admin-layout.component';
-import { unsavedChangesGuard } from '../core/guards/unsaved-changes.guard';
 
+// Mark routes whose initial reads and subsequent actions enforce current admin access in Django.
 export const adminRoutes: Routes = [
   {
     path: '',
@@ -17,51 +17,62 @@ export const adminRoutes: Routes = [
     children: [
       {
         path: 'dashboard',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent),
       },
       {
         path: 'users',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/users/admin-users.component').then(m => m.AdminUsersComponent),
       },
       {
         path: 'access',
-        canDeactivate: [unsavedChangesGuard],
+        canDeactivate: [adminUnsavedChangesGuard],
         loadComponent: () => import('./pages/access/admin-access.component').then(m => m.AdminAccessComponent),
       },
       {
         path: 'payments',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/payments/admin-payments.component').then(m => m.AdminPaymentsComponent),
       },
       {
         path: 'film-requests',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/film-requests/admin-film-requests.component').then(m => m.AdminFilmRequestsComponent),
       },
       {
         path: 'transcodes',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/transcodes/admin-transcodes.component').then(m => m.AdminTranscodesComponent),
       },
       {
         path: 'genres',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/genres/admin-genres.component').then(m => m.AdminGenresComponent),
       },
       {
         path: 'platform-settings',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/platform-settings/admin-platform-settings.component').then(m => m.AdminPlatformSettingsComponent),
       },
       {
         path: 'finance',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/finance/admin-finance.component').then(m => m.AdminFinanceComponent),
       },
       {
         path: 'payouts',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/payouts/admin-payouts.component').then(m => m.AdminPayoutsComponent),
       },
       {
         path: 'audit-log',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/audit-log/admin-audit-log.component').then(m => m.AdminAuditLogComponent),
       },
       {
         path: 'producers',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/producers/admin-producers.component').then(m => m.AdminProducersComponent),
       },
       {
@@ -83,36 +94,41 @@ export const adminRoutes: Routes = [
       },
       {
         path: 'contracts',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/contracts/admin-contracts.component').then(m => m.AdminContractsComponent),
       },
       { path: 'cms', redirectTo: 'cms/pages', pathMatch: 'full' },
       {
         path: 'cms/pages',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/cms/admin-cms-pages.component').then(m => m.AdminCmsPagesComponent),
       },
       {
         path: 'cms/ads',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/cms/admin-cms-ads.component').then(m => m.AdminCmsAdsComponent),
       },
       {
         path: 'homepage',
-        canDeactivate: [unsavedChangesGuard],
+        data: { checksAdminAccessOnLoad: true },
+        canDeactivate: [adminUnsavedChangesGuard],
         loadComponent: () => import('./pages/homepage/admin-homepage.component').then(m => m.AdminHomepageComponent),
       },
       {
         path: 'marketplace',
         canActivate: [marketplaceGuard],
-        data: marketplaceRoute('moderation'),
+        data: marketplaceRoute('moderation', { checksAdminAccessOnLoad: true }),
         loadComponent: () => import('./pages/marketplace/admin-marketplace.component').then(m => m.AdminMarketplaceComponent),
       },
       {
         path: 'marketplace/members',
         canActivate: [marketplaceGuard],
-        data: marketplaceRoute('moderation'),
+        data: marketplaceRoute('moderation', { checksAdminAccessOnLoad: true }),
         loadComponent: () => import('./pages/marketplace-members/admin-marketplace-members.component').then(m => m.AdminMarketplaceMembersComponent),
       },
       {
         path: 'marketplace-settings',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/marketplace-settings/admin-marketplace-settings.component').then(m => m.AdminMarketplaceSettingsComponent),
       },
       {
@@ -121,10 +137,12 @@ export const adminRoutes: Routes = [
       },
       {
         path: 'abuse-reports',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/abuse-reports/admin-abuse-reports.component').then(m => m.AdminAbuseReportsComponent),
       },
       {
         path: 'reports/monthly',
+        data: { checksAdminAccessOnLoad: true },
         loadComponent: () => import('./pages/monthly-reports/admin-monthly-reports.component').then(m => m.AdminMonthlyReportsComponent),
       },
       {

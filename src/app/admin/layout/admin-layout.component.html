@@ -138,7 +138,11 @@
     </header>
 
     <main class="admin-content">
-      <router-outlet />
+      @if (canShowRoute()) {
+        @for (version of [protectedViewVersion()]; track version) {
+          <router-outlet />
+        }
+      }
     </main>
   </div>
 </div>

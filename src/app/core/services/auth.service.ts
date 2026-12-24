@@ -1,10 +1,10 @@
 import { EditableProducerProfile } from '../../shared/models/movie-api.interface';
-import { Injectable, PLATFORM_ID, inject, signal, computed } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, defer, firstValueFrom, of, throwError } from 'rxjs';
-import { catchError, filter, finalize, map, shareReplay, tap } from 'rxjs/operators';
+import { catchError, defaultIfEmpty, filter, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { RegisterPayload, RegisterResponse, LoginResponse, GoogleAuthPayload, LoginUser, AccountStatus, ProducerSetup } from '../models/auth.interface';
 import { environment } from '../../../environments/environment';
 import { RETURN_URL_PARAM, safeReturnUrl } from '../../shared/utils/safe-redirect';
@@ -49,6 +49,9 @@ export type { RegisterPayload, RegisterErrors } from '../models/auth.interface';
 
 /** Set on requests the auth interceptor must leave alone (the refresh call itself). */
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
+
+const PROFILE_FRESHNESS_MS = 60_000;
+const AUTHORIZATION_RECHECK_COOLDOWN_MS = 2_000;
 
 // The refresh token lives in an httpOnly cookie set by the API, and the access
 // token only in memory; localStorage holds nothing secret. SESSION_KEY is just
@@ -109,8 +112,15 @@ export class AuthService {
   private refreshInFlight: Observable<string> | null = null;
   /** `/auth/me/` once per session, so role and account status are current (see syncProfile). */
   private profileSync: Observable<void> | null = null;
-  private profileRequest: Observable<void> | null = null;
+  private profileRequest: Observable<UserProfile> | null = null;
+  private lastProfileSync: number | null = null;
+  private lastAuthorizationRecheck = -Infinity;
+  private profileEditSequence = 0;
+  private appliedProfileEditSequence = 0;
+  private profileRevision = 0;
+  private loggingOut = false;
   private readonly sessionGeneration = signal(0);
+  readonly sessionVersion = this.sessionGeneration.asReadonly();
   private readonly producerAvatar = signal<string | null>(null);
   readonly producerAvatarUrl = this.producerAvatar.asReadonly();
   private producerAvatarRequest: Observable<EditableProducerProfile> | null = null;
@@ -178,9 +188,23 @@ export class AuthService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
+      const revalidateOnReturn = () => {
+        if (document.visibilityState === 'visible' && this.isLoggedIn() && this.isProfileStale()
+            && (this.isAdmin() || this.router.url.startsWith('/admin/'))) {
+          this.refreshProfile().subscribe();
+        }
+      };
+      window.addEventListener('focus', revalidateOnReturn);
+      document.addEventListener('visibilitychange', revalidateOnReturn);
       // Signed out in another tab: this tab's in-memory token must go too.
-      window.addEventListener('storage', (e) => {
+      const handleStorage = (e: StorageEvent) => {
         if (e.key === SESSION_KEY && e.newValue === null && this.isLoggedIn()) this.clearSession();
+      };
+      window.addEventListener('storage', handleStorage);
+      inject(DestroyRef).onDestroy(() => {
+        window.removeEventListener('focus', revalidateOnReturn);
+        document.removeEventListener('visibilitychange', revalidateOnReturn);
+        window.removeEventListener('storage', handleStorage);
       });
     }
   }
@@ -287,11 +311,9 @@ export class AuthService {
       this.isLoggedIn.set(true);
     }
 
-    this.sessionGeneration.update(value => value + 1);
+    this.resetProfileSession();
     this.producerAvatar.set(null);
     this.producerAvatarRequest = null;
-    this.profileRequest = null;
-    this.profileSync = null;
     const u: LoginUser | undefined = res?.user;
     this.permissions.set(u?.permissions ?? []);
     this.groups.set(u?.groups ?? []);
@@ -326,15 +348,12 @@ export class AuthService {
     this.userRole.set(role);
 
     const status = (res?.user?.account_status ?? res?.account_status) as AccountStatus | undefined;
-    if (status && isPlatformBrowser(this.platformId)) {
-      const normalised = toAccountStatus(status);
-      localStorage.setItem(ACCT_STATUS_KEY, normalised);
-      this.accountStatus.set(normalised);
-    }
+    this.setAccountStatus(toAccountStatus(status));
     if (u) this.setProducerSetup(u.producer_setup);
-    if (u) this.emailUnverified.set(!!u.email_verification_required);
+    this.emailUnverified.set(!!u?.email_verification_required);
     // The response carried the user, so role and status are already current.
     if (u) this.profileSync = of(undefined);
+    if (token && Array.isArray(u?.permissions)) this.lastProfileSync = Date.now();
   }
 
   /** The role in a fresh access token is authoritative: the stored hint may be stale. */
@@ -351,32 +370,44 @@ export class AuthService {
    * stored values stay. Role-restricted marketplace requests and guards wait for it.
    */
   syncProfile(): Observable<void> {
-    if (!isPlatformBrowser(this.platformId) || !this.isLoggedIn()) return of(undefined);
-    if (this.profileRequest) return this.profileRequest;
-    if (this.profileSync) return this.profileSync;
+    if (!isPlatformBrowser(this.platformId) || !this.isLoggedIn() || this.loggingOut) return of(undefined);
+    return this.profileSync ?? this.refreshProfile().pipe(map(() => undefined));
+  }
+
+  hasVerifiedProfile(): boolean {
+    return this.lastProfileSync !== null;
+  }
+
+  isProfileStale(): boolean {
+    return this.lastProfileSync === null || Date.now() - this.lastProfileSync > PROFILE_FRESHNESS_MS;
+  }
+
+  revalidateAfterAuthorizationDenial(): void {
+    if (this.loggingOut || Date.now() - this.lastAuthorizationRecheck < AUTHORIZATION_RECHECK_COOLDOWN_MS) return;
     const generation = this.sessionGeneration();
-    this.profileRequest = this.getMe().pipe(
-      tap(profile => {
-        if (generation === this.sessionGeneration()) {
-          this.applyProfile(profile);
-          this.profileSync = of(undefined);
-        }
-      }),
-      map(() => undefined),
-      catchError(() => {
-        if (generation === this.sessionGeneration()) this.permissions.set([]);
-        return of(undefined);
-      }),
-      finalize(() => {
-        if (generation === this.sessionGeneration()) this.profileRequest = null;
-      }),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
-    return this.profileRequest;
+    this.lastAuthorizationRecheck = Date.now();
+    this.refreshProfile().subscribe(() => {
+      if (generation === this.sessionGeneration()) this.lastAuthorizationRecheck = Date.now();
+    });
+  }
+
+  private resetProfileSession(): void {
+    this.sessionGeneration.update(value => value + 1);
+    this.refreshInFlight = null;
+    this.profileRequest = null;
+    this.profileSync = null;
+    this.lastProfileSync = null;
+    this.lastAuthorizationRecheck = -Infinity;
+    this.loggingOut = false;
+  }
+
+  private acceptProfile(profile: UserProfile): void {
+    this.applyProfile(profile);
+    this.profileSync = of(undefined);
+    this.lastProfileSync = Date.now();
   }
 
   private applyProfile(profile: UserProfile) {
-    if (!this.isLoggedIn()) return;
     this.permissions.set(profile.permissions ?? []);
     this.groups.set(profile.groups ?? []);
     if (profile.role) {
@@ -407,6 +438,7 @@ export class AuthService {
   markEmailUnverified(): void {
     if (!this.isLoggedIn()) return;
     const first = !this.emailUnverified();
+    if (first) this.profileRevision++;
     this.emailUnverified.set(true);
     if (!first) return;
     const here = this.router.url;
@@ -421,9 +453,7 @@ export class AuthService {
    * new link (older links stop working); the session continues, restricted until the link is opened.
    */
   changeEmail(email: string): Observable<UserProfile> {
-    return this.http.patch<UserProfile>(`${this.baseUrl}/auth/me/`, { email }).pipe(
-      tap(profile => this.applyProfile(profile)),
-    );
+    return this.patchProfile({ email });
   }
 
   private setProducerSetup(setup: ProducerSetup | null | undefined) {
@@ -437,9 +467,13 @@ export class AuthService {
   }
 
   /** Re-reads `/auth/me/` (e.g. after signing the agreement), whatever was synced before. */
-  refreshProfile(): Observable<void> {
-    this.profileSync = null;
-    return this.syncProfile();
+  refreshProfile(): Observable<boolean> {
+    if (!isPlatformBrowser(this.platformId) || !this.isLoggedIn() || this.loggingOut) return of(false);
+    return this.getMe().pipe(
+      map(() => true),
+      defaultIfEmpty(false),
+      catchError(() => of(false)),
+    );
   }
 
   /** Current access token (browser only). For requests HttpClient can't make, e.g. keepalive fetch on unload. */
@@ -467,9 +501,15 @@ export class AuthService {
    */
   refreshAccessToken(rejected?: string, background = false): Observable<string> {
     if (rejected && this.accessToken && this.accessToken !== rejected) return of(this.accessToken);
+    const generation = this.sessionGeneration();
     if (!this.refreshInFlight) {
-      this.refreshInFlight = defer(() => this.withRefreshLock(() => firstValueFrom(this.requestRefresh()))).pipe(
-        finalize(() => { this.refreshInFlight = null; }),
+      this.refreshInFlight = defer(() => this.withRefreshLock(() => {
+        if (generation !== this.sessionGeneration()) return Promise.reject(new Error('Session changed'));
+        return firstValueFrom(this.requestRefresh(generation));
+      })).pipe(
+        finalize(() => {
+          if (generation === this.sessionGeneration()) this.refreshInFlight = null;
+        }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
     }
@@ -477,17 +517,22 @@ export class AuthService {
     return this.refreshInFlight.pipe(catchError((err: unknown) => {
       const ended = err instanceof HttpErrorResponse && (err.status === 400 || err.status === 401);
       if (ended && this.isLoggedIn()) {
-        this.clearSession();
-        const here = safeReturnUrl(this.router.url);
-        void this.router.navigateByUrl(here && here !== '/'
-          ? this.router.createUrlTree(['/login'], { queryParams: { [RETURN_URL_PARAM]: here } })
-          : '/login');
+        this.rejectSession(generation);
       }
       return throwError(() => err);
     }));
   }
 
-  private requestRefresh(): Observable<string> {
+  rejectSession(generation: number): void {
+    if (generation !== this.sessionGeneration() || !this.isLoggedIn()) return;
+    this.clearSession();
+    const here = safeReturnUrl(this.router.url);
+    void this.router.navigateByUrl(here && here !== '/'
+      ? this.router.createUrlTree(['/login'], { queryParams: { [RETURN_URL_PARAM]: here } })
+      : '/login');
+  }
+
+  private requestRefresh(generation: number): Observable<string> {
     const legacy = localStorage.getItem(LEGACY_REFRESH_KEY);
     return this.http.post<{ access: string }>(
       `${this.baseUrl}/auth/token/refresh/`,
@@ -495,6 +540,7 @@ export class AuthService {
       { context: new HttpContext().set(SKIP_AUTH, true) },
     ).pipe(
       map((res) => {
+        if (generation !== this.sessionGeneration()) throw new Error('Session changed');
         this.accessToken = res.access;
         this.applyRoleClaim(res.access);
         localStorage.setItem(SESSION_KEY, '1');
@@ -517,9 +563,18 @@ export class AuthService {
   logout(onDone?: () => void) {
     // The API revokes the cookie's refresh token and clears the cookie.
     const legacy = isPlatformBrowser(this.platformId) ? localStorage.getItem(LEGACY_REFRESH_KEY) : null;
+    if (this.loggingOut) return;
+    this.resetProfileSession();
+    this.loggingOut = true;
+    const generation = this.sessionGeneration();
+    const finish = () => {
+      if (generation !== this.sessionGeneration() && this.isLoggedIn()) return;
+      this.clearSession();
+      onDone?.();
+    };
     this.http.post(`${this.baseUrl}/auth/logout/`, legacy ? { refresh: legacy } : {}).subscribe({
-      complete: () => { this.clearSession(); onDone?.(); },
-      error: () => { this.clearSession(); onDone?.(); },
+      complete: finish,
+      error: finish,
     });
   }
 
@@ -562,11 +617,46 @@ export class AuthService {
   }
 
   getMe(): Observable<UserProfile> {
-    return this.http.get<UserProfile>(`${this.baseUrl}/auth/me/`);
+    return defer(() => {
+      if (this.profileRequest) return this.profileRequest;
+      const generation = this.sessionGeneration();
+      const revision = this.profileRevision;
+      const request = this.http.get<UserProfile>(`${this.baseUrl}/auth/me/`).pipe(
+        filter(() => generation === this.sessionGeneration() && !this.loggingOut
+          && revision === this.profileRevision),
+        tap(profile => {
+          if (this.isLoggedIn()) this.acceptProfile(profile);
+        }),
+        finalize(() => {
+          if (this.profileRequest === request) this.profileRequest = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+      this.profileRequest = request;
+      return request;
+    });
   }
 
   updateProfile(payload: { first_name: string; last_name: string; phone_number: string }): Observable<UserProfile> {
-    return this.http.patch<UserProfile>(`${this.baseUrl}/auth/me/`, payload);
+    return this.patchProfile(payload);
+  }
+
+  private patchProfile(payload: object): Observable<UserProfile> {
+    return defer(() => {
+      const generation = this.sessionGeneration();
+      const sequence = ++this.profileEditSequence;
+      return this.http.patch<UserProfile>(`${this.baseUrl}/auth/me/`, payload).pipe(
+        filter(() => generation === this.sessionGeneration() && !this.loggingOut
+          && sequence > this.appliedProfileEditSequence),
+        tap(profile => {
+          if (this.isLoggedIn()) {
+            this.appliedProfileEditSequence = sequence;
+            this.profileRevision++;
+            this.acceptProfile(profile);
+          }
+        }),
+      );
+    });
   }
 
   getNotifications(): Observable<NotificationPreferences> {
@@ -651,14 +741,12 @@ export class AuthService {
   }
 
   private clearSession() {
-    this.sessionGeneration.update(value => value + 1);
+    this.resetProfileSession();
     this.producerAvatar.set(null);
     this.producerAvatarRequest = null;
-    this.profileRequest = null;
     this.permissions.set([]);
     this.groups.set([]);
     this.accessToken = null;
-    this.profileSync = null;
     if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LEGACY_TOKEN_KEY);

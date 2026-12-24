@@ -228,6 +228,82 @@ describe('authInterceptor + AuthService tokens', () => {
     backend.expectNone(approvalPath);
   });
 
+  it('coalesces concurrent and trailing authorization denials without replaying requests', async () => {
+    setUp();
+    await signIn();
+    const paths = ['payments/', 'payments/export/', 'withdrawals/1/approve/'];
+    const urls = paths.map(path => api + '/admin/dashboard/' + path);
+    const errors: number[] = [];
+    const request = (method: string, url: string) => http.request(method, url)
+      .subscribe({ error: error => errors.push(error.status) });
+    request('GET', urls[0]);
+    request('GET', urls[1]);
+    request('POST', urls[2]);
+    const deny = (req: TestRequest) => req.flush({}, { status: 403, statusText: 'Forbidden' });
+    deny(backend.expectOne(urls[0]));
+    deny(backend.expectOne(urls[1]));
+    backend.expectOne(api + '/auth/me/').flush({ role: 'Admin', permissions: [] });
+    deny(backend.expectOne(urls[2]));
+    expect(errors).toEqual([403, 403, 403]);
+    backend.expectNone(api + '/auth/me/');
+    urls.forEach(url => backend.expectNone(url));
+  });
+
+  for (const code of ['user_inactive', 'session_terminated']) {
+    it(`clears the session after a definitive ${code} response`, async () => {
+      setUp();
+      await signIn();
+      auth.refreshProfile().subscribe();
+      backend.expectOne(api + '/auth/me/')
+        .flush({ code }, { status: 401, statusText: 'Unauthorized' });
+      expect(auth.isLoggedIn()).toBeFalse();
+      backend.expectNone(refreshUrl);
+    });
+  }
+
+  it('clears the session after a freshly authenticated retry is rejected', async () => {
+    setUp();
+    await signIn();
+    auth.refreshProfile().subscribe();
+    backend.expectOne(api + '/auth/me/').flush({}, { status: 401, statusText: 'Unauthorized' });
+    (await refreshRequest()).flush({ access: 'access-2' });
+    await settle();
+    backend.expectOne(api + '/auth/me/').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.isLoggedIn()).toBeFalse();
+    backend.expectNone(refreshUrl);
+  });
+
+  it('ignores a profile response during logout and after session replacement', async () => {
+    setUp();
+    await signIn();
+    auth.refreshProfile().subscribe();
+    const previous = backend.expectOne(api + '/auth/me/');
+    auth.logout();
+    previous.flush({ role: 'Admin', permissions: ['users.full_admin'] });
+    expect(auth.adminPermissions()).toEqual([]);
+
+    const logout = backend.expectOne(api + '/auth/logout/');
+    await signIn();
+    logout.flush(null);
+    expect(auth.isLoggedIn()).toBeTrue();
+    expect(auth.adminPermissions()).toEqual([]);
+  });
+
+  it('keeps a newer profile edit when an older GET completes afterward', async () => {
+    setUp();
+    await signIn();
+    auth.refreshProfile().subscribe();
+    const previous = backend.expectOne(api + '/auth/me/');
+    auth.changeEmail('new@example.com').subscribe();
+    backend.expectOne(api + '/auth/me/').flush({
+      email: 'new@example.com', permissions: [], email_verification_required: true,
+    });
+    previous.flush({ email: 'old@example.com', permissions: ['users.full_admin'], email_verification_required: false });
+    expect(auth.userEmail()).toBe('new@example.com');
+    expect(auth.emailUnverified()).toBeTrue();
+    expect(auth.adminPermissions()).toEqual([]);
+  });
+
   it('logout asks the API to revoke the cookie and clears the local session', async () => {
     setUp();
     await signIn();

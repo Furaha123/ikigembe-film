@@ -25,24 +25,45 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.context.get(SKIP_AUTH) || !req.url.startsWith(environment.apiUrl)) return next(req);
 
   const auth = inject(AuthService);
+  const generation = auth.sessionVersion();
   return auth.ensureAccessToken().pipe(
-    switchMap((token) => next(token ? withBearer(req, token) : req).pipe(
-      catchError((error: unknown) => {
-        if (!token || !(error instanceof HttpErrorResponse) || error.status !== 401) {
-          return throwError(() => error);
-        }
-        return auth.refreshAccessToken(token).pipe(
-          catchError(() => throwError(() => error)),
-          switchMap((fresh) => next(withBearer(req, fresh))),
-        );
-      }),
-    )),
+    switchMap((token) => {
+      if (generation !== auth.sessionVersion()) {
+        return throwError(() => new HttpErrorResponse({ status: 401 }));
+      }
+      return next(token ? withBearer(req, token) : req).pipe(
+        catchError((error: unknown) => {
+          if (!token || generation !== auth.sessionVersion()
+            || !(error instanceof HttpErrorResponse) || error.status !== 401) {
+            return throwError(() => error);
+          }
+          if (['session_terminated', 'user_inactive', 'user_not_found'].includes(error.error?.code)) {
+            auth.rejectSession(generation);
+            return throwError(() => error);
+          }
+          return auth.refreshAccessToken(token).pipe(
+            catchError(() => throwError(() => error)),
+            switchMap((fresh) => next(withBearer(req, fresh)).pipe(
+              catchError((retryError: unknown) => {
+                if (retryError instanceof HttpErrorResponse && retryError.status === 401) {
+                  auth.rejectSession(generation);
+                }
+                return throwError(() => retryError);
+              }),
+            )),
+          );
+        }),
+      );
+    }),
     catchError((error: unknown) => {
-      if (auth.isLoggedIn() && error instanceof HttpErrorResponse && error.status === 403) {
-        if (isEmailUnverified(error)) auth.markEmailUnverified();
-        if (req.url.split('?', 1)[0] !== `${auth.baseUrl}/auth/me/`
-            && (auth.isAdmin() || req.url.startsWith(`${auth.baseUrl}/admin/`))) {
-          auth.refreshProfile().subscribe();
+      if (generation === auth.sessionVersion() && auth.isLoggedIn()
+          && error instanceof HttpErrorResponse && error.status === 403) {
+        if (isEmailUnverified(error)) {
+          auth.markEmailUnverified();
+        } else if (req.url.split('?', 1)[0] !== `${auth.baseUrl}/auth/me/`
+            && (auth.adminPermissions().length > 0 || req.url.startsWith(`${auth.baseUrl}/admin/`)
+              || req.url.startsWith(`${auth.baseUrl}/marketplace/admin/`))) {
+          auth.revalidateAfterAuthorizationDenial();
         }
       }
       return throwError(() => error);

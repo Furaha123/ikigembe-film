@@ -1,12 +1,14 @@
 import { LanguageSwitcherComponent } from '../../core/components/language-switcher/language-switcher.component';
-import { Component, computed, effect, HostListener, inject, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, linkedSignal, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map } from 'rxjs';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, VERIFY_EMAIL_REQUIRED_URL } from '../../core/services/auth.service';
 import { AdminService } from '../services/admin.service';
 import { ADMIN_FULL, adminLanding, canOpenAdminRoute } from '../../core/access/admin-access';
+import { loginRedirect } from '../../core/guards/auth.guard';
+import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
 import { TranslatePipe } from '@ngx-translate/core';
 
 interface NavItem {
@@ -112,6 +114,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   readonly navItems = computed(() => {
     const permissions = this.authService.adminPermissions();
+    if (!this.authService.isLoggedIn() || this.authService.emailUnverified()
+        || this.authService.accountStatus() !== 'active') return [];
     const items = this.allNavItems.filter(item => canOpenAdminRoute(item.path, permissions));
     if (canOpenAdminRoute('/admin/access', permissions)) {
       items.push({ labelKey: 'admin.access.title', path: '/admin/access', icon: 'users', activePaths: ['/admin/access'] });
@@ -119,14 +123,39 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     return items;
   });
 
+  // A route can remain open after losing one of the grants used by its child panels.
+  readonly protectedViewVersion = linkedSignal<readonly string[], number>({
+    source: this.authService.adminPermissions,
+    computation: (permissions, previous): number => {
+      const version = previous?.value ?? 0;
+      return previous?.source.some(permission => !permissions.includes(permission)) ? version + 1 : version;
+    },
+  });
+
+  readonly canShowRoute = computed(() => {
+    if (!isPlatformBrowser(this.platformId) || !this.currentUrl().startsWith('/admin/')) return true;
+    return this.authService.isLoggedIn() && !this.authService.emailUnverified()
+      && this.authService.accountStatus() === 'active'
+      && canOpenAdminRoute(this.currentUrl(), this.authService.adminPermissions());
+  });
+
   constructor() {
     effect(() => {
       if (!isPlatformBrowser(this.platformId)) return;
-      const url = this.currentUrl();
       const permissions = this.authService.adminPermissions();
-      if (url.startsWith('/admin/') && !canOpenAdminRoute(url, permissions)) {
-        void this.router.navigateByUrl(adminLanding(permissions), { replaceUrl: true });
+      if (!permissions.includes(ADMIN_FULL)) {
+        this.overviewSub?.unsubscribe();
+        this.pendingSubmissions.set(0);
       }
+      if (this.canShowRoute()) return;
+
+      const url = this.currentUrl();
+      const destination = !this.authService.isLoggedIn()
+        ? loginRedirect(this.router, url)
+        : this.authService.emailUnverified()
+          ? this.router.createUrlTree([VERIFY_EMAIL_REQUIRED_URL], { queryParams: { [RETURN_URL_PARAM]: url } })
+          : this.authService.accountStatus() === 'active' ? adminLanding(permissions) : '/browse';
+      void this.router.navigateByUrl(destination, { replaceUrl: true });
     });
   }
 
