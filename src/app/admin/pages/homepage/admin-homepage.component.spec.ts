@@ -45,7 +45,7 @@ describe('AdminHomepageComponent', () => {
 
   it('moves sections up and down within bounds', () => {
     const list = DEFAULT_HOME_SECTIONS.map(s => ({ ...s }));
-    expect(moveSection(list, 1, -1).map(s => s.key).slice(0, 2)).toEqual(['most_watched', 'new_releases']);
+    expect(moveSection(list, 1, -1).map(s => s.key).slice(0, 2)).toEqual(['new_releases', 'ad_home_banner']);
     expect(moveSection(list, 0, -1)).toEqual(list);
     expect(moveSection(list, list.length - 1, 1)).toEqual(list);
   });

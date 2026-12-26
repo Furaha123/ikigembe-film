@@ -46,3 +46,23 @@
   width: 2.25rem; height: 2.25rem; border: 1px solid #ffffff70; border-radius: 50%;
   background: #141414d9; color: #fff; cursor: pointer; }
 .ad-video-control:focus-visible { outline: 2px solid var(--ik-gold); outline-offset: 2px; }
+
+.ad-banner-label {
+  display: block;
+  margin-bottom: .375rem;
+  color: var(--ik-text-muted);
+  font-size: .75rem;
+}
+.ad-banner-label--placeholder { visibility: hidden; }
+.ad-slot--banner .ad-link {
+  aspect-ratio: 3 / 1;
+  border: 0;
+  box-shadow: none;
+}
+.ad-slot--banner .ad-img { object-fit: contain; filter: none; }
+@media (max-width: 768px) {
+  .ad-slot--banner .ad-link { aspect-ratio: 16 / 9; }
+}
+@container homepage-preview (max-width: 768px) {
+  .ad-slot--banner .ad-link { aspect-ratio: 16 / 9; }
+}

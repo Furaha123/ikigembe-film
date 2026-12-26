@@ -50,7 +50,7 @@ describe('AdSlotComponent', () => {
   };
 
   beforeEach(() => {
-    ads = jasmine.createSpyObj<AdsService>('AdsService', ['list', 'trackImpression', 'trackClick']);
+    ads = jasmine.createSpyObj<AdsService>('AdsService', ['list', 'trackImpression', 'trackClick', 'trackVideo', 'activateVideo', 'releaseVideo']);
     ads.list.and.returnValue(of([AD]));
     saver = { isActive: signal(false) };
     FakeObserver.instances = [];
@@ -64,7 +64,7 @@ describe('AdSlotComponent', () => {
   it('renders the first ad, labelled as sponsored, with a lazy image and meaningful alt', () => {
     setup();
     expect(ads.list).toHaveBeenCalledOnceWith('home_banner');
-    expect(el().querySelector('.ad-label')?.textContent).toContain('ads.sponsored');
+    expect(el().querySelector('.ad-banner-label')?.textContent).toContain('ads.sponsored');
     const img = el().querySelector('img')!;
     expect(img.getAttribute('alt')).toBe('MTN MoMo');
     expect(img.getAttribute('loading')).toBe('lazy');
@@ -72,11 +72,12 @@ describe('AdSlotComponent', () => {
     expect(el().querySelector('.ad-fallback')).toBeNull();
   });
 
-  it('shows a skeleton through API and media loading, then clears it on success', () => {
+  it('reserves a media frame once a campaign arrives and clears its loading state on success', () => {
     const response = new Subject<Ad[]>();
     ads.list.and.returnValue(response);
     setup();
-    expect(el().querySelector('[aria-busy="true"]')).toBeTruthy();
+    expect(el().querySelector('aside')).toBeNull();
+    expect(el().querySelector('.ad-skeleton')).toBeTruthy();
     expect(el().querySelector('a')).toBeNull();
     response.next([AD]);
     fixture.detectChanges();
@@ -128,9 +129,11 @@ describe('AdSlotComponent', () => {
 
   it('tracks the click without preventing the link navigation', () => {
     setup();
+    el().querySelector('img')!.dispatchEvent(new Event('load'));
     const a = el().querySelector('a')!;
     const evt = new MouseEvent('click', { cancelable: true });
-    a.addEventListener('click', e => e.preventDefault(), { once: true }); // keep the test page in place
+    a.addEventListener('click', e => e.preventDefault());
+    a.dispatchEvent(evt);
     a.dispatchEvent(evt);
     expect(ads.trackClick).toHaveBeenCalledOnceWith(7);
   });
@@ -158,6 +161,7 @@ describe('AdSlotComponent', () => {
   it('counts one impression after >= 50 % visibility for >= 1 s — once per page view', fakeAsync(() => {
     setup();
     const io = observer();
+    el().querySelector('img')!.dispatchEvent(new Event('load'));
     expect(io.observed.length).toBe(1);
 
     io.emit(0.6);
@@ -186,6 +190,7 @@ describe('AdSlotComponent', () => {
   it('does not count a glimpse shorter than 1 s or less than half visible', fakeAsync(() => {
     setup();
     const io = observer();
+    el().querySelector('img')!.dispatchEvent(new Event('load'));
     io.emit(0.3);
     tick(AD_VISIBLE_MS * 2);
     io.emit(0.8);
@@ -205,15 +210,14 @@ describe('AdSlotComponent', () => {
     expect(el().querySelector('.ad-fallback')).toBeNull();
   });
 
-  it('shows a branded fallback only when no creative URL is supplied', () => {
+  it('collapses the primary banner if no creative URL is supplied', () => {
     setup();
     fixture.componentInstance.ad.set({ ...AD, creative_url: null }); fixture.detectChanges();
     expect(el().querySelector('img')).toBeNull();
-    expect(el().querySelector('.ad-fallback')).toBeTruthy();
-    expect(el().querySelector('a')?.getAttribute('href')).toBe(AD.target_url);
+    expect(el().querySelector('aside')).toBeNull();
     fixture.componentInstance.ad.set({ ...AD, creative_url: '' }); fixture.detectChanges();
     expect(el().querySelector('img')).toBeNull();
-    expect(el().querySelector('.ad-fallback')).toBeTruthy();
+    expect(el().querySelector('aside')).toBeNull();
   });
 
   it('replaces a failed image without displaying a broken image icon', () => {
@@ -221,9 +225,8 @@ describe('AdSlotComponent', () => {
     el().querySelector('img')!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(el().querySelector('img')).toBeNull();
-    expect(el().querySelector('.ad-label')).toBeTruthy();
+    expect(el().querySelector('aside')).toBeNull();
     expect(el().querySelector('.ad-skeleton')).toBeNull();
-    expect(el().querySelector('.ad-fallback__name')?.textContent).toBe(AD.name);
   });
 
   it('displays successfully loaded creatives regardless of their dimensions', () => {
@@ -245,7 +248,89 @@ describe('AdSlotComponent', () => {
     ads.list.and.returnValue(of([{ ...AD, name: 'https://placehold.co/1200', creative_url: null }]));
     setup();
     expect(el().textContent).not.toContain('https://');
-    expect(el().querySelector('a')?.getAttribute('aria-label')).toContain('Ikigembe');
+    expect(el().querySelector('a')).toBeNull();
   });
+
+  it('refreshes an expired campaign while mounted', fakeAsync(() => {
+    ads.list.and.returnValues(of([{ ...AD, ends_at: new Date(Date.now() + 2000).toISOString() }]), of([]));
+    setup();
+    expect(el().querySelector('img')).toBeTruthy();
+    tick(2000);
+    fixture.detectChanges();
+    expect(ads.list).toHaveBeenCalledTimes(2);
+    expect(el().querySelector('aside')).toBeNull();
+  }));
+
+  const videoAd: Ad = { ...AD, creative_type: 'video', creative_url: '/ad.mp4', poster_url: '/poster.png' };
+
+  it('uses a poster without a video request until the visibility threshold is met', async () => {
+    ads.list.and.returnValue(of([videoAd]));
+    setup();
+    const video = el().querySelector('video')!;
+    const play = spyOn(video, 'play').and.resolveTo();
+    const pause = spyOn(video, 'pause');
+    expect(video.getAttribute('src')).toBeNull();
+    expect(video.preload).toBe('none');
+    expect(el().querySelector('.ad-poster')?.getAttribute('src')).toBe('/poster.png');
+    observer().emit(0.3);
+    expect(play).not.toHaveBeenCalled();
+    observer().emit(0.6);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(video.muted).toBeTrue();
+    expect(ads.trackVideo).not.toHaveBeenCalled();
+    video.dispatchEvent(new Event('playing'));
+    video.dispatchEvent(new Event('playing'));
+    observer().emit(0);
+    expect(pause).toHaveBeenCalled();
+    video.dispatchEvent(new Event('ended'));
+    video.dispatchEvent(new Event('ended'));
+    expect(ads.trackVideo.calls.allArgs()).toEqual([[videoAd, 'video_start'], [videoAd, 'video_complete']]);
+  });
+
+  it('leaves the poster and a manual control when autoplay is rejected', async () => {
+    ads.list.and.returnValue(of([videoAd]));
+    setup();
+    const video = el().querySelector('video')!;
+    const play = spyOn(video, 'play').and.rejectWith(new DOMException('Blocked', 'NotAllowedError'));
+    observer().emit(1);
+    await fixture.whenStable();
+    observer().emit(0);
+    observer().emit(1);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(el().querySelector('.ad-poster')).toBeTruthy();
+    el().querySelector<HTMLButtonElement>('.ad-video-control')!.click();
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
+  it('suppresses autoplay under reduced motion and Data Saver', () => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    spyOnProperty(media, 'matches').and.returnValue(true);
+    const matchMedia = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake(query => query.includes('reduced-motion') ? media : matchMedia(query));
+    ads.list.and.returnValue(of([videoAd]));
+    setup();
+    const video = el().querySelector('video')!;
+    const play = spyOn(video, 'play').and.resolveTo();
+    observer().emit(1);
+    expect(play).not.toHaveBeenCalled();
+    saver.isActive.set(true);
+    fixture.detectChanges();
+    expect(video.getAttribute('src')).toBeNull();
+  });
+
+  it('retains a valid poster after a video load error, without recording an impression', fakeAsync(() => {
+    ads.list.and.returnValue(of([videoAd]));
+    setup();
+    el().querySelector('img')!.dispatchEvent(new Event('load'));
+    const video = el().querySelector('video')!;
+    spyOn(video, 'play').and.resolveTo();
+    observer().emit(0.6);
+    video.dispatchEvent(new Event('error'));
+    tick(AD_VISIBLE_MS);
+    fixture.detectChanges();
+    expect(el().querySelector('.ad-poster')).toBeTruthy();
+    expect(el().querySelector('.ad-video-control')).toBeNull();
+    expect(ads.trackImpression).not.toHaveBeenCalled();
+  }));
 
 });

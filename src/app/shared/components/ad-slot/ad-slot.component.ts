@@ -5,7 +5,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, of, Subscription } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AdsService } from '../../../core/services/ads.service';
+import { AdsService, isPrimaryBanner } from '../../../core/services/ads.service';
 import { DataSaverService } from '../../../core/services/data-saver.service';
 import { Ad, AdPlacement } from '../../models/cms.interface';
 
@@ -35,6 +35,7 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
   @Input() autoplay = true;
   @Input() selectedAd?: Ad;
   @Input() candidateIndex = 0;
+  @Input() deferDelivery = false;
   @Output() creativeReady = new EventEmitter<Ad>();
   @Output() creativeFailed = new EventEmitter<Ad>();
   @Output() creativeEnded = new EventEmitter<Ad>();
@@ -50,15 +51,36 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
 
   ad = signal<Ad | null>(null);
   readonly loading = signal(false);
-  readonly videoNear = signal(false);
   readonly videoPlaying = signal(false);
   private videoStarted = false;
+  private videoCompleted = false;
+  private clicked = false;
+  private autoplayRejected = false;
+  private playAttempt?: object;
   private manualPause = false;
   private manualPlay = false;
   private request?: Subscription;
   private visible = false;
   private durationTimer?: ReturnType<typeof setTimeout>;
+  private expiryTimer?: ReturnType<typeof setTimeout>;
   private reducedMotion?: MediaQueryList;
+  private mobileViewport?: MediaQueryList;
+  readonly mobile = signal(false);
+  readonly videoFailed = signal(false);
+  readonly posterFailed = signal(false);
+  readonly mobileFailed = signal(false);
+  readonly videoFrameReady = signal(false);
+  get primaryBanner(): boolean { return isPrimaryBanner(this.placement); }
+  get reserveSpace(): boolean {
+    return !this.hero && (this.loading() || (this.deferDelivery && isPlatformBrowser(this.platformId) && !this.dataSaver.isActive()));
+  }
+  readonly mobileSource = computed(() => this.primaryBanner && this.mobile() && !this.mobileFailed()
+    ? this.ad()?.mobile_creative_url?.trim() : null);
+  readonly posterSource = computed(() => this.posterFailed() ? null : this.ad()?.poster_url?.trim());
+  private readonly updateViewport = (): void => {
+    this.mobile.set(!!this.mobileViewport?.matches);
+    if (this.ad() && this.primaryBanner) this.resetMedia();
+  };
   private readonly rejectedUrl = signal<string | null>(null);
   readonly loadedUrl = signal<string | null>(null);
   readonly displayName = computed(() => {
@@ -66,13 +88,17 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
     return name && !/^(https?:\/\/|www\.)/i.test(name) ? name : 'Ikigembe';
   });
   readonly creativeSource = computed(() => {
-    const source = this.ad()?.creative_url?.trim();
+    const source = this.mobileSource() || this.ad()?.creative_url?.trim();
     if (!source || source === this.rejectedUrl()) return null;
     return source;
   });
-  readonly mediaLoading = computed(() => !!this.creativeSource() && this.loadedUrl() !== this.creativeSource());
+  readonly mediaLoading = computed(() => !!this.creativeSource() && !this.loadedUrl() && !this.videoFailed());
 
   constructor() {
+    effect(() => {
+      this.dataSaver.isActive();
+      this.syncPlayback();
+    });
     effect(() => {
       const ad = this.ad();
       if (isDevMode() && ad && !this.creativeSource()) {
@@ -91,6 +117,11 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
 
   rejectCreative(ad: Ad): void {
     if (this.ad() === ad) {
+      if (this.mobileSource()) {
+        this.resetMedia();
+        this.mobileFailed.set(true);
+        return;
+      }
       this.loadedUrl.set(null);
       this.rejectedUrl.set(ad.creative_url?.trim() ?? null);
       this.clearTimer();
@@ -105,26 +136,31 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
   private readonly counted = new Set<number>();
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (!changes['placement'] && !changes['preview'] && !changes['selectedAd'] && !changes['candidateIndex']) {
+    if (!changes['placement'] && !changes['preview'] && !changes['selectedAd'] && !changes['candidateIndex'] && !changes['deferDelivery']) {
       this.syncPlayback();
       return;
     }
-    if (!isPlatformBrowser(this.platformId) || (this.dataSaver.isActive() && !this.preview)) return;
+    if (this.deferDelivery || !isPlatformBrowser(this.platformId) || (this.dataSaver.isActive() && !this.preview)) return;
     if (!this.reducedMotion && typeof matchMedia === 'function') {
       this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
       this.reducedMotion.addEventListener('change', this.syncPlayback);
+      this.mobileViewport = matchMedia('(max-width: 768px)');
+      this.mobile.set(this.mobileViewport.matches);
+      this.mobileViewport.addEventListener('change', this.updateViewport);
     }
+    this.loadAd();
+  }
+
+  private loadAd(): void {
     this.request?.unsubscribe();
+    clearTimeout(this.expiryTimer);
     this.disconnect();
     this.observedEl = null;
     this.ad.set(null);
     this.videoStarted = false;
-    this.manualPause = false;
-    this.manualPlay = false;
-    this.videoPlaying.set(false);
-    this.rejectedUrl.set(null);
-    this.loadedUrl.set(null);
-    this.videoNear.set(this.hero || this.preview);
+    this.videoCompleted = false;
+    this.clicked = false;
+    this.resetMedia();
     const request = this.selectedAd ? of([this.selectedAd]) :
       this.preview ? this.ads.list(this.placement, true) : this.ads.list(this.placement);
     this.loading.set(true);
@@ -133,34 +169,82 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
       finalize(() => this.loading.set(false)),
     ).subscribe({
       next: list => {
-        this.ad.set(list[this.candidateIndex] ?? null);
+        const ad = list[this.candidateIndex];
+        if (ad && (!ad.ends_at || Date.parse(ad.ends_at) > Date.now())) {
+          this.ad.set(ad);
+          this.scheduleExpiry(ad);
+        }
         this.loading.set(false);
       },
       error: () => this.ad.set(null),
     });
   }
 
+  private scheduleExpiry(ad: Ad): void {
+    if (this.ad() !== ad || this.preview || !ad.ends_at) return;
+    const remaining = Date.parse(ad.ends_at) - Date.now();
+    if (remaining <= 0) {
+      if (!this.selectedAd && this.primaryBanner && !this.dataSaver.isActive()) this.loadAd();
+      else {
+        this.disconnect();
+        this.ad.set(null);
+        this.creativeFailed.emit(ad);
+      }
+      return;
+    }
+    this.expiryTimer = setTimeout(() => this.scheduleExpiry(ad), Math.min(remaining, 2_147_483_647));
+  }
+
+  private resetMedia(): void {
+    this.unloadVideo();
+    this.clearTimer();
+    this.manualPause = false;
+    this.manualPlay = false;
+    this.autoplayRejected = false;
+    this.videoPlaying.set(false);
+    this.videoFrameReady.set(false);
+    this.videoFailed.set(false);
+    this.posterFailed.set(false);
+    this.mobileFailed.set(false);
+    this.rejectedUrl.set(null);
+    this.loadedUrl.set(null);
+  }
+
   private readonly syncPlayback = (): void => {
     const video = this.videoRef?.nativeElement;
     if (!video) return;
-    if (!this.visible || this.preview || document.hidden) {
+    if (!this.visible || this.preview || document.hidden || this.expired() || this.videoFailed() || this.dataSaver.isActive()) {
       this.manualPlay = false;
       video.pause();
       return;
     }
-    if (!this.manualPlay && (!this.autoplay || this.manualPause || this.reducedMotion?.matches)) {
+    if (!this.manualPlay && (!this.autoplay || this.manualPause || this.reducedMotion?.matches || this.autoplayRejected)) {
       video.pause();
       return;
     }
     const duration = this.ad()?.display_duration ?? 0;
-    if (!video.ended && (!duration || video.currentTime < duration)) {
-      video.muted = true;
-      void video.play().catch(() => {});
-    }
+    if (!video.ended && (!duration || video.currentTime < duration)) this.play(video);
   };
 
+  private play(video: HTMLVideoElement): void {
+    const source = this.creativeSource();
+    if (!source || !video.paused || this.playAttempt) return;
+    const ad = this.ad();
+    video.muted = true;
+    if (video.getAttribute('src') !== source) video.setAttribute('src', source);
+    const attempt = {};
+    this.playAttempt = attempt;
+    void video.play().catch((error: unknown) => {
+      if (this.playAttempt !== attempt || this.ad() !== ad || this.creativeSource() !== source) return;
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.autoplayRejected = true;
+      this.manualPlay = false;
+      if (error instanceof DOMException && error.name === 'NotSupportedError' && ad) this.onVideoError(ad);
+    }).finally(() => { if (this.playAttempt === attempt) this.playAttempt = undefined; });
+  }
+
   toggleVideo(video: HTMLVideoElement): void {
-    if (this.preview || !this.visible) return;
+    if (this.preview || !this.visible || document.hidden || this.expired() || this.videoFailed()) return;
     if (!video.paused) {
       this.manualPause = true;
       this.manualPlay = false;
@@ -173,17 +257,41 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
     if (video.ended || (duration && video.currentTime >= duration)) {
       video.currentTime = 0;
     }
-    video.muted = true;
-    void video.play().catch(() => {});
+    this.play(video);
   }
 
   onVideoReady(ad: Ad): void {
+    if (this.ad() !== ad) return;
+    this.videoFrameReady.set(true);
     this.onImageLoad(ad);
-    this.syncPlayback();
+  }
+
+  onVideoError(ad: Ad): void {
+    if (this.ad() !== ad || this.videoFailed()) return;
+    if (this.mobileSource()) {
+      this.rejectCreative(ad);
+      this.syncPlayback();
+      return;
+    }
+    this.videoFailed.set(true);
+    this.videoFrameReady.set(false);
+    this.clearTimer();
+    this.unloadVideo();
+    if (!this.posterSource()) this.rejectCreative(ad);
+  }
+
+  onPosterError(ad: Ad): void {
+    if (this.ad() !== ad) return;
+    this.posterFailed.set(true);
+    if (!this.videoFrameReady()) {
+      this.loadedUrl.set(null);
+      this.clearTimer();
+    }
+    if (this.videoFailed()) this.rejectCreative(ad);
   }
 
   onVideoStart(ad: Ad, video: HTMLVideoElement): void {
-    if (this.preview || !this.visible || document.hidden) {
+    if (this.ad() !== ad || this.preview || !this.visible || document.hidden || this.expired()) {
       video.pause();
       return;
     }
@@ -201,7 +309,9 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
   }
 
   onVideoComplete(ad: Ad): void {
-    if (!this.preview) this.ads.trackVideo(ad, 'video_complete');
+    if (this.ad() !== ad || this.preview || !this.videoStarted || this.videoCompleted) return;
+    this.videoCompleted = true;
+    this.ads.trackVideo(ad, 'video_complete');
     this.creativeEnded.emit(ad);
   }
 
@@ -219,8 +329,12 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
 
   private readonly onVisibilityChange = (): void => {
     this.clearTimer();
-    this.syncPlayback();
     const ad = this.ad();
+    if (ad && this.expired()) {
+      this.scheduleExpiry(ad);
+      return;
+    }
+    this.syncPlayback();
     if (!document.hidden && this.visible && ad) this.scheduleImpression(ad);
   };
 
@@ -240,14 +354,16 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
 
   ngOnDestroy(): void {
     this.disconnect();
+    clearTimeout(this.expiryTimer);
     this.reducedMotion?.removeEventListener('change', this.syncPlayback);
-    const video = this.videoRef?.nativeElement;
-    if (video) this.ads.releaseVideo(video);
+    this.mobileViewport?.removeEventListener('change', this.updateViewport);
+    this.unloadVideo();
   }
 
   /** Track the click, then let the link open target_url in a new tab. */
   onClick(ad: Ad): void {
-    if (this.preview) return;
+    if (this.preview || this.clicked || !this.loadedUrl() || this.expired() || this.videoFailed()) return;
+    this.clicked = true;
     if (ad.delivery_token) this.ads.trackClick(ad.id, ad.delivery_token);
     else this.ads.trackClick(ad.id);
   }
@@ -261,7 +377,6 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.zone.runOutsideAngular(() => {
       this.observer = new IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) this.videoNear.set(true);
         this.visible = entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= AD_VISIBLE_RATIO);
         this.syncPlayback();
         if (this.visible) this.scheduleImpression(ad);
@@ -272,11 +387,11 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
   }
 
   private scheduleImpression(ad: Ad): void {
-    if (this.preview || !this.visible || document.hidden || this.visibleTimer || this.counted.has(ad.id)) return;
-    if (!this.loadedUrl() && (ad.delivery_token || ad.creative_type === 'video')) return;
+    if (this.preview || !this.visible || document.hidden || this.visibleTimer || this.counted.has(ad.id) ||
+        !this.loadedUrl() || this.videoFailed()) return;
     this.visibleTimer = setTimeout(() => {
       this.visibleTimer = null;
-      if (!this.visible || document.hidden || this.ad() !== ad) return;
+      if (!this.visible || document.hidden || this.ad() !== ad || this.expired()) return;
       this.counted.add(ad.id);
       if (ad.delivery_token) this.ads.trackImpression(ad.id, ad.delivery_token);
       else this.ads.trackImpression(ad.id);
@@ -285,6 +400,21 @@ export class AdSlotComponent implements OnChanges, AfterViewChecked, OnDestroy {
 
   private clearTimer(): void {
     if (this.visibleTimer) { clearTimeout(this.visibleTimer); this.visibleTimer = null; }
+  }
+
+  private expired(): boolean {
+    const end = this.ad()?.ends_at;
+    return !!end && Date.parse(end) <= Date.now();
+  }
+
+  private unloadVideo(): void {
+    const video = this.videoRef?.nativeElement;
+    if (!video || !video.hasAttribute('src')) return;
+    video.pause();
+    this.ads.releaseVideo(video);
+    video.removeAttribute('src');
+    video.load();
+    this.playAttempt = undefined;
   }
 
   private disconnect(): void {

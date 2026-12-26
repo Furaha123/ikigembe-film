@@ -32,8 +32,9 @@ describe('homepage model', () => {
       'junk',
       { key: 'why', visible: 0 },
     ]);
-    expect(out[0]).toEqual({ key: 'coming_soon', visible: true, title: 'Soon' });
-    expect(out[1]).toEqual({ key: 'why', visible: false, title: '' });
+    expect(out[0].key).toBe('ad_home_banner');
+    expect(out[1]).toEqual({ key: 'coming_soon', visible: true, title: 'Soon' });
+    expect(out[2]).toEqual({ key: 'why', visible: false, title: '' });
     expect(out.length).toBe(DEFAULT_HOME_SECTIONS.length);
     expect(out.map(s => s.key).sort()).toEqual(DEFAULT_HOME_SECTIONS.map(s => s.key).sort());
     expect(normalizeSections(null)).toEqual(DEFAULT_HOME_SECTIONS.map(s => ({ ...s })));
@@ -42,7 +43,7 @@ describe('homepage model', () => {
   it('defaults reproduce today\'s layout', () => {
     const d = defaultHomepageView();
     expect(d.sections.filter(s => s.visible).map(s => s.key)).toEqual(
-      ['new_releases', 'most_watched', 'ad_home_hero', 'genres', 'coming_soon', 'ad_home_banner', 'why', 'join_cta']);
+      ['ad_home_banner', 'new_releases', 'most_watched', 'ad_home_hero', 'genres', 'coming_soon', 'why', 'join_cta']);
     expect(d.featured).toBeNull();
     expect(d.hero_title).toBe('');
   });
@@ -93,7 +94,7 @@ describe('HomepageService', () => {
       published: true, hero_title: 'Hi', sections: [{ key: 'genres', visible: true, title: '' }],
     });
     expect(got?.published).toBeTrue();
-    expect(got?.sections[0].key).toBe('genres');
+    expect(got?.sections.slice(0, 2).map(s => s.key)).toEqual(['ad_home_banner', 'genres']);
     http.verify();
   });
 });
@@ -148,7 +149,7 @@ describe('HomeComponent configuration', () => {
     expect(c.heroFilm()?.id).toBe(1);
     expect(c.customCta()).toBeNull();
     expect(c.visibleSections().map(s => s.key)).toEqual(
-      ['new_releases', 'most_watched', 'ad_home_hero', 'genres', 'coming_soon', 'ad_home_banner', 'why', 'join_cta']);
+      ['ad_home_banner', 'new_releases', 'most_watched', 'ad_home_hero', 'genres', 'coming_soon', 'why', 'join_cta']);
   });
 
   it('respects the published order and visibility; guest-only sections hidden for viewers', () => {
@@ -161,10 +162,27 @@ describe('HomeComponent configuration', () => {
       ],
     }).componentInstance;
     const keys = c.visibleSections().map(s => s.key);
-    expect(keys.slice(0, 3)).toEqual(['coming_soon', 'why', 'actors_casting']);
+    expect(keys.slice(0, 4)).toEqual(['ad_home_banner', 'coming_soon', 'why', 'actors_casting']);
     expect(keys).not.toContain('new_releases');
     loggedIn.set(true);
     expect(c.visibleSections().map(s => s.key)).not.toContain('why');
+  });
+
+  it('waits for publication before enabling ads and displays the first configured banner only', () => {
+    const published = new Subject<HomepageView>();
+    homepage.getPublished.and.returnValue(published);
+    const fixture = TestBed.createComponent(HomeComponent);
+    const component = fixture.componentInstance;
+    component.ngOnInit();
+    expect(component.adsReady()).toBeFalse();
+    expect(component.visibleSections().filter(s => s.key.startsWith('ad_')).map(s => s.key)).toEqual(['ad_home_banner']);
+    published.next(normalizeHomepage({ published: true, sections: [
+      { key: 'new_releases', visible: true, title: '' },
+      { key: 'ad_slot_primary', placement: 'home_banner', visible: true, title: '' },
+      { key: 'ad_home_banner', visible: true, title: '' },
+    ] }));
+    expect(component.visibleSections().slice(0, 2).map(s => s.key)).toEqual(['new_releases', 'ad_slot_primary']);
+    expect(component.visibleSections().some(s => s.key === 'ad_home_banner')).toBeFalse();
   });
 
   it('prefers the configured film and image, and marks a coming-soon film', () => {
@@ -194,7 +212,7 @@ describe('HomeComponent configuration', () => {
     expect(homepage.getPublished).not.toHaveBeenCalled();
     expect(c.view().hero_title).toBe('Draft');
     expect(c.guest()).toBeFalse();
-    expect(c.visibleSections()[0].key).toBe('genres');
+    expect(c.visibleSections().slice(0, 2).map(s => s.key)).toEqual(['ad_home_banner', 'genres']);
   });
 
   it('keeps the catalog error handling: total outage only when every list fails', () => {

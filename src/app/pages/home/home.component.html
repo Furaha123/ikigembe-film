@@ -87,7 +87,7 @@
       <div class="home-hero-sponsor" [class.home-hero-sponsor--ready]="heroAdReady()"
            [attr.inert]="!heroAdReady() ? '' : null">
         <app-ad-slot placement="home_hero" [selectedAd]="ad" [hero]="true" [preview]="isPreview()"
-                     [autoplay]="hero().hero_autoplay && heroAdReady()"
+                     [autoplay]="hero().hero_autoplay"
                      (creativeReady)="heroMediaReady($event)" (creativeFailed)="heroMediaFailed($event)" />
       </div>
     }
@@ -140,7 +140,7 @@
           <app-ad-slot placement="home_hero" [candidateIndex]="slotIndex(s, 'home_hero')" [preview]="isPreview()" />
         }
         @case ('ad_home_banner') {
-          <app-ad-slot placement="home_banner" [candidateIndex]="slotIndex(s, 'home_banner')" [preview]="isPreview()" />
+          <app-ad-slot placement="home_banner" [deferDelivery]="!adsReady()" [preview]="isPreview()" />
         }
         @default {
           @if (s.placement; as placement) {

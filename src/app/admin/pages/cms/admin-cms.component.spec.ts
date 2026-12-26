@@ -35,7 +35,7 @@ describe('Admin CMS screens', () => {
 
   beforeEach(() => {
     cms = jasmine.createSpyObj<AdminCmsService>('AdminCmsService', [
-      'listPages', 'createPage', 'updatePage', 'deletePage', 'listAds', 'createAd', 'updateAd', 'deleteAd',
+      'listPages', 'createPage', 'updatePage', 'deletePage', 'listAds', 'createAd', 'updateAd', 'setAdActive', 'deleteAd',
     ]);
     cms.listPages.and.returnValue(of([]));
     cms.listAds.and.returnValue(of([AD]));
@@ -129,9 +129,9 @@ describe('Admin CMS screens', () => {
       c.save();
       expect(cms.createAd).toHaveBeenCalledOnceWith(jasmine.objectContaining({
         name: 'MTN', placement: 'sidebar', creative: file,
-        starts_at: new Date('2026-10-01T09:00').toISOString(),
-        ends_at: new Date('2026-10-31T09:00').toISOString(),
-      }));
+        starts_at: new Date('2026-10-01T09:00+02:00').toISOString(),
+        ends_at: new Date('2026-10-31T09:00+02:00').toISOString(),
+      }), jasmine.any(Function));
       expect(cms.listAds).toHaveBeenCalledTimes(2);
     });
 
@@ -139,16 +139,16 @@ describe('Admin CMS screens', () => {
       cms.updateAd.and.returnValue(of(AD));
       c.edit(AD);
       c.save();
-      expect(cms.updateAd).toHaveBeenCalledOnceWith(4, jasmine.objectContaining({ creative: null }));
+      expect(cms.updateAd).toHaveBeenCalledOnceWith(4, jasmine.objectContaining({ creative: null }), jasmine.any(Function));
     });
     it('rejects unsupported, empty and oversized banners before decoding', async () => {
       c.openNew();
       await c.selectCreative(new File(['svg'], 'banner.svg', { type: 'image/svg+xml' }));
-      expect(c.creativeError()).toContain('matching the creative type');
+      expect(c.creativeError()).toBe('admin.cms.adMediaTypeError');
       await c.selectCreative(new File([], 'empty.png', { type: 'image/png' }));
-      expect(c.creativeError()).toContain('5.00 MB');
+      expect(c.creativeError()).toBe('admin.cms.adImageLimit');
       await c.selectCreative(new File([new Uint8Array(MAX_BANNER_BYTES + 1)], 'big.png', { type: 'image/png' }));
-      expect(c.creativeError()).toContain('5.00 MB');
+      expect(c.creativeError()).toBe('admin.cms.adImageLimit');
       expect(c.creative()).toBeNull();
     });
 
@@ -185,7 +185,7 @@ describe('Admin CMS screens', () => {
       }
       width.and.returnValue(4097);
       await c.selectCreative(new File(['image'], 'oversized.png', { type: 'image/png' }));
-      expect(c.creativeError()).toContain('4096');
+      expect(c.creativeError()).toBe('admin.cms.adMediaInvalid');
       expect(c.previewUrl()).toBe(AD.creative_url);
     });
 
@@ -193,7 +193,7 @@ describe('Admin CMS screens', () => {
       spyOn(HTMLImageElement.prototype, 'decode').and.rejectWith(new Error('Corrupt'));
       c.edit(AD);
       await c.selectCreative(new File(['invalid'], 'broken.png', { type: 'image/png' }));
-      expect(c.creativeError()).toContain('Use readable media');
+      expect(c.creativeError()).toBe('admin.cms.adMediaInvalid');
       expect(c.previewUrl()).toBe(AD.creative_url);
       c.clearCreative();
       expect(c.creativeError()).toBeNull();
@@ -239,9 +239,9 @@ describe('Admin CMS screens', () => {
 
     it('updates status only after the server accepts the change', () => {
       const pending = new Subject<AdminAd>();
-      cms.updateAd.and.returnValue(pending);
+      cms.setAdActive.and.returnValue(pending);
       c.toggleActive(AD); c.toggleActive(AD);
-      expect(cms.updateAd).toHaveBeenCalledTimes(1);
+      expect(cms.setAdActive).toHaveBeenCalledOnceWith(AD.id, false);
       expect(c.ads()[0].is_active).toBeTrue();
       pending.next({ ...AD, is_active: false }); pending.complete();
       expect(c.ads()[0].is_active).toBeFalse();

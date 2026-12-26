@@ -84,12 +84,12 @@ export interface HomepageAdminState {
 
 /** Today's home page, in order (mirrors the API's DEFAULT_SECTIONS). */
 export const DEFAULT_HOME_SECTIONS: readonly HomeSection[] = [
+  { key: 'ad_home_banner', visible: true, title: '' },
   { key: 'new_releases', visible: true, title: '' },
   { key: 'most_watched', visible: true, title: '' },
   { key: 'ad_home_hero', visible: true, title: '' },
   { key: 'genres', visible: true, title: '' },
   { key: 'coming_soon', visible: true, title: '' },
-  { key: 'ad_home_banner', visible: true, title: '' },
   { key: 'actors_casting', visible: false, title: '' },
   { key: 'why', visible: true, title: '' },
   { key: 'join_cta', visible: true, title: '' },
@@ -128,7 +128,7 @@ export function defaultHomepageView(): HomepageView {
 }
 
 /**
- * Known keys once each, in the given order; missing keys keep their default visibility at the end.
+ * Keep stored positions. Add the default primary banner first when no banner was configured.
  * Anything unknown is dropped, so a newer API can't make the page render something it doesn't know.
  */
 export function normalizeSections(sections: unknown): HomeSection[] {
@@ -152,7 +152,12 @@ export function normalizeSections(sections: unknown): HomeSection[] {
     }
   }
   for (const d of DEFAULT_HOME_SECTIONS) {
-    if (!seen.has(d.key)) out.push({ ...d });
+    if (!seen.has(d.key)) {
+      if (d.key === 'ad_home_banner') {
+        if (out.some(s => s.placement === 'home_banner')) out.push({ ...d, visible: false });
+        else out.unshift({ ...d });
+      } else out.push({ ...d });
+    }
   }
   return out;
 }

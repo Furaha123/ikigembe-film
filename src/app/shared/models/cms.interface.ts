@@ -36,6 +36,8 @@ export type AdCreativeType = 'image' | 'video';
 export type AdStatus = 'draft' | 'scheduled' | 'active' | 'paused' | 'ended';
 
 export interface AdCreativeDetails {
+  poster_url?: string | null;
+  mobile_creative_url?: string | null;
   advertiser_name?: string;
   creative_type?: AdCreativeType;
   headline?: string;
@@ -67,6 +69,8 @@ export const AD_PLACEMENTS: AdPlacement[] = ['home_hero', 'home_banner', 'browse
 
 /** GET /api/ads/?placement= item — live campaigns, highest priority first. */
 export interface Ad extends AdCreativeDetails {
+  ends_at?: string;
+  priority?: number;
   delivery_token?: string;
   id: number;
   name: string;
@@ -94,6 +98,8 @@ export interface AdminAd extends Ad, AdCampaignDetails {
 export interface AdminAdPayload extends AdCampaignDetails {
   name: string;
   creative?: File | null;
+  poster?: File | null;
+  mobile_creative?: File | null;
   target_url: string;
   placement: AdPlacement;
   starts_at: string;

@@ -1,4 +1,7 @@
 import { Routes } from '@angular/router';
+import { HttpBackend, HttpXhrBackend, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { authInterceptor } from '../core/interceptors/auth.interceptor';
+import { AdminCmsService } from './services/admin-cms.service';
 import { adminGuard, adminUnsavedChangesGuard } from './guards/admin.guard';
 import { marketplaceGuard, marketplaceRoute } from '../core/access/marketplace.guard';
 import { AdminLayoutComponent } from './layout/admin-layout.component';
@@ -106,6 +109,11 @@ export const adminRoutes: Routes = [
       {
         path: 'cms/ads',
         data: { checksAdminAccessOnLoad: true },
+        providers: [
+          provideHttpClient(withInterceptors([authInterceptor])),
+          { provide: HttpBackend, useExisting: HttpXhrBackend },
+          AdminCmsService,
+        ],
         loadComponent: () => import('./pages/cms/admin-cms-ads.component').then(m => m.AdminCmsAdsComponent),
       },
       {

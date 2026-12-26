@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -44,7 +44,7 @@ const GUEST_ONLY: ReadonlySet<HomeSectionKey> = new Set<HomeSectionKey>(['why', 
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   private readonly movies = inject(MovieService);
   private readonly seo = inject(SeoService);
   private readonly homepage = inject(HomepageService);
@@ -68,6 +68,8 @@ export class HomeComponent implements OnInit {
   genres = signal<{ name: string; count: number }[]>([]);
   /** The published configuration (defaults until loaded or on error). */
   readonly config = signal<HomepageView>(defaultHomepageView());
+  private readonly configResolved = signal(false);
+  readonly adsReady = computed(() => this.isPreview() || this.configResolved());
 
   readonly labels = HOME_SECTION_LABELS;
 
@@ -107,7 +109,8 @@ export class HomeComponent implements OnInit {
     effect(onCleanup => {
       const step = this.heroStep();
       const preview = this.isPreview();
-      if (!this.tabVisible() || !this.heroAdDue() || (!preview && this.dataSaver.isActive())) return;
+      if ((!preview && !this.configResolved()) || !this.tabVisible() || !this.heroAdDue() ||
+          (!preview && this.dataSaver.isActive())) return;
       const request = this.ads.list('home_hero', preview).subscribe(list => {
         if (this.heroStep() !== step) return;
         const ad = list.find(item => item.creative_url) ?? null;
@@ -183,9 +186,19 @@ export class HomeComponent implements OnInit {
     return { label: cta_label, link: cta_link, internal: isInternalHomeLink(cta_link) };
   });
 
-  readonly visibleSections = computed<HomeSection[]>(() =>
-    this.view().sections.filter(s => s.visible && (this.guest() || !GUEST_ONLY.has(s.key)) &&
-      (s.key !== 'ad_home_hero' || !['rotation', 'advertisement'].includes(this.hero().hero_mode))));
+  readonly visibleSections = computed<HomeSection[]>(() => {
+    const adsReady = this.adsReady();
+    let hasBanner = false;
+    return this.view().sections.filter(s => {
+      if (!s.visible || (!this.guest() && GUEST_ONLY.has(s.key))) return false;
+      if (s.key.startsWith('ad_') && s.key !== 'ad_home_banner' && !adsReady) return false;
+      if (s.key === 'ad_home_hero' && ['rotation', 'advertisement'].includes(this.hero().hero_mode)) return false;
+      if (s.key !== 'ad_home_banner' && s.placement !== 'home_banner') return true;
+      if (hasBanner) return false;
+      hasBanner = true;
+      return true;
+    });
+  });
 
   slotIndex(section: HomeSection, placement: AdPlacement): number {
     let index = 0;
@@ -235,7 +248,10 @@ export class HomeComponent implements OnInit {
         tap(({ results }) => this.genres.set(results.filter(g => g.count > 0).slice(0, 12))),
       ),
       this.isPreview() ? of(null) : this.homepage.getPublished()
-        .pipe(tap(config => { if (config) this.config.set(config); })),
+        .pipe(tap(config => {
+          if (config) this.config.set(config);
+          this.configResolved.set(true);
+        })),
     ).subscribe({ complete: () => {
       this.failed.set(errors === 4);
       this.loading.set(false);

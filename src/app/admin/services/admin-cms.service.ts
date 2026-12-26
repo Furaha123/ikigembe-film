@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpEventType } from '@angular/common/http';
+import { Observable, filter, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AdminAd, AdminAdPayload, AdPerformance, AdminCmsPage, AdminCmsPagePayload } from '../../shared/models/cms.interface';
 
@@ -46,12 +46,31 @@ export class AdminCmsService {
     return this.http.get(`${BASE}/ads/performance/`, { params: { start, end, placement, export: 'csv' }, responseType: 'blob' });
   }
 
-  createAd(payload: AdminAdPayload): Observable<AdminAd> {
-    return this.http.post<AdminAd>(`${BASE}/ads/`, toAdFormData(payload));
+  createAd(payload: AdminAdPayload, progress?: (percent: number) => void): Observable<AdminAd> {
+    return this.saveAd('POST', `${BASE}/ads/`, payload, progress);
   }
 
-  updateAd(id: number, payload: AdminAdPayload): Observable<AdminAd> {
-    return this.http.patch<AdminAd>(`${BASE}/ads/${id}/`, toAdFormData(payload));
+  updateAd(id: number, payload: AdminAdPayload, progress?: (percent: number) => void): Observable<AdminAd> {
+    return this.saveAd('PATCH', `${BASE}/ads/${id}/`, payload, progress);
+  }
+
+  private saveAd(method: 'POST' | 'PATCH', url: string, payload: AdminAdPayload,
+                 progress?: (percent: number) => void): Observable<AdminAd> {
+    return this.http.request<AdminAd>(method, url, {
+      body: toAdFormData(payload), observe: 'events', reportProgress: !!progress,
+    }).pipe(
+      tap(event => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          progress?.(Math.round(event.loaded * 100 / event.total));
+        }
+      }),
+      filter(event => event.type === HttpEventType.Response),
+      map(response => response.body!),
+    );
+  }
+
+  setAdActive(id: number, is_active: boolean): Observable<AdminAd> {
+    return this.http.patch<AdminAd>(`${BASE}/ads/${id}/`, { is_active });
   }
 
   deleteAd(id: number): Observable<void> {
@@ -75,5 +94,7 @@ export function toAdFormData(p: AdminAdPayload): FormData {
   }
   p.placements?.forEach((placement, index) => fd.append(`placements[${index}]`, placement));
   if (p.creative) fd.append('creative', p.creative, p.creative.name);
+  if (p.poster) fd.append('poster', p.poster, p.poster.name);
+  if (p.mobile_creative) fd.append('mobile_creative', p.mobile_creative, p.mobile_creative.name);
   return fd;
 }

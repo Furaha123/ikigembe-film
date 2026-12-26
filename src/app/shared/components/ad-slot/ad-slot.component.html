@@ -1,21 +1,28 @@
-@if (loading() && !hero) {
-  <aside [class]="'ad-slot ad-slot--' + placement" aria-busy="true" [attr.aria-label]="'ads.sponsored' | translate">
+@if (reserveSpace) {
+  <div [class]="'ad-slot ad-slot--' + placement" [class.ad-slot--banner]="primaryBanner" aria-hidden="true">
+    @if (primaryBanner) { <span class="ad-banner-label ad-banner-label--placeholder">{{ 'ads.sponsored' | translate }}</span> }
     <div class="ad-link ad-skeleton" aria-hidden="true"></div>
-  </aside>
+  </div>
 } @else {
 @if (ad(); as a) {
-  <aside [class]="'ad-slot ad-slot--' + placement" [class.ad-slot--hero]="hero" [attr.aria-busy]="mediaLoading()" [attr.aria-label]="'ads.sponsored' | translate">
+  @if (!primaryBanner || creativeSource()) {
+  <aside [class]="'ad-slot ad-slot--' + placement" [class.ad-slot--hero]="hero" [class.ad-slot--banner]="primaryBanner"
+         [attr.aria-busy]="mediaLoading()" [attr.aria-label]="'ads.sponsored' | translate">
+    @if (primaryBanner) { <span class="ad-banner-label">{{ 'ads.sponsored' | translate }}</span> }
     <div #creative class="ad-link" [class.ad-link--video]="a.creative_type === 'video'">
       @if (creativeSource(); as source) {
         @if (a.creative_type === 'video') {
-          <video #video class="ad-img" [class.ad-img--loaded]="loadedUrl() === source"
-                 [attr.src]="videoNear() ? source : null" muted playsinline
-                 [attr.preload]="videoNear() ? 'auto' : 'none'"
+          @if (posterSource(); as poster) {
+            <img class="ad-img ad-poster" [class.ad-img--loaded]="!videoFrameReady()" [src]="poster" [alt]="displayName()"
+                 loading="lazy" decoding="async" (load)="onImageLoad(a)" (error)="onPosterError(a)" />
+          }
+          <video #video class="ad-img" [class.ad-img--loaded]="videoFrameReady()" [attr.aria-label]="displayName()"
+                 [attr.src]="preview ? source : null" muted playsinline preload="none"
                  (loadeddata)="onVideoReady(a)" (playing)="onVideoStart(a, video)"
-                 (pause)="onVideoPause()" (ended)="onVideoComplete(a)" (error)="rejectCreative(a)"></video>
-          @if (!preview && loadedUrl()) {
+                 (pause)="onVideoPause()" (ended)="onVideoComplete(a)" (error)="onVideoError(a)"></video>
+          @if (!preview && !videoFailed()) {
             <button type="button" class="ad-video-control" (click)="toggleVideo(video)"
-                    [attr.aria-label]="videoPlaying() ? 'Pause sponsored video' : 'Play sponsored video'">
+                    [attr.aria-label]="(videoPlaying() ? 'ads.pauseVideo' : 'ads.playVideo') | translate">
               <span aria-hidden="true">{{ videoPlaying() ? 'Ⅱ' : '▶' }}</span>
             </button>
           }
@@ -31,12 +38,14 @@
         <span class="ad-fallback__cta">{{ 'ads.discover' | translate }} <span aria-hidden="true">↗</span></span>
       </div>
       }
-      @if (mediaLoading()) {
+      @if (mediaLoading() && (a.creative_type !== 'video' || posterSource())) {
         <span class="ad-skeleton ad-media-skeleton" aria-hidden="true"></span>
       }
-      <span class="ad-shade" aria-hidden="true"></span>
-      <span class="ad-label">{{ 'ads.sponsored' | translate }}</span>
-      @if (a.headline || a.description || a.advertiser_name) {
+      @if (!primaryBanner) {
+        <span class="ad-shade" aria-hidden="true"></span>
+        <span class="ad-label">{{ 'ads.sponsored' | translate }}</span>
+      }
+      @if (!primaryBanner && (a.headline || a.description || a.advertiser_name)) {
         <div class="ad-copy">
           <strong>{{ a.headline || displayName() }}</strong>
           @if (a.description) { <p>{{ a.description }}</p> }
@@ -51,5 +60,6 @@
       }
     </div>
   </aside>
+  }
 }
 }

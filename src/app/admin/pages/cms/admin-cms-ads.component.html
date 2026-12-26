@@ -36,24 +36,25 @@
         </div>
 
         <div class="field">
-          <label for="ad-advertiser">Advertiser name</label>
+          <label for="ad-advertiser">{{ 'admin.cms.adAdvertiser' | translate }}</label>
           <input id="ad-advertiser" formControlName="advertiser_name" maxlength="255" />
         </div>
         <div class="field">
-          <label for="ad-headline">Headline</label>
+          <label for="ad-headline">{{ 'admin.cms.adHeadline' | translate }}</label>
           <input id="ad-headline" formControlName="headline" maxlength="100" />
         </div>
         <div class="field">
-          <label for="ad-description">Description</label>
+          <label for="ad-description">{{ 'admin.cms.adDescription' | translate }}</label>
           <textarea id="ad-description" formControlName="description" maxlength="280" rows="2"></textarea>
         </div>
         <div class="field">
-          <label for="ad-cta">CTA label</label>
+          <label for="ad-cta">{{ 'admin.cms.adCtaLabel' | translate }}</label>
           <input id="ad-cta" formControlName="cta_label" maxlength="40" />
         </div>
         <div class="field">
           <label for="ad-url">{{ 'admin.cms.targetUrl' | translate }}</label>
           <input id="ad-url" type="url" formControlName="target_url" placeholder="https://" [attr.aria-invalid]="invalid('target_url')" />
+          <span class="cms-hint">{{ 'admin.cms.adHttps' | translate }}</span>
           @if (invalid('target_url')) { <span class="cms-field-error">{{ 'admin.cms.urlInvalid' | translate }}</span> }
           @if (fieldErrs()['target_url']) { <span class="cms-field-error">{{ fieldErrs()['target_url'] }}</span> }
         </div>
@@ -63,6 +64,7 @@
           <select id="ad-placement" formControlName="placements" multiple size="4" [attr.aria-invalid]="invalid('placements')">
             @for (p of placements; track p) { <option [value]="p">{{ 'admin.cms.placements.' + p | translate }}</option> }
           </select>
+          <span class="cms-hint">{{ 'admin.cms.adPlacementGuide' | translate }}</span>
           @if (invalid('placements')) { <span class="cms-field-error">{{ 'marketplace.errors.required' | translate }}</span> }
         </div>
 
@@ -81,6 +83,7 @@
         <div class="field">
           <label for="ad-start">{{ 'admin.cms.startsAt' | translate }}</label>
           <input id="ad-start" type="datetime-local" formControlName="starts_at" [attr.aria-invalid]="invalid('starts_at')" />
+          <span class="cms-hint">Africa/Kigali (UTC+02:00)</span>
           @if (invalid('starts_at')) { <span class="cms-field-error">{{ 'marketplace.errors.required' | translate }}</span> }
         </div>
 
@@ -96,15 +99,15 @@
         </div>
       </div>
       <div class="cms-grid">
-        <label class="field">Display duration (seconds, 0 for automatic)
+        <label class="field">{{ 'admin.cms.adDisplayDuration' | translate }}
           <input type="number" min="0" max="120" formControlName="display_duration" />
         </label>
-        <label class="field">Impressions per visitor in 24 hours (0 for unlimited)
+        <label class="field">{{ 'admin.cms.adFrequency' | translate }}
           <input type="number" min="0" max="100" formControlName="frequency_limit" />
         </label>
       </div>
       <label class="cms-check ad-active">
-        <input type="checkbox" formControlName="is_draft" /> Save as draft
+        <input type="checkbox" formControlName="is_draft" /> {{ 'admin.cms.adSaveDraft' | translate }}
       </label>
       <label class="cms-check ad-active">
         <input type="checkbox" formControlName="is_active" role="switch" />
@@ -115,9 +118,10 @@
       <section class="ad-section ad-section--creative" aria-labelledby="ad-banner-heading">
         <h3 id="ad-banner-heading">{{ 'admin.cms.creativeBanner' | translate }}</h3>
         <div class="field">
-          <label for="ad-creative-type">Creative type</label>
-          <select id="ad-creative-type" formControlName="creative_type" (change)="clearCreative()">
-            <option value="image">Image</option><option value="video">Video</option>
+          <label for="ad-creative-type">{{ 'admin.cms.adCreativeType' | translate }}</label>
+          <select id="ad-creative-type" formControlName="creative_type" (change)="onCreativeTypeChange()">
+            <option value="image">{{ 'admin.cms.adImage' | translate }}</option>
+            <option value="video">{{ 'admin.cms.adVideo' | translate }}</option>
           </select>
         </div>
         <div class="field banner-field">
@@ -126,34 +130,67 @@
                (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
             <span class="banner-dropzone__icon" aria-hidden="true">↑</span>
             <strong>{{ 'admin.cms.bannerDrop' | translate }}</strong>
-            <span id="ad-creative-hint" class="cms-hint">{{ form.controls.creative_type.value === 'video' ? 'H.264 MP4 up to 25 MB and 60 seconds' : 'JPEG, PNG or WebP up to 5 MB' }}</span>
+            <span id="ad-creative-hint" class="cms-hint">{{ (form.controls.creative_type.value === 'video' ? 'admin.cms.adVideoLimit' : 'admin.cms.adImageLimit') | translate }}</span>
             <input #creativeInput id="ad-creative" class="sr-only" type="file" [accept]="form.controls.creative_type.value === 'video' ? 'video/mp4,.mp4' : 'image/jpeg,image/png,image/webp'"
                    (change)="onCreative($event)" [attr.aria-invalid]="!!creativeError()" aria-describedby="ad-creative-hint ad-dimension-guide ad-creative-error" />
             <button type="button" class="action-btn neutral" (click)="creativeInput.click()">{{ 'admin.cms.bannerBrowse' | translate }}</button>
           </div>
-          <p id="ad-dimension-guide" class="cms-hint">Maximum dimensions 4096 × 4096 pixels.</p>
+          <p id="ad-dimension-guide" class="cms-hint">{{ 'admin.cms.adDimensions' | translate }}</p>
+          @if (form.controls.creative_type.value === 'video') {
+            <p class="cms-hint">{{ 'admin.cms.adVideoBudget' | translate }}</p>
+          }
           @if (editing() && !creative()) { <span class="cms-hint">{{ 'admin.cms.creativeKeep' | translate }}</span> }
           <div id="ad-creative-error" aria-live="polite">
             @if (creativeError()) { <span class="cms-field-error" role="alert">{{ creativeError()! | translate }}</span> }
             @if (fieldErrs()['creative']) { <span class="cms-field-error">{{ fieldErrs()['creative'] }}</span> }
           </div>
-          @if (validating()) { <p class="cms-hint" role="status">{{ 'admin.cms.bannerChecking' | translate }}</p> }
+          @if (form.controls.creative_type.value === 'video') {
+            <label for="ad-poster">{{ 'admin.cms.adPoster' | translate }}</label>
+            <input id="ad-poster" type="file" accept="image/jpeg,image/png,image/webp" [disabled]="!!checkingExtra()"
+                   (change)="selectExtra($event, 'poster')" [attr.aria-invalid]="!!(extraErrors().poster || fieldErrs()['poster'])" />
+            <span class="cms-hint">{{ 'admin.cms.adPosterGuide' | translate }}</span>
+            @if (extraMedia().poster; as poster) {
+              <button type="button" class="action-btn neutral" (click)="clearExtra('poster')">{{ 'admin.cms.bannerRemove' | translate }} · {{ poster.file.name }}</button>
+            }
+            @if (extraErrors().poster || fieldErrs()['poster']; as error) { <span class="cms-field-error" role="alert">{{ error | translate }}</span> }
+          }
+          <label for="ad-mobile">{{ 'admin.cms.adMobile' | translate }}</label>
+          <input id="ad-mobile" type="file" [accept]="form.controls.creative_type.value === 'video' ? 'video/mp4,.mp4' : 'image/jpeg,image/png,image/webp'"
+                 [disabled]="!!checkingExtra()" (change)="selectExtra($event, 'mobile_creative')"
+                 [attr.aria-invalid]="!!(extraErrors().mobile_creative || fieldErrs()['mobile_creative'])" />
+          @if (extraMedia().mobile_creative; as mobile) {
+            <button type="button" class="action-btn neutral" (click)="clearExtra('mobile_creative')">{{ 'admin.cms.bannerRemove' | translate }} · {{ mobile.file.name }}</button>
+          }
+          @if (extraErrors().mobile_creative || fieldErrs()['mobile_creative']; as error) { <span class="cms-field-error" role="alert">{{ error | translate }}</span> }
+          @if (validating() || checkingExtra()) { <p class="cms-hint" role="status">{{ 'admin.cms.bannerChecking' | translate }}</p> }
           @if (previewUrl(); as preview) {
             <figure class="banner-preview">
               <div class="banner-preview__frame">
               @if (form.controls.creative_type.value === 'video') {
-                <video [src]="preview" controls muted playsinline preload="metadata"></video>
+                <video [src]="preview" [poster]="extraPreview('poster') ?? ''" controls muted playsinline preload="none"></video>
               } @else {
                 <img [src]="preview" [alt]="form.controls.name.value || ('admin.cms.creative' | translate)" />
               }
               </div>
               <figcaption>
+                <span>{{ 'admin.cms.adDesktopPreview' | translate }}</span>
                 @if (creative(); as file) {
                   <span>{{ file.name }} · {{ fileSize(file.size) }}</span>
                   @if (dimensions(); as size) { <span>{{ size.width }} × {{ size.height }} px · {{ size.width / size.height | number:'1.2-2' }}:1</span> }
                   <button type="button" class="action-btn neutral" (click)="clearCreative()">{{ 'admin.cms.bannerRemove' | translate }}</button>
                 } @else { <span>{{ 'admin.cms.bannerCurrent' | translate }}</span> }
               </figcaption>
+            </figure>
+            <figure class="banner-preview banner-preview--mobile">
+              <div class="banner-preview__frame">
+                @if (form.controls.creative_type.value === 'video') {
+                  <video [src]="extraPreview('mobile_creative') || preview" [poster]="extraPreview('poster') ?? ''"
+                         controls muted playsinline preload="none"></video>
+                } @else {
+                  <img [src]="extraPreview('mobile_creative') || preview" [alt]="form.controls.name.value || ('admin.cms.creative' | translate)" />
+                }
+              </div>
+              <figcaption>{{ 'admin.cms.adMobilePreview' | translate }}</figcaption>
             </figure>
           }
         </div>
@@ -163,14 +200,18 @@
       </fieldset>
       <div aria-live="polite">
         @for (field of fieldErrs() | keyvalue; track field.key) {
-          @if (field.key !== 'name' && field.key !== 'target_url' && field.key !== 'creative' && field.key !== 'ends_at') { <p class="cms-field-error" role="alert">{{ field.value }}</p> }
+          @if (field.value && field.key !== 'name' && field.key !== 'target_url' && field.key !== 'creative' && field.key !== 'ends_at' && field.key !== 'poster' && field.key !== 'mobile_creative') { <p class="cms-field-error" role="alert">{{ field.value }}</p> }
         }
         @if (saveError()) { <p class="watch-error" role="alert">{{ saveError()! | translate }}</p> }
       </div>
 
       <div class="dialog-actions ad-editor-actions">
+        @if (saving()) {
+          <progress max="100" [attr.value]="uploadProgress() === 100 ? null : uploadProgress()"
+                    [attr.aria-label]="'marketplace.common.saving' | translate"></progress>
+        }
         <button type="button" class="action-btn neutral" (click)="closeEditor()" [disabled]="saving()">{{ 'marketplace.common.cancel' | translate }}</button>
-        <button type="submit" class="action-btn approve" [disabled]="saving() || validating() || !!creativeError()">
+        <button type="submit" class="action-btn approve" [disabled]="saving() || validating() || !!checkingExtra() || !!creativeError()">
           {{ (saving() ? 'marketplace.common.saving' : 'marketplace.common.save') | translate }}
         </button>
       </div>
@@ -178,18 +219,18 @@
   }
 
   <div class="cms-toolbar campaign-filters">
-    <label class="field">Search campaigns
+    <label class="field">{{ 'admin.cms.adSearch' | translate }}
       <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" />
     </label>
-    <label class="field">Placement
+    <label class="field">{{ 'admin.cms.placement' | translate }}
       <select [value]="placementFilter()" (change)="placementFilter.set($any($event.target).value)">
-        <option value="">All placements</option>
+        <option value="">{{ 'admin.cms.adAllPlacements' | translate }}</option>
         @for (p of placements; track p) { <option [value]="p">{{ 'admin.cms.placements.' + p | translate }}</option> }
       </select>
     </label>
-    <label class="field">Status
+    <label class="field">{{ 'admin.marketplace.status' | translate }}
       <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
-        <option value="">All statuses</option>
+        <option value="">{{ 'admin.cms.adAllStatuses' | translate }}</option>
         @for (status of ['statusDraft', 'statusScheduled', 'statusActive', 'statusPaused', 'statusEnded']; track status) {
           <option [value]="status">{{ 'admin.cms.' + status | translate }}</option>
         }
@@ -226,8 +267,10 @@
                   <div class="campaign-thumbnail">
                     @if (ad.creative_url && !failedThumbnails().has(ad.creative_url)) {
                       @if (ad.creative_type === 'video') {
-                        <video class="cms-thumb" width="64" height="36" [src]="ad.creative_url" muted playsinline preload="metadata"
-                               (error)="onThumbnailError(ad.creative_url)"></video>
+                        @if (ad.poster_url && !failedThumbnails().has(ad.poster_url)) {
+                          <img class="cms-thumb" width="64" height="36" [src]="ad.poster_url" [alt]="ad.name" loading="lazy"
+                               (error)="onThumbnailError(ad.poster_url)" />
+                        }
                       } @else {
                       <img width="64" height="36" decoding="async" class="cms-thumb" [src]="ad.creative_url" [alt]="ad.name" loading="lazy" (error)="onThumbnailError(ad.creative_url)" />
                       }
@@ -245,9 +288,9 @@
                 }
                 <span class="campaign-truncate">P{{ ad.priority }}</span>
               </td>
-              <td class="muted" [attr.data-label]="'admin.cms.runs' | translate" [title]="(ad.starts_at | date:'d MMM yyyy, HH:mm') + ' – ' + (ad.ends_at | date:'d MMM yyyy, HH:mm')">
-                <span class="campaign-truncate">{{ ad.starts_at | date:'d MMM yyyy, HH:mm' }}</span>
-                <span class="campaign-truncate">– {{ ad.ends_at | date:'d MMM yyyy, HH:mm' }}</span>
+              <td class="muted" [attr.data-label]="('admin.cms.runs' | translate) + ' · Africa/Kigali'" title="Africa/Kigali (UTC+02:00)">
+                <span class="campaign-truncate">{{ ad.starts_at | date:'d MMM yyyy, HH:mm':'+0200' }}</span>
+                <span class="campaign-truncate">– {{ ad.ends_at | date:'d MMM yyyy, HH:mm':'+0200' }}</span>
               </td>
               <td [attr.data-label]="'admin.marketplace.status' | translate">
                 <div class="campaign-status">

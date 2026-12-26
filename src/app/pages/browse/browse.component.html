@@ -32,9 +32,9 @@
   />
   }
 
+  <app-ad-slot placement="browse_inline" />
   <app-movie-carousel [title]="'browse.nowPlaying' | translate" [videoContents]="nowPlayingMovies" />
   <app-movie-carousel [title]="'browse.popular' | translate" [videoContents]="popularMovies" />
-  <app-ad-slot placement="browse_inline" />
   <app-movie-carousel [title]="'browse.upcoming' | translate" [videoContents]="upcomingMovies" />
 }
 
