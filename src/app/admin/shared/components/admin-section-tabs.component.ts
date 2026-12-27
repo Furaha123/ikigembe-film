@@ -10,6 +10,7 @@ export interface AdminSectionTab {
   /** When true, only the exact path matches (default: prefix match). */
   exact?: boolean;
   badge?: number;
+  ignoreQueryParams?: boolean;
 }
 
 /**
@@ -26,7 +27,8 @@ export interface AdminSectionTab {
         <a class="ast-tab"
            [routerLink]="tab.path"
            routerLinkActive="ast-tab--active"
-           [routerLinkActiveOptions]="{ exact: !!tab.exact }">
+           ariaCurrentWhenActive="page"
+           [routerLinkActiveOptions]="tab.ignoreQueryParams ? { paths: tab.exact ? 'exact' : 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } : { exact: !!tab.exact }">
           {{ tab.labelKey | translate }}
           @if (tab.badge) {
             <span class="ast-badge">{{ tab.badge }}</span>
@@ -38,7 +40,7 @@ export interface AdminSectionTab {
   styles: [`
     $gold:   var(--ik-gold);
     $border: #2a2a2a;
-    $muted:  #777;
+    $muted:  #aaa;
     $surface: #141414;
 
     .ast-bar {

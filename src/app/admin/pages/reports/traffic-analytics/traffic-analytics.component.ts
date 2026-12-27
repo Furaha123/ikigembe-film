@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CategoryScale, Chart, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip } from 'chart.js';
+import { validCalendarRange } from '../../../../shared/utils/local-date';
 import { Subject, catchError, of, startWith, switchMap } from 'rxjs';
 import { AdminAnalyticsService, TrafficAnalytics, TrafficQuery, TrafficRange } from '../../../services/admin-analytics.service';
 
@@ -68,7 +69,7 @@ export class TrafficAnalyticsComponent {
           labels: points.map(item => formatter.format(new Date(item.bucket))),
           datasets: [
             { label: this.translate.instant('admin.traffic.visitors'), data: points.map(item => item.visitors), borderColor: '#c3a250', backgroundColor: '#c3a250' },
-            { label: this.translate.instant('admin.traffic.pageViews'), data: points.map(item => item.views), borderColor: '#60a5fa', backgroundColor: '#60a5fa' },
+            { label: this.translate.instant('admin.traffic.pageViews'), data: points.map(item => item.views), borderColor: '#e5e5e5', backgroundColor: '#e5e5e5', borderDash: [5, 4] },
           ],
         },
         options: {
@@ -89,9 +90,14 @@ export class TrafficAnalyticsComponent {
     if (range !== 'custom') this.load({ range });
   }
 
+  validCustom(): boolean {
+    const { start, end } = this.dateForm.getRawValue();
+    return validCalendarRange(start, end) && Date.parse(end) - Date.parse(start) < 90 * 86_400_000;
+  }
+
   submitCustom(): void {
     const { start, end } = this.dateForm.getRawValue();
-    if (!this.dateForm.valid || start > end) return;
+    if (!this.validCustom()) return;
     this.load({ range: 'custom', start, end });
   }
 

@@ -5,7 +5,7 @@ import { EMPTY, Subject } from 'rxjs';
 import { Chart } from 'chart.js';
 import { AdminService } from '../../../services/admin.service';
 import { RevenueTrendComponent } from './revenue-trend.component';
-import { RevenueTrendItem } from '../../../models/admin.interface';
+import { RevenueTrendItem, RevenueTrendReport } from '../../../models/admin.interface';
 
 describe('Revenue report', () => {
   const row = (month: string, amount: number): RevenueTrendItem => ({ period_start: month + '-01', total_revenue: amount, producer_share: amount * .8, platform_commission: amount * .2, purchase_count: amount / 100, failed_attempts: 0 });
@@ -26,13 +26,16 @@ describe('Revenue report', () => {
   });
 
   it('renders async data with empty calendar buckets and switches the tooltip metric', async () => {
-    const response = new Subject<{ trend: RevenueTrendItem[] }>();
+    const response = new Subject<RevenueTrendReport>();
     spyOn(TestBed.inject(AdminService), 'getRevenueTrend').and.returnValue(response);
     const fixture = TestBed.createComponent(RevenueTrendComponent);
     const component = fixture.componentInstance;
     component.dateFrom.set('2026-07-01'); component.dateTo.set('2026-10-18');
     fixture.detectChanges();
-    response.next({ trend: [row('2026-07', 4000), row('2026-08', 0), row('2026-09', 0), row('2026-10', 500)] });
+    response.next({
+      trend: [row('2026-07', 4000), row('2026-08', 0), row('2026-09', 0), row('2026-10', 500)],
+      summary: { total_revenue: 4500, producer_share: 3600, platform_commission: 900, purchase_count: 45 },
+    });
     fixture.detectChanges(); await fixture.whenStable();
     const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
     expect(Chart.getChart(canvas)?.data.datasets[0].data).toEqual([4000, 0, 0, 500]);

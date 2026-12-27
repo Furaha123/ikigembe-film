@@ -24,7 +24,7 @@ import {
   ProducerDocuments,
   ProducerContractItem,
   ContractIdentityDocument,
-  RevenueTrendItem,
+  RevenueTrendReport,
   TopMovieItem,
   UserGrowthItem,
   WithdrawalSummaryItem,
@@ -323,11 +323,11 @@ export class AdminService {
     period: 'monthly' | 'weekly' = 'monthly',
     startDate?: string,
     endDate?: string
-  ): Observable<{ trend: RevenueTrendItem[] }> {
+  ): Observable<RevenueTrendReport> {
     let url = `${BASE}/admin/dashboard/reports/revenue-trend/?period=${period}&basis=booked`;
     if (startDate) url += `&start_date=${startDate}`;
     if (endDate)   url += `&end_date=${endDate}`;
-    return this.http.get<{ trend: RevenueTrendItem[] }>(url);
+    return this.http.get<RevenueTrendReport>(url);
   }
 
   getTopMovies(

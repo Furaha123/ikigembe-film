@@ -1,12 +1,15 @@
+import { ReportRequestState } from '../report-request-state';
+import { ReportSpreadsheet } from '../report-spreadsheet';
+import { ReportDates, resolveReportDates, validReportDates } from '../report-dates';
 import {
-  ChangeDetectionStrategy, Component, inject, signal, computed, input, OnInit, afterRenderEffect, viewChild,
+  ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges, inject, signal, computed, input, OnInit, afterRenderEffect, viewChild,
   ElementRef, PLATFORM_ID, OnDestroy,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminService } from '../../../services/admin.service';
-import { RevenueTrendItem } from '../../../models/admin.interface';
+import { RevenueTrendItem, RevenueTrendSummary } from '../../../models/admin.interface';
 import { DatePickerComponent, type DateRange } from '../../../../shared/components/date-picker/date-picker';
 import {
   Chart, CategoryScale, LinearScale, Tooltip, Legend,
@@ -25,7 +28,7 @@ Chart.register(CategoryScale, LinearScale, Tooltip, Legend, LineController, Line
   templateUrl: './revenue-trend.component.html',
   styleUrl: './revenue-trend.component.scss',
 })
-export class RevenueTrendComponent implements OnInit, OnDestroy {
+export class RevenueTrendComponent implements OnInit, OnChanges, OnDestroy {
   private readonly adminService = inject(AdminService);
   private readonly translate    = inject(TranslateService);
   private readonly platformId   = inject(PLATFORM_ID);
@@ -37,26 +40,40 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
   dateTo   = signal<string>(kigaliDateString());
 
   trend      = signal<RevenueTrendItem[]>([]);
-  isLoading  = signal(true);
-  hasError   = signal(false);
-  activeTab = signal<'revenue' | 'commission' | 'producer'>('revenue');
+  private readonly request = new ReportRequestState();
+  readonly isLoading = this.request.loading;
+  readonly hasError = this.request.failed;
+  readonly refreshing = this.request.refreshing;
+  activeTab = signal<'revenue' | 'commission' | 'producer' | 'partners' | 'purchases'>('revenue');
 
-  totalRevenue   = computed(() => this.trend().reduce((s, d) => s + d.total_revenue, 0));
-  totalComm      = computed(() => this.trend().reduce((s, d) => s + d.platform_commission, 0));
-  totalProd      = computed(() => this.trend().reduce((s, d) => s + d.producer_share, 0));
-  totalPartner = computed(() => this.trend().reduce((s, d) => s + (d.other_partner_share ?? 0), 0));
-  totalPurchases = computed(() => this.trend().reduce((s, d) => s + d.purchase_count, 0));
+  readonly summary = signal<RevenueTrendSummary | undefined>(undefined);
+  readonly totalRevenue = computed(() => this.summary()?.total_revenue);
+  readonly totalComm = computed(() => this.summary()?.platform_commission);
+  readonly totalProd = computed(() => this.summary()?.producer_share);
+  readonly totalPartner = computed(() => this.summary()?.other_partner_share);
+  readonly totalPurchases = computed(() => this.summary()?.purchase_count);
 
   readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private chart: Chart | null = null;
   private sub: Subscription | null = null;
 
-  ngOnInit(): void { this.load(); }
+  @Input() appliedRange?: ReportDates;
+
+  ngOnInit(): void {
+    if (this.appliedRange) this.setDateRange(this.appliedRange.start, this.appliedRange.end);
+    else this.load();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['appliedRange'] && !changes['appliedRange'].firstChange && this.appliedRange) {
+      this.setDateRange(this.appliedRange.start, this.appliedRange.end);
+    }
+  }
 
   onDateRangeChange(range: DateRange): void {
-    if (range.start) this.dateFrom.set(toLocalDateString(range.start));
-    if (range.end)   this.dateTo.set(toLocalDateString(range.end));
-    if (range.start && range.end) this.load();
+    if (!range.start || !range.end) return;
+    const dates = { start: toLocalDateString(range.start), end: toLocalDateString(range.end) };
+    if (validReportDates(dates)) this.setDateRange(dates.start, dates.end);
   }
 
   setDateRange(from: string, to: string): void {
@@ -67,8 +84,10 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
 
   load(): void {
     this.sub?.unsubscribe();
-    this.isLoading.set(true);
-    this.hasError.set(false);
+    const query = this.queryKey();
+    this.request.start(query);
+    this.trend.set([]);
+    this.summary.set(undefined);
     this.sub = this.adminService.getRevenueTrend(
       'monthly',
       this.dateFrom() || undefined,
@@ -76,9 +95,10 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (data) => {
         this.trend.set(data.trend ?? []);
-        this.isLoading.set(false);
+        this.summary.set(data.summary);
+        this.request.complete(query);
       },
-      error: () => { this.isLoading.set(false); this.hasError.set(true); },
+      error: () => this.request.fail(),
     });
   }
 
@@ -111,7 +131,7 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
     else { this.sortKey.set(key); this.sortDirection.set('ascending'); }
   }
 
-  switchTab(tab: 'revenue' | 'commission' | 'producer'): void {
+  switchTab(tab: 'revenue' | 'commission' | 'producer' | 'partners' | 'purchases'): void {
     this.activeTab.set(tab);
   }
 
@@ -122,12 +142,14 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
     if (!canvas || this.isLoading()) return;
     const data = this.timeline();
     const labels = data.map(d => this.shortMonth(d.period));
-    const colorMap = { revenue: '#c3a250', commission: '#818cf8', producer: '#34d399' };
-    const labelMap = { revenue: this.translate.instant('admin.reports.revenueTrend.totalRevenue'), commission: this.translate.instant('admin.reports.revenueTrend.platformCommission'), producer: this.translate.instant('admin.reports.revenueTrend.producerShare') };
+    const colorMap = { revenue: '#c3a250', commission: '#e5e5e5', producer: '#f3d693', partners: '#b1a289', purchases: '#c3a250' };
+    const labelMap = { revenue: this.translate.instant('admin.reports.revenueTrend.totalRevenue'), commission: this.translate.instant('admin.reports.revenueTrend.platformCommission'), producer: this.translate.instant('admin.reports.revenueTrend.producerShare'), partners: this.translate.instant('admin.reports.revenueTrend.partners'), purchases: this.translate.instant('admin.reports.revenueTrend.purchases') };
     const dataMap  = {
       revenue:    data.map(d => d.row?.total_revenue ?? null),
       commission: data.map(d => d.row?.platform_commission ?? null),
       producer:   data.map(d => d.row?.producer_share ?? null),
+      partners: data.map(d => d.row.other_partner_share ?? null),
+      purchases: data.map(d => d.row.purchase_count),
     };
     const color = colorMap[this.activeTab()];
     this.chart = new Chart(canvas, {
@@ -155,15 +177,15 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
           tooltip: {
             backgroundColor: '#1c1c1c', borderColor: '#333', borderWidth: 1,
             titleColor: '#b3b3b3', bodyColor: '#e5e5e5', padding: 10,
-            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${this.exactCurrency(ctx.parsed.y ?? 0)}` },
+            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y == null ? '—' : this.activeTab() === 'purchases' ? new Intl.NumberFormat().format(ctx.parsed.y) : this.exactCurrency(ctx.parsed.y)}` },
           },
         },
         scales: {
           x: { ticks: { color: '#b3b3b3', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false }, border: { display: false } },
           y: {
             beginAtZero: true, grace: '8%',
-            title: { display: true, text: 'RWF', color: '#b3b3b3' },
-            ticks: { color: '#b3b3b3', font: { size: 11 }, callback: (v) => Number(v) >= 1000 ? (Number(v)/1000).toFixed(1)+'K' : String(v) },
+            title: { display: this.activeTab() !== 'purchases', text: 'RWF', color: '#b3b3b3' },
+            ticks: { color: '#b3b3b3', font: { size: 11 }, callback: (v) => new Intl.NumberFormat(this.translate.getCurrentLang() || 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v)) },
             grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false },
           },
         },
@@ -171,14 +193,21 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
     });
   }
 
+  private queryKey(): string {
+    return JSON.stringify([this.dateFrom(), this.dateTo()]);
+  }
+
+  private readonly spreadsheet = new ReportSpreadsheet();
+
+  canExport(): boolean {
+    return !this.spreadsheet.busy() && this.request.readyFor(this.queryKey()) && this.trend().length > 0;
+  }
+
   async export(): Promise<void> {
-    if (this.isLoading() || this.hasError()) return;
-    const XLSX = await import('xlsx');
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet(this.exportRows());
-    ws['!cols'] = [{ wch: 20 }, { wch: 32 }, { wch: 28 }, { wch: 45 }, { wch: 18 }, { wch: 27 }];
-    XLSX.utils.book_append_sheet(wb, ws, this.translate.instant('admin.reports.revenueTrend.sheetName'));
-    XLSX.writeFile(wb, `revenue_trend_${kigaliDateString()}.xlsx`);
+    if (!this.canExport()) return;
+    const filename = `revenue_trend_${this.dateFrom()}_${this.dateTo()}.xlsx`;
+    const rows = this.exportRows();
+    await this.spreadsheet.write(rows, [20, 32, 28, 45, 18, 27], this.translate.instant('admin.reports.revenueTrend.sheetName'), filename);
   }
 
   exportRows(): (string | number)[][] {
@@ -187,40 +216,33 @@ export class RevenueTrendComponent implements OnInit, OnDestroy {
       [this.translate.instant('admin.reports.revenueTrend.exportTitle')],
       [this.translate.instant('admin.reports.generated', { date: dateLabel })],
       [this.translate.instant('admin.reports.revenueTrend.subtitle')],
-      [],
+      [this.dateFrom(), this.dateTo(), 'Africa/Kigali'],
       [this.translate.instant('admin.reports.revenueTrend.period'), this.translate.instant('admin.reports.revenueTrend.colTotalRevenueRwf'), this.translate.instant('admin.reports.revenueTrend.colProducerShareRwf'), this.translate.instant('admin.reports.revenueTrend.colCommissionRwf'), this.translate.instant('admin.reports.revenueTrend.purchases'), this.translate.instant('admin.reports.revenueTrend.partners')],
       ...this.sortedRows().map(d => [
         this.monthLabel(d.period_date ?? d.period_start),
         d.total_revenue, d.producer_share, d.platform_commission, d.purchase_count, d.other_partner_share ?? '—',
       ]),
-      [],
-      [this.translate.instant('admin.reports.revenueTrend.exportTotals'), this.totalRevenue(), this.totalProd(), this.totalComm(), this.totalPurchases(), this.partnerTotals()],
+      [this.translate.instant('admin.reports.revenueTrend.exportTotals'), this.totalRevenue() ?? '—', this.totalProd() ?? '—', this.totalComm() ?? '—',
+        this.totalPurchases() ?? '—', this.totalPartner() ?? '—'],
     ];
   }
 
-  exactCurrency(value: number): string {
+  exactCurrency(value: number | undefined): string {
+    if (value === undefined) return '—';
     return 'RWF ' + new Intl.NumberFormat('en-RW', { maximumFractionDigits: 2 }).format(value);
   }
 
-  private defaultFrom(): string {
-    const day = new Date(kigaliDateString());
-    day.setUTCFullYear(day.getUTCFullYear() - 1);
-    return day.toISOString().slice(0, 10);
-  }
-
-  partnerTotals(): string | number {
-    return this.trend().every(row => row.other_partner_share != null) ? this.totalPartner() : '—';
-  }
+  private defaultFrom(): string { return resolveReportDates('1Y').start; }
 
   monthLabel(s: string): string {
-    return new Date(s.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(undefined, {
+    return new Date(s.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(this.translate.getCurrentLang() || 'en', {
       month: 'long', year: 'numeric', timeZone: 'UTC',
     });
   }
 
   private shortMonth(s: string): string {
     if (!s) return '';
-    return new Date(s.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' });
+    return new Date(s.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(this.translate.getCurrentLang() || 'en', { month: 'short', year: '2-digit', timeZone: 'UTC' });
   }
 
   ngOnDestroy(): void {

@@ -19,3 +19,5 @@
 .traffic summary { cursor: pointer; }
 .traffic table { width: 100%; border-collapse: collapse; margin-top: .5rem; font-size: var(--ik-font-sm); }
 .traffic :is(th, td) { text-align: start; padding: .375rem; border-top: 1px solid var(--ik-border); }
+
+.traffic-table { overflow-x: auto; }

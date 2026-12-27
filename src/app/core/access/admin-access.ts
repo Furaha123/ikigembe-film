@@ -10,6 +10,7 @@ const FINANCE_ROUTES = new Set(['payments', 'finance', 'payouts', 'withdrawals',
 export function canOpenAdminRoute(path: string, permissions: readonly string[]): boolean {
   const route = path.replace(/^\/?admin\/?/, '').split(/[?#]/, 1)[0];
   if (route === 'access') return permissions.includes(ADMIN_CREATE) || permissions.includes(ADMIN_ASSIGN);
+  if (route === 'reports') return permissions.includes(ADMIN_FULL) || permissions.includes(ADMIN_FINANCE_READ);
   if (FINANCE_ROUTES.has(route)) return permissions.includes(ADMIN_FINANCE_READ);
   return permissions.includes(ADMIN_FULL);
 }

@@ -2,7 +2,7 @@ $gold:   var(--ik-gold);
 $border: #222;
 $card:   #161616;
 $text:   #e5e5e5;
-$muted:  #555;
+$muted:  #aaa;
 
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
@@ -193,4 +193,11 @@ table {
     th { padding: 0.5rem 0.65rem; font-size: 0.65rem; }
     td { padding: 0.5rem 0.65rem; }
   }
+}
+
+.section-actions, .tab-group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.movie-title { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .movie-row { grid-template-columns: 1.25rem minmax(0, 1fr); }
+  .movie-stats { grid-column: 2; align-items: flex-start; }
 }

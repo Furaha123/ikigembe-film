@@ -180,3 +180,12 @@ ul.warn { padding-inline-start: 2rem; }
   .email-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .email-list strong { grid-column: 1 / -1; }
 }
+
+.history-heading { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+.report-notes { padding: .75rem; border: 1px solid var(--ik-border); border-radius: .625rem; }
+.report-notes > .status { justify-self: start; }
+
+.report-section-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.report-section-links a { color: var(--ik-gold); padding-block: .45rem; }
+.ledger tfoot { background: var(--ik-surface-raised); font-weight: 650; }
+.report-panel h3[id] { scroll-margin-top: 4.5rem; }

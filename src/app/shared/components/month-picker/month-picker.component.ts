@@ -12,6 +12,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class MonthPickerComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   @Input({ required: true }) value = '';
+  @Input() emptyLabel = 'datePicker.selectMonthYear';
   @Output() valueChange = new EventEmitter<string>();
   readonly open = signal(false);
   readonly months = Array.from({ length: 12 }, (_, i) => i);

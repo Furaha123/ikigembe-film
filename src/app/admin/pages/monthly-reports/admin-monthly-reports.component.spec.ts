@@ -1,5 +1,7 @@
+import { ADMIN_FINANCE_READ, ADMIN_FULL } from '../../../core/access/admin-access';
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -37,7 +39,8 @@ describe('AdminMonthlyReportsComponent', () => {
     }).compileComponents();
   });
 
-  function create() {
+  function create(permissions: string[] = [ADMIN_FINANCE_READ]) {
+    TestBed.inject(AdminPermissionState).permissions.set(permissions);
     fixture = TestBed.createComponent(AdminMonthlyReportsComponent);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -57,6 +60,31 @@ describe('AdminMonthlyReportsComponent', () => {
     expect(el.textContent).toContain('1,000');
   });
 
+  it('prefers a report ID link over the latest snapshot and preserves it when history refreshes', () => {
+    spyOnProperty(TestBed.inject(ActivatedRoute), 'queryParamMap', 'get')
+      .and.returnValue(of(convertToParamMap({ report: '3' })));
+    api.reports.and.returnValue(of({ results: [{ ...REPORT, id: 9, version: 2 }] }));
+    api.report.and.returnValue(of(REPORT));
+    create();
+    const component = fixture.componentInstance;
+    expect(component.filterMonth).toBe('');
+    expect(component.activeFilterMonth).toBe('');
+    expect(api.reports).toHaveBeenCalledWith(undefined);
+    expect(api.report).toHaveBeenCalledOnceWith(3);
+    component.load();
+    expect(component.selected()?.id).toBe(3);
+    expect(api.report).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks generation and recipient requests for finance-only viewers', () => {
+    api.reports.and.returnValue(of({ results: [REPORT] }));
+    api.report.and.returnValue(of(REPORT));
+    create();
+    fixture.componentInstance.generate();
+    expect(api.generateReport).not.toHaveBeenCalled();
+    expect(api.reportRecipients).not.toHaveBeenCalled();
+  });
+
   it('requests history for the selected period', () => {
     api.reports.and.returnValue(of({ results: [REPORT] }));
     api.report.and.returnValue(of(REPORT));
@@ -69,7 +97,7 @@ describe('AdminMonthlyReportsComponent', () => {
   it('shows the API error when generating fails', () => {
     api.reports.and.returnValue(of({ results: [] }));
     api.generateReport.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: { error: 'That month has not started yet.' } })));
-    create();
+    create([ADMIN_FULL, ADMIN_FINANCE_READ]);
     fixture.componentInstance.month = '2099-01';
     fixture.componentInstance.generate();
     fixture.detectChanges();

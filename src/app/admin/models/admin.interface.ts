@@ -378,6 +378,19 @@ export interface PayingUsersReport {
 }
 
 // ── Report interfaces ──────────────────────────────────
+export interface RevenueTrendSummary {
+  total_revenue: number;
+  producer_share: number;
+  platform_commission: number;
+  other_partner_share?: number;
+  purchase_count: number;
+}
+
+export interface RevenueTrendReport {
+  trend: RevenueTrendItem[];
+  summary?: RevenueTrendSummary;
+}
+
 export interface RevenueTrendItem {
   period_date?: string;
   other_partner_share?: number;
@@ -414,6 +427,9 @@ export interface UserGrowthItem {
 }
 
 export interface WithdrawalSummaryItem {
+  approved?: number;
+  processing?: number;
+  failed?: number;
   month: string;
   completed: number;
   rejected: number;

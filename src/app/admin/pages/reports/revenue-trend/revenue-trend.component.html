@@ -2,7 +2,7 @@
 
   <div class="section-header">
     <div>
-      <h3>{{ 'admin.reports.revenueTrend.title' | translate }}</h3>
+      @if (!embedded()) { <h3>{{ 'admin.reports.revenueTrend.title' | translate }}</h3> }
       <p>{{ 'admin.reports.revenueTrend.subtitle' | translate }}</p>
     </div>
     <div class="section-actions">
@@ -11,9 +11,11 @@
         <button type="button" [attr.aria-pressed]="activeTab() === 'revenue'" [class.active]="activeTab() === 'revenue'"    (click)="switchTab('revenue')">{{ 'admin.reports.revenueTrend.tabRevenue' | translate }}</button>
         <button type="button" [attr.aria-pressed]="activeTab() === 'commission'" [class.active]="activeTab() === 'commission'" (click)="switchTab('commission')">{{ 'admin.reports.revenueTrend.tabCommission' | translate }}</button>
         <button type="button" [attr.aria-pressed]="activeTab() === 'producer'" [class.active]="activeTab() === 'producer'"   (click)="switchTab('producer')">{{ 'admin.reports.revenueTrend.tabProducer' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'partners'" [class.active]="activeTab() === 'partners'" (click)="switchTab('partners')">{{ 'admin.reports.revenueTrend.partners' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'purchases'" [class.active]="activeTab() === 'purchases'" (click)="switchTab('purchases')">{{ 'admin.reports.revenueTrend.purchases' | translate }}</button>
       </div>
       @if (!embedded()) {
-      <button type="button" class="btn-export" (click)="export()" [disabled]="isLoading() || hasError()">
+      <button type="button" class="btn-export" (click)="export()" [disabled]="!canExport()">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z"/></svg>
         {{ 'admin.reports.export' | translate }}
       </button>
@@ -22,7 +24,8 @@
   </div>
 
   @if (isLoading()) {
-    <div class="section-skeleton">
+    <p role="status" class="report-loading">{{ (refreshing() ? 'admin.reports.workspace.refreshing' : 'admin.payments.loading') | translate }}</p>
+    <div class="section-skeleton" aria-hidden="true">
       <div class="skel skel-chart"></div>
       <div class="skel skel-table"></div>
     </div>
@@ -31,13 +34,16 @@
       <p>{{ 'admin.reports.revenueTrend.loadFailed' | translate }}</p>
       <button type="button" class="btn-retry" (click)="load()">{{ 'admin.reports.retry' | translate }}</button>
     </div>
+  } @else if (!trend().length) {
+    <div class="empty-state">{{ 'admin.reports.revenueTrend.empty' | translate }}</div>
   } @else {
 
     <div class="metric-grid">
       <app-report-metric [label]="'admin.reports.revenueTrend.totalRevenue' | translate" [value]="exactCurrency(totalRevenue())" accent="var(--ik-gold)" />
       <app-report-metric [label]="'admin.reports.revenueTrend.producerShare' | translate" [value]="exactCurrency(totalProd())" />
       <app-report-metric [label]="'admin.reports.revenueTrend.commission' | translate" [value]="exactCurrency(totalComm())" />
-      <app-report-metric [label]="'admin.reports.revenueTrend.purchases' | translate" [value]="(totalPurchases() | number) ?? '0'" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.partners' | translate" [value]="exactCurrency(totalPartner())" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.purchases' | translate" [value]="(totalPurchases() | number) ?? '—'" />
     </div>
 
     @if (trend().length > 0) {
@@ -46,8 +52,6 @@
         <canvas #canvas role="img" [attr.aria-label]="'admin.reports.revenueTrend.title' | translate"></canvas>
       </div>
       }
-    } @else {
-      <div class="empty-state">{{ 'admin.reports.revenueTrend.empty' | translate }}</div>
     }
 
     @if (trend().length > 0) {
@@ -71,9 +75,9 @@
                 <td>{{ monthLabel(row.period_date ?? row.period_start) }}</td>
                 <td class="r gold fw">{{ exactCurrency(row.total_revenue) }}</td>
                 <td class="r">{{ exactCurrency(row.producer_share) }}</td>
-                <td class="r purple">{{ exactCurrency(row.platform_commission) }}</td>
+                <td class="r">{{ exactCurrency(row.platform_commission) }}</td>
                 <td class="r">{{ row.purchase_count }}</td>
-                <td class="r">{{ row.other_partner_share == null ? '—' : exactCurrency(row.other_partner_share) }}</td>
+                <td class="r">{{ row.other_partner_share === null || row.other_partner_share === undefined ? '—' : exactCurrency(row.other_partner_share) }}</td>
               </tr>
             }
           </tbody>
@@ -82,9 +86,9 @@
               <td class="fw">{{ 'admin.reports.revenueTrend.totals' | translate }}</td>
               <td class="r gold fw">{{ exactCurrency(totalRevenue()) }}</td>
               <td class="r fw">{{ exactCurrency(totalProd()) }}</td>
-              <td class="r purple fw">{{ exactCurrency(totalComm()) }}</td>
-              <td class="r fw">{{ totalPurchases() }}</td>
-              <td class="r fw">{{ partnerTotals() === '—' ? '—' : exactCurrency(totalPartner()) }}</td>
+              <td class="r fw">{{ exactCurrency(totalComm()) }}</td>
+              <td class="r fw">{{ (totalPurchases() | number) ?? '—' }}</td>
+              <td class="r fw">{{ exactCurrency(totalPartner()) }}</td>
             </tr>
           </tfoot>
         </table>

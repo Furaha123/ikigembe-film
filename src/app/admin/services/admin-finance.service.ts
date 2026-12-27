@@ -195,6 +195,7 @@ export interface MonthlyReportSummary {
 
 export interface MonthlyReport extends MonthlyReportSummary {
   data: MonthlyReportData;
+  newly_queued?: number;
   email_state?: 'not_sent' | 'no_recipients';
   email?: {
     id: number; to: string; attempts: number; status: string; delivery_status: string;

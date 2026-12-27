@@ -1,6 +1,6 @@
 <button type="button" class="month-trigger" aria-haspopup="dialog" [attr.aria-expanded]="open()" (click)="toggle()">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
-  <span>{{ 'datePicker.months.' + selectedMonth | translate }} {{ selectedYear }}</span>
+  <span>{{ (value ? 'datePicker.months.' + selectedMonth : emptyLabel) | translate }} {{ value ? selectedYear : '' }}</span>
   <svg class="chevron" [class.expanded]="open()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
 </button>
 @if (open()) {

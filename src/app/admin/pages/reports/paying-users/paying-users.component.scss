@@ -2,8 +2,8 @@ $gold:   var(--ik-gold);
 $border: #222;
 $card:   #161616;
 $text:   #e5e5e5;
-$muted:  #555;
-$green:  #34d399;
+$muted:  #aaa;
+$green:  #d8d3c8;
 $amber:  var(--ik-gold);
 $red:    #ef4444;
 
@@ -226,3 +226,5 @@ table {
   .page-btn { min-width: 28px; height: 28px; font-size: 0.72rem; }
   .page-info { display: none; }
 }
+
+button.chevron { min-width: 44px; min-height: 44px; color: inherit; }

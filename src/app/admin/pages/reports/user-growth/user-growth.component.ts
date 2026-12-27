@@ -1,5 +1,8 @@
+import { ReportRequestState } from '../report-request-state';
+import { ReportSpreadsheet } from '../report-spreadsheet';
+import { ReportDates, resolveReportDates, validReportDates } from '../report-dates';
 import {
-  Component, inject, signal, OnInit,
+  Component, Input, OnChanges, SimpleChanges, inject, signal, OnInit,
   AfterViewChecked, ViewChild, ElementRef, PLATFORM_ID, OnDestroy,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -12,7 +15,7 @@ import {
   Chart, CategoryScale, LinearScale, Tooltip, Legend,
   BarElement, BarController,
 } from 'chart.js';
-import { toLocalDateString } from '../../../../shared/utils/local-date';
+import { kigaliDateString, toLocalDateString } from '../../../../shared/utils/local-date';
 
 Chart.register(CategoryScale, LinearScale, Tooltip, Legend, BarElement, BarController);
 
@@ -23,29 +26,42 @@ Chart.register(CategoryScale, LinearScale, Tooltip, Legend, BarElement, BarContr
   templateUrl: './user-growth.component.html',
   styleUrl: './user-growth.component.scss',
 })
-export class UserGrowthComponent implements OnInit, AfterViewChecked, OnDestroy {
+export class UserGrowthComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
   private readonly adminService = inject(AdminService);
   private readonly translate    = inject(TranslateService);
   private readonly platformId   = inject(PLATFORM_ID);
 
   dateFrom = signal<string>(this.defaultFrom());
-  dateTo   = signal<string>(toLocalDateString(new Date()));
+  dateTo   = signal<string>(kigaliDateString());
 
   growth    = signal<UserGrowthItem[]>([]);
-  isLoading = signal(true);
-  hasError  = signal(false);
+  private readonly request = new ReportRequestState();
+  readonly isLoading = this.request.loading;
+  readonly hasError = this.request.failed;
+  readonly refreshing = this.request.refreshing;
 
   @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
   private chart: Chart | null = null;
   private needsBuild = false;
   private sub: Subscription | null = null;
 
-  ngOnInit(): void { this.load(); }
+  @Input() appliedRange?: ReportDates;
+
+  ngOnInit(): void {
+    if (this.appliedRange) this.setDateRange(this.appliedRange.start, this.appliedRange.end);
+    else this.load();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['appliedRange'] && !changes['appliedRange'].firstChange && this.appliedRange) {
+      this.setDateRange(this.appliedRange.start, this.appliedRange.end);
+    }
+  }
 
   onDateRangeChange(range: DateRange): void {
-    if (range.start) this.dateFrom.set(toLocalDateString(range.start));
-    if (range.end)   this.dateTo.set(toLocalDateString(range.end));
-    if (range.start && range.end) this.load();
+    if (!range.start || !range.end) return;
+    const dates = { start: toLocalDateString(range.start), end: toLocalDateString(range.end) };
+    if (validReportDates(dates)) this.setDateRange(dates.start, dates.end);
   }
 
   setDateRange(from: string, to: string): void {
@@ -56,8 +72,11 @@ export class UserGrowthComponent implements OnInit, AfterViewChecked, OnDestroy 
 
   load(): void {
     this.sub?.unsubscribe();
-    this.isLoading.set(true);
-    this.hasError.set(false);
+    this.chart?.destroy();
+    this.chart = null;
+    const query = this.queryKey();
+    this.request.start(query);
+    this.growth.set([]);
     this.needsBuild = false;
     this.sub = this.adminService.getUserGrowth(
       this.dateFrom() || undefined,
@@ -65,10 +84,10 @@ export class UserGrowthComponent implements OnInit, AfterViewChecked, OnDestroy 
     ).subscribe({
       next: (data) => {
         this.growth.set(data.trend ?? []);
-        this.isLoading.set(false);
+        this.request.complete(query);
         this.needsBuild = true;
       },
-      error: () => { this.isLoading.set(false); this.hasError.set(true); },
+      error: () => this.request.fail(),
     });
   }
 
@@ -88,53 +107,59 @@ export class UserGrowthComponent implements OnInit, AfterViewChecked, OnDestroy 
       data: {
         labels,
         datasets: [
-          { label: this.translate.instant('admin.reports.userGrowth.viewers'),   data: data.map(d => d.viewers),   backgroundColor: 'rgba(96,165,250,0.75)',  borderRadius: 5, borderSkipped: false as const },
+          { label: this.translate.instant('admin.reports.userGrowth.viewers'),   data: data.map(d => d.viewers),   backgroundColor: '#d8d3c8',  borderRadius: 5, borderSkipped: false as const },
+          { label: this.translate.instant('admin.reports.userGrowth.colActiveUsers'), data: data.map(d => d.active_users), backgroundColor: '#a68a51', borderRadius: 5 },
+          { label: this.translate.instant('admin.reports.userGrowth.colPayingUsers'), data: data.map(d => d.paying_users), backgroundColor: '#99948c', borderRadius: 5 },
           { label: this.translate.instant('admin.reports.userGrowth.producers'), data: data.map(d => d.producers), backgroundColor: 'rgba(195,162,80,0.75)', borderRadius: 5, borderSkipped: false as const },
         ],
       },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#666', font: { size: 11 }, usePointStyle: true, pointStyleWidth: 8 } },
+          legend: { labels: { color: '#b3b3b3', font: { size: 11 }, usePointStyle: true, pointStyleWidth: 8 } },
           tooltip: {
             backgroundColor: '#1c1c1c', borderColor: '#333', borderWidth: 1,
             titleColor: '#888', bodyColor: '#e5e5e5', mode: 'index' as const,
           },
         },
         scales: {
-          x: { ticks: { color: '#555', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
-          y: { ticks: { color: '#555', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+          x: { ticks: { color: '#b3b3b3', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+          y: { ticks: { color: '#b3b3b3', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
         },
       },
     });
   }
 
+  private queryKey(): string {
+    return JSON.stringify([this.dateFrom(), this.dateTo()]);
+  }
+
+  private readonly spreadsheet = new ReportSpreadsheet();
+
+  canExport(): boolean {
+    return !this.spreadsheet.busy() && this.request.readyFor(this.queryKey()) && this.growth().length > 0;
+  }
+
   async export(): Promise<void> {
-    const XLSX = await import('xlsx');
-    const wb = XLSX.utils.book_new();
+    if (!this.canExport()) return;
+    const filename = `user_growth_${this.dateFrom()}_${this.dateTo()}.xlsx`;
     const dateLabel = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     const rows: (string | number)[][] = [
       [this.translate.instant('admin.reports.userGrowth.exportTitle')],
       [this.translate.instant('admin.reports.generated', { date: dateLabel })],
+      [this.dateFrom(), this.dateTo(), 'Africa/Kigali'],
       [],
       [this.translate.instant('admin.reports.userGrowth.colMonth'), this.translate.instant('admin.reports.userGrowth.viewers'), this.translate.instant('admin.reports.userGrowth.producers'), this.translate.instant('admin.reports.userGrowth.colTotal'), this.translate.instant('admin.reports.userGrowth.colActiveUsers'), this.translate.instant('admin.reports.userGrowth.colPayingUsers')],
       ...this.growth().map(d => [d.month, d.viewers, d.producers, d.total, d.active_users, d.paying_users]),
     ];
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 10 }];
-    XLSX.utils.book_append_sheet(wb, ws, this.translate.instant('admin.reports.userGrowth.sheetName'));
-    XLSX.writeFile(wb, `user_growth_${toLocalDateString(new Date())}.xlsx`);
+    await this.spreadsheet.write(rows, [16, 12, 12, 10], this.translate.instant('admin.reports.userGrowth.sheetName'), filename);
   }
 
-  private defaultFrom(): string {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - 1);
-    return toLocalDateString(d);
-  }
+  private defaultFrom(): string { return resolveReportDates('1Y').start; }
 
   private shortMonth(s: string): string {
     if (!s) return '';
-    return new Date(s).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+    return new Date(s).toLocaleDateString(this.translate.getCurrentLang() || 'en', { month: 'short', year: '2-digit', timeZone: 'Africa/Kigali' });
   }
 
   ngOnDestroy(): void {

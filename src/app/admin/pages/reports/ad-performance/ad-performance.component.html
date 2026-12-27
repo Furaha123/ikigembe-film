@@ -1,34 +1,46 @@
-    <div class="cms-toolbar campaign-filters">
-      <label class="field">Start date <input #start type="date" [value]="reportStart" (change)="reportStart = start.value" /></label>
-      <label class="field">End date <input #end type="date" [value]="reportEnd" (change)="reportEnd = end.value" /></label>
-      <label class="field">Placement
-        <select #placementSelect [value]="placement" (change)="placement = placementSelect.value">
-          <option value="">All placements</option>
-          @for (item of placements; track item) { <option [value]="item">{{ 'admin.cms.placements.' + item | translate }}</option> }
-        </select>
-      </label>
-      <button type="button" class="action-btn neutral" [disabled]="reportsBusy()" (click)="loadPerformance()">Run report</button>
-      <button type="button" class="action-btn neutral" [disabled]="reportsBusy()" (click)="loadPerformance(true)">Export CSV</button>
-    </div>
-    @if (performance(); as rows) {
-      <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th scope="col">Campaign</th><th scope="col">Placement</th><th scope="col">Impressions</th>
-            <th scope="col">Reach</th><th scope="col">Clicks</th><th scope="col">CTR</th>
-            <th scope="col">Video starts</th><th scope="col">Completions</th><th scope="col">Completion rate</th>
-          </tr></thead>
-          <tbody>
-            @for (row of rows; track row.campaign_id + ':' + row.placement) {
-              <tr>
-                <td>{{ row.campaign_name }}</td><td>{{ 'admin.cms.placements.' + row.placement | translate }}</td>
-                <td>{{ row.impressions | number }}</td><td>{{ row.reach | number }}</td>
-                <td>{{ row.clicks | number }}</td><td>{{ row.ctr | percent:'1.1-2' }}</td>
-                <td>{{ row.video_starts | number }}</td><td>{{ row.video_completes | number }}</td>
-                <td>{{ row.completion_rate | percent:'1.1-2' }}</td>
-              </tr>
-            } @empty { <tr><td colspan="9">No campaign events in this date range.</td></tr> }
-          </tbody>
-        </table>
-      </div>
-    }
+<form class="cms-toolbar campaign-filters" (submit)="$event.preventDefault(); loadPerformance()">
+  <label class="field">{{ 'admin.reports.workspace.start' | translate }}
+    <input #start type="date" required [value]="draft().start" (input)="edit('start', start.value)" />
+  </label>
+  <label class="field">{{ 'admin.reports.workspace.end' | translate }}
+    <input #end type="date" required [value]="draft().end" (input)="edit('end', end.value)" />
+  </label>
+  <label class="field">{{ 'admin.reports.workspace.placement' | translate }}
+    <select #placement [value]="draft().placement" (change)="edit('placement', placement.value)">
+      <option value="">{{ 'admin.reports.workspace.allPlacements' | translate }}</option>
+      @for (item of placements; track item) { <option [value]="item">{{ 'admin.cms.placements.' + item | translate }}</option> }
+    </select>
+  </label>
+  <button type="submit" class="action-btn neutral" [disabled]="loading() || !valid()">{{ 'admin.reports.workspace.run' | translate }}</button>
+  <button type="button" class="action-btn neutral" [disabled]="!canExport()" (click)="exportCsv()">CSV</button>
+</form>
+@if (!valid()) { <p role="status">{{ 'admin.reports.workspace.campaignInvalid' | translate }}</p> }
+@if (loading()) { <p role="status">{{ 'admin.payments.loading' | translate }}</p> }
+@if (loadFailed()) { <p role="alert">{{ 'admin.reports.workspace.campaignFailed' | translate }}</p> }
+@if (exportFailed()) { <p role="alert">{{ 'admin.reports.workspace.exportFailed' | translate }}</p> }
+@if (pending()) { <p role="status">{{ 'admin.reports.workspace.pending' | translate }}</p> }
+@if (result(); as applied) {
+  <p>{{ 'admin.reports.workspace.applied' | translate }} {{ applied.query.start }} – {{ applied.query.end }} · Africa/Kigali ·
+    {{ (applied.query.placement ? 'admin.cms.placements.' + applied.query.placement : 'admin.reports.workspace.allPlacements') | translate }}
+  </p>
+  <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.reports.workspace.campaigns' | translate">
+    <table>
+      <thead><tr>
+        @for (column of ['campaign', 'placement', 'impressions', 'reach', 'clicks', 'ctr', 'videoStarts', 'completions', 'completionRate']; track column) {
+          <th scope="col">{{ ('admin.reports.workspace.' + column) | translate }}</th>
+        }
+      </tr></thead>
+      <tbody>
+        @for (row of applied.rows; track row.campaign_id + ':' + row.placement) {
+          <tr>
+            <th scope="row">{{ row.campaign_name }}</th><td>{{ 'admin.cms.placements.' + row.placement | translate }}</td>
+            <td>{{ row.impressions | number }}</td><td>{{ row.reach | number }}</td>
+            <td>{{ row.clicks | number }}</td><td>{{ row.impressions ? (row.ctr | percent:'1.1-2') : '—' }}</td>
+            <td>{{ row.video_starts | number }}</td><td>{{ row.video_completes | number }}</td>
+            <td>{{ row.video_starts ? (row.completion_rate | percent:'1.1-2') : '—' }}</td>
+          </tr>
+        } @empty { <tr><td colspan="9">{{ 'admin.reports.workspace.campaignEmpty' | translate }}</td></tr> }
+      </tbody>
+    </table>
+  </div>
+}

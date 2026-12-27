@@ -3,7 +3,7 @@ $border: var(--ik-border);
 $card: var(--ik-surface);
 $text:   #e5e5e5;
 $muted: var(--ik-text-muted);
-$purple: #818cf8;
+$purple: var(--ik-gold);
 
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
@@ -193,3 +193,5 @@ table {
 .tab-group button { min-height: 44px; }
 @media (max-width: 1100px) { .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .metric-grid { grid-template-columns: 1fr; } }
+
+.section-actions, .tab-group { flex-wrap: wrap; max-width: 100%; }

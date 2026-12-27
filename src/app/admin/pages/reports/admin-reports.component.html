@@ -1,135 +1,74 @@
-<div class="adv-mode" [class.sidebar-closed]="!sidebarOpen()">
-
-  <!-- ── Left controls panel ── -->
-  <aside class="ctrl-panel">
-
-    <div class="ctrl-brand">
-      <div class="mode-label">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-        {{ 'admin.reports.advancedMode' | translate }}
-      </div>
-      <span class="admin-badge">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-        {{ 'admin.reports.adminBadge' | translate }}
-      </span>
+<app-reporting-tabs />
+@if (active(); as report) {
+  <div class="workspace" [class.with-navigation]="sidebarOpen()">
+    <div class="workspace-heading">
+      <h1>{{ report.label | translate }}</h1>
+      <button type="button" class="ik-button" aria-controls="report-navigation"
+              [attr.aria-expanded]="sidebarOpen()" (click)="sidebarOpen.set(!sidebarOpen())">
+        {{ 'admin.reports.workspace.navigation' | translate }}
+      </button>
     </div>
 
-    <!-- Report selector -->
-    <div class="ctrl-section">
-      <div class="ctrl-section-label">{{ 'admin.reports.report' | translate }}</div>
-      @for (r of reports; track r.key) {
-        <button
-          class="report-item"
-          [class.active]="activeReport() === r.key"
-          (click)="setReport(r.key)"
-          [style.--dot-color]="r.color">
-          <span class="ri-dot"></span>
-          <div class="ri-text">
-            <span class="ri-label">{{ r.label | translate }}</span>
-            <span class="ri-sub">{{ r.sub | translate }}</span>
-          </div>
-          @if (activeReport() === r.key) {
-            <svg class="ri-check" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+    <nav id="report-navigation" [hidden]="!sidebarOpen()" [attr.aria-label]="'admin.reports.workspace.navigation' | translate">
+      @for (group of groups(); track group.key) {
+        <div class="report-group">
+          <h2>{{ ('admin.reports.workspace.' + group.key) | translate }}</h2>
+          @for (item of group.reports; track item.key) {
+            <a routerLink="/admin/reports" [queryParams]="{ report: item.key }"
+               [attr.aria-current]="report.key === item.key ? 'page' : null">{{ item.label | translate }}</a>
           }
-        </button>
-      }
-      <a class="report-item" routerLink="/admin/reports/monthly" style="--dot-color: #9ca3af; text-decoration: none">
-        <span class="ri-dot"></span>
-        <div class="ri-text">
-          <span class="ri-label">{{ 'admin.monthlyReports.tab' | translate }}</span>
-          <span class="ri-sub">PDF · CSV</span>
         </div>
-      </a>
-    </div>
+      }
+    </nav>
 
-    <!-- Metrics (admin-only) -->
-    <div class="ctrl-section">
-      <div class="ctrl-section-label">
-        {{ 'admin.reports.adminOnlyMetrics' | translate }}
-        <span class="label-badge">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-        </span>
-      </div>
-      <div class="metrics-list">
-        @for (m of adminExtras[activeReport()]; track m) {
-          <div class="metric-item">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-            {{ m | translate }}
+    <div class="report-content">
+      @if (sharedFilters()) {
+        <div class="toolbar">
+          <div class="presets" role="group" [attr.aria-label]="'admin.reports.workspace.presets' | translate">
+            @for (preset of presets; track preset) {
+              <button type="button" class="ik-button" [class.ik-button--primary]="selectedRange() === preset"
+                      [attr.aria-pressed]="selectedRange() === preset" (click)="setRange(preset)">{{ preset }}</button>
+            }
           </div>
+          <form class="date-form" (submit)="$event.preventDefault(); applyCustom()">
+            <label>{{ 'admin.reports.workspace.start' | translate }}
+              <input #start type="date" required [max]="today()" [value]="draft().start" (input)="editDate('start', start.value)" />
+            </label>
+            <label>{{ 'admin.reports.workspace.end' | translate }}
+              <input #end type="date" required [max]="today()" [value]="draft().end" (input)="editDate('end', end.value)" />
+            </label>
+            <button type="submit" class="ik-button" [disabled]="!validDraft()">{{ 'admin.reports.workspace.apply' | translate }}</button>
+          </form>
+          @if (!validDraft()) {
+            <p role="status">{{ 'admin.reports.workspace.invalid' | translate }}</p>
+          }
+          <div class="report-actions">
+            <p aria-live="polite">{{ 'admin.reports.workspace.applied' | translate }} {{ applied().start }} – {{ applied().end }} · Africa/Kigali</p>
+            @if (report.key !== 'paying') {
+              <label class="chart-switch">
+                <input type="checkbox" [checked]="showChart()" (change)="showChart.set(!showChart())" />
+                {{ 'admin.reports.chart' | translate }}
+              </label>
+            }
+            <button type="button" class="ik-button" [disabled]="!validDraft() || !exportReport()?.canExport()"
+                    (click)="exportReport()?.export()">
+              {{ (report.key === 'paying' ? 'admin.reports.workspace.exportPage' : 'admin.reports.export') | translate }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="report-body" [class.no-chart]="!showChart()">
+        @switch (report.key) {
+          @case ('revenue') { <app-revenue-trend [embedded]="true" [showChart]="showChart()" [appliedRange]="applied()" /> }
+          @case ('movies') { <app-top-movies [appliedRange]="applied()" /> }
+          @case ('users') { <app-user-growth [appliedRange]="applied()" /> }
+          @case ('withdrawals') { <app-withdrawal-summary [appliedRange]="applied()" /> }
+          @case ('paying') { <app-paying-users [appliedRange]="applied()" /> }
+          @case ('ads') { <app-ad-performance /> }
+          @case ('traffic') { <app-traffic-analytics /> }
         }
       </div>
     </div>
-
-  </aside>
-
-  <!-- ── Main panel ── -->
-  <div class="main-panel">
-
-    <!-- Main topbar -->
-    <div class="main-topbar">
-      <div class="topbar-left">
-        <button class="sidebar-toggle" (click)="toggleSidebar()" [title]="'admin.reports.toggleControls' | translate" [attr.aria-label]="'admin.reports.toggleControls' | translate">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-        </button>
-        <div class="topbar-heading">
-          <span class="report-tag">{{ 'admin.reports.report' | translate }}</span>
-          <span class="report-name">{{ active.label | translate }}</span>
-        </div>
-      </div>
-
-    </div>
-    @if (activeReport() !== 'traffic' && activeReport() !== 'ads') {
-    <div class="filter-toolbar">
-      <div class="filter-toolbar__filters">
-        <!-- Quick range presets -->
-        <div class="range-presets">
-          @for (r of rangePresets; track r) {
-            <button type="button" [attr.aria-pressed]="selectedRange() === r" class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
-          }
-        </div>
-
-        <!-- Custom date range picker -->
-        <app-date-picker (dateChange)="onDateChange($event)" />
-
-      </div>
-      <div class="filter-toolbar__actions">
-
-        <!-- Show chart toggle -->
-        <label class="chart-toggle" for="ar-chart-toggle">
-          <span class="ct-label">{{ 'admin.reports.chart' | translate }}</span>
-          <button
-            id="ar-chart-toggle"
-            class="ct-switch"
-            [class.on]="showChart()"
-            (click)="toggleChart()"
-            role="switch"
-            [attr.aria-checked]="showChart()">
-            <span class="ct-thumb"></span>
-          </button>
-        </label>
-
-        <!-- Export -->
-        <button class="btn-export" (click)="exportActive()">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z"/></svg>
-          {{ 'admin.reports.export' | translate }}
-        </button>
-      </div>
-    </div>
-    }
-
-    <!-- Active report section -->
-    <div class="report-area" [class.no-chart]="!showChart()">
-      @switch (activeReport()) {
-        @case ('revenue')     { <app-revenue-trend [embedded]="true" [showChart]="showChart()" /> }
-        @case ('movies')      { <app-top-movies /> }
-        @case ('users')       { <app-user-growth /> }
-        @case ('withdrawals') { <app-withdrawal-summary /> }
-        @case ('paying')      { <app-paying-users /> }
-        @case ('ads') { <app-ad-performance /> }
-        @case ('traffic')     { <app-traffic-analytics /> }
-      }
-    </div>
-
   </div>
-
-</div>
+}

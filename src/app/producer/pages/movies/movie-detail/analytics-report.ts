@@ -1,3 +1,4 @@
+import { inclusiveCalendarStart, kigaliDateString, validCalendarRange } from '../../../../shared/utils/local-date';
 import { AnalyticsPeriod, MovieAnalytics, MovieAnalyticsPoint } from '../../../services/producer.service';
 
 export const PRESETS = ['7d', '28d', '90d', '365d', 'lifetime', 'custom'] as const;
@@ -9,25 +10,14 @@ export type DateSelection =
 export const METRICS = ['purchases', 'watchTime', 'revenue'] as const;
 export type Metric = typeof METRICS[number];
 export type ChartType = 'line' | 'bar';
-const DAY = 86_400_000;
 
-export function kigaliToday(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Africa/Kigali', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(now);
-  return ['year', 'month', 'day'].map(key => parts.find(part => part.type === key)?.value).join('-');
-}
+
+export const kigaliToday = kigaliDateString;
+export const validDates = validCalendarRange;
 
 export function presetDates(preset: Exclude<Preset, 'custom'>, end = kigaliToday()): DateSelection {
   if (preset === 'lifetime') return { preset, end };
-  const start = new Date(Date.parse(end) - (Number.parseInt(preset, 10) - 1) * DAY);
-  return { preset, start: start.toISOString().slice(0, 10), end };
-}
-
-export function validDates(start: string, end: string, today = kigaliToday()): boolean {
-  const valid = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !value.startsWith('0000')
-    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
-  return valid(start) && valid(end) && start <= end && end <= today;
+  return { preset, start: inclusiveCalendarStart(end, Number.parseInt(preset, 10)), end };
 }
 
 export function defaultGrouping(range: DateSelection): AnalyticsPeriod {

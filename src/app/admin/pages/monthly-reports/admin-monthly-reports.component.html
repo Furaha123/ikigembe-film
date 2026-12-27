@@ -1,8 +1,5 @@
 <div class="admin-page">
-  <app-admin-section-tabs [tabs]="[
-    { labelKey: 'admin.nav.reports',        path: '/admin/reports',         exact: true },
-    { labelKey: 'admin.monthlyReports.tab', path: '/admin/reports/monthly', exact: true }
-  ]" ariaLabel="admin.nav.reports" />
+  <app-reporting-tabs />
 
   <header class="page-header">
     <div>
@@ -48,10 +45,16 @@
   </header>
 
   <div class="report-toolbar">
+    <div class="history-heading">
+      <h2>{{ 'admin.monthlyReports.history' | translate }}</h2>
+      <p aria-live="polite">{{ 'admin.reports.workspace.applied' | translate }}
+        {{ activeFilterMonth ? monthLabel(activeFilterMonth) : ('admin.monthlyReports.allMonths' | translate) }}
+      </p>
+    </div>
     <div class="controls" role="group" aria-labelledby="report-filter-label">
       <div class="report-month">
         <span id="report-filter-label">{{ 'admin.monthlyReports.filterMonth' | translate }}</span>
-        <app-month-picker [(value)]="filterMonth" role="group" aria-labelledby="report-filter-label" />
+        <app-month-picker [(value)]="filterMonth" emptyLabel="admin.monthlyReports.allMonths" role="group" aria-labelledby="report-filter-label" />
       </div>
       <div class="actions">
         <button class="btn" type="button" (click)="applyFilter()">
@@ -62,15 +65,20 @@
         </button>
       </div>
     </div>
-    @if (!loading() && history().length) {
+    @if (!loading() && (history().length || selected())) {
       <label class="report-field history-field">
         {{ 'admin.monthlyReports.history' | translate }}
         <select [ngModel]="selected()?.id ?? null" (ngModelChange)="select($event)">
           @if (!selected()) {
             <option [ngValue]="null" disabled>{{ 'admin.monthlyReports.history' | translate }}</option>
           }
+          @if (selected(); as current) {
+            @if (!isInHistory(current.id)) {
+              <option [ngValue]="current.id">{{ monthLabel(current.month) }} · {{ 'admin.monthlyReports.version' | translate: { version: current.version } }}</option>
+            }
+          }
           @for (h of history(); track h.id) {
-            <option [ngValue]="h.id">{{ h.month }} · {{ 'admin.monthlyReports.version' | translate: { version: h.version } }} · {{ h.generated_at | date:'short' }}</option>
+            <option [ngValue]="h.id">{{ monthLabel(h.month) }} · {{ 'admin.monthlyReports.version' | translate: { version: h.version } }} · {{ h.generated_at | date:'short':'+0200' }}{{ h.partial ? (' · ' + ('admin.monthlyReports.partial' | translate)) : h.finalized ? (' · ' + ('admin.monthlyReports.finalized' | translate)) : '' }}</option>
           }
         </select>
       </label>
@@ -83,7 +91,9 @@
 
   @if (loading()) {
     <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
-  } @else if (history().length === 0) {
+  } @else if (historyFailed()) {
+    <button class="btn" type="button" (click)="load()">{{ 'admin.reports.retry' | translate }}</button>
+  } @else if (!history().length && !requestedId()) {
     <section class="report-empty" aria-labelledby="report-empty-title">
       <div class="report-empty-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18m-13 4h3m-3 3h7"/></svg>
@@ -91,9 +101,11 @@
       <h2 id="report-empty-title">{{ 'admin.monthlyReports.emptyTitle' | translate }}</h2>
       <p>{{ 'admin.monthlyReports.empty' | translate }}</p>
     </section>
-  } @else {
-    @if (detailLoading()) {
+  }
+  @if (detailLoading()) {
       <p class="muted" role="status">{{ 'admin.payments.loading' | translate }}</p>
+    } @else if (detailFailed()) {
+      <button class="btn" type="button" (click)="select(requestedId()!, true)">{{ 'admin.reports.retry' | translate }}</button>
     } @else if (selected()) {
       @let r = selected()!;
       @let d = r.data;
@@ -102,17 +114,17 @@
           <div class="heading-row">
             <div>
               <div class="heading-row">
-                <h2 id="report-title">{{ 'admin.monthlyReports.reportFor' | translate: { month: r.month } }}</h2>
+                <h2 id="report-title">{{ 'admin.monthlyReports.reportFor' | translate: { month: monthLabel(r.month) } }}</h2>
                 <app-admin-info panelId="monthly-snapshot-info" topicKey="admin.monthlyReports.title">
                   {{ 'admin.monthlyReports.snapshotHelp' | translate }}
                 </app-admin-info>
               </div>
               <div class="report-meta">
                 <strong>{{ 'admin.monthlyReports.version' | translate: { version: r.version } }}</strong>
-                <span>{{ 'admin.monthlyReports.generatedInfo' | translate: { date: (r.generated_at | date:'medium'), by: r.generated_by ?? ('admin.monthlyReports.scheduled' | translate) } }}</span>
+                <span>{{ 'admin.monthlyReports.generatedInfo' | translate: { date: (r.generated_at | date:'medium':'+0200'), by: r.generated_by ?? ('admin.monthlyReports.scheduled' | translate) } }}</span>
                 @if (r.finalized) { <span class="status">{{ 'admin.monthlyReports.finalized' | translate }}</span> }
                 @if (r.partial) { <span class="status warning">{{ 'admin.monthlyReports.partial' | translate }}</span> }
-                @if (!r.finalized && !r.partial) { <span class="status">{{ 'admin.monthlyReports.allocationState.provisional' | translate }}</span> }
+                @if (!r.finalized && !r.partial) { <span class="status">{{ 'admin.monthlyReports.manualSnapshot' | translate }}</span> }
               </div>
             </div>
             <div class="actions">
@@ -151,7 +163,11 @@
           @if (r.reason) { <p class="muted">{{ r.reason }}</p> }
         </header>
 
-        <div class="report-notes">
+        <section class="report-notes" aria-labelledby="finance-status">
+          <h3 id="finance-status">{{ 'admin.monthlyReports.financeStatus' | translate }}</h3>
+          @if (d.finance_period?.status === 'closed') {
+            <p class="status">{{ 'admin.monthlyReports.periodClosed' | translate }}</p>
+          }
           @if (d.partial) { <p class="warn">{{ 'admin.monthlyReports.partialInfo' | translate }}</p> }
           @if (d.simulated) {
             <p class="warn" role="note"><strong>{{ 'payment.simulated' | translate }}</strong> {{ 'admin.monthlyReports.simulatedInfo' | translate }}</p>
@@ -159,20 +175,36 @@
           @if (!d.finance_period || d.finance_period.status !== 'closed') {
             <p class="warn">{{ 'admin.monthlyReports.periodOpen' | translate }}</p>
           }
-        </div>
+        </section>
+
+        <nav class="report-section-links" [attr.aria-label]="'admin.monthlyReports.sections' | translate">
+          <a href="#revenue-title">{{ 'admin.monthlyReports.revenue' | translate }}</a>
+          @if (d.accounting) {
+            <a href="#accounting-title">{{ 'admin.monthlyReports.accountingTitle' | translate }}</a>
+          }
+          <a href="#views-title">{{ 'admin.monthlyReports.views' | translate }}</a>
+          <a href="#services-title">{{ 'admin.monthlyReports.producerServices' | translate }}</a>
+          @if (canMutate()) {
+            <a href="#email-title">{{ 'admin.monthlyReports.email' | translate }}</a>
+          }
+        </nav>
 
         <section class="report-panel revenue-panel" aria-labelledby="revenue-title">
           <h3 id="revenue-title">{{ 'admin.monthlyReports.revenue' | translate }} (RWF)</h3>
           <dl class="metric-grid revenue-grid">
-            <div><dt>{{ 'admin.monthlyReports.grossSales' | translate }}</dt><dd>{{ d.revenue_totals.gross | number }}</dd></div>
-            <div><dt>{{ 'admin.monthlyReports.refunds' | translate }}</dt><dd>{{ d.revenue_totals.refunded | number }}</dd></div>
-            <div><dt>{{ 'admin.monthlyReports.netSales' | translate }}</dt><dd>{{ d.revenue_totals.net | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.grossSales' | translate }}</dt><dd>RWF {{ d.revenue_totals.gross | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.refunds' | translate }}</dt><dd>RWF {{ d.revenue_totals.refunded | number }}</dd></div>
+            <div><dt>{{ 'admin.monthlyReports.netSales' | translate }}</dt><dd>RWF {{ d.revenue_totals.net | number }}</dd></div>
             <div>
               <dt>{{ 'admin.monthlyReports.providerFees' | translate }}</dt>
               @if (d.provider_fees; as pf) {
-                <dd>{{ pf.known_total | number }}</dd>
+                @if (pf.known_total === 0 && pf.unknown_payments > 0) {
+                  <dd class="muted">{{ 'admin.monthlyReports.unknownFees' | translate }}</dd>
+                } @else {
+                  <dd>RWF {{ pf.known_total | number:'1.0-2' }}</dd>
+                }
               } @else {
-                <dd class="muted">—</dd>
+                <dd class="muted">{{ 'admin.monthlyReports.unknownFees' | translate }}</dd>
               }
             </div>
           </dl>
@@ -182,6 +214,7 @@
                 <th scope="col">{{ 'admin.finance.category' | translate }}</th>
                 <th scope="col" class="num">{{ 'admin.monthlyReports.payments' | translate }}</th>
                 <th scope="col" class="num">{{ 'admin.finance.gross' | translate }}</th>
+                <th scope="col" class="num">{{ 'admin.monthlyReports.refundCount' | translate }}</th>
                 <th scope="col" class="num">{{ 'admin.monthlyReports.refunded' | translate }}</th>
                 <th scope="col" class="num">{{ 'admin.monthlyReports.net' | translate }}</th>
               </tr></thead>
@@ -191,18 +224,22 @@
                     <td>{{ 'admin.finance.categoryLabel.' + row.category | translate }}</td>
                     <td class="num">{{ row.payments | number }}</td>
                     <td class="num">{{ row.gross | number }}</td>
-                    <td class="num">{{ row.refunded | number }} ({{ row.refunds }})</td>
+                    <td class="num">{{ row.refunds | number }}</td>
+                    <td class="num">{{ row.refunded | number }}</td>
                     <td class="num">{{ row.net | number }}</td>
                   </tr>
                 }
+              </tbody>
+              <tfoot>
                 <tr>
                   <th scope="row">{{ 'admin.monthlyReports.total' | translate }}</th>
                   <td class="num">{{ d.revenue_totals.payments | number }}</td>
                   <td class="num">{{ d.revenue_totals.gross | number }}</td>
-                  <td class="num">{{ d.revenue_totals.refunded | number }} ({{ d.revenue_totals.refunds }})</td>
+                  <td class="num">{{ d.revenue_totals.refunds | number }}</td>
+                  <td class="num">{{ d.revenue_totals.refunded | number }}</td>
                   <td class="num"><strong>RWF {{ d.revenue_totals.net | number }}</strong></td>
                 </tr>
-              </tbody>
+              </tfoot>
             </table>
           </div>
           @if (d.revenue_by_source; as src) {
@@ -249,7 +286,7 @@
                 <div>
                   <dt>{{ ('admin.monthlyReports.accounting.' + key) | translate }}</dt>
                   <dd>
-                    @if (accounting[key] != null) {
+                    @if (accounting[key] !== null && accounting[key] !== undefined) {
                       {{ accounting[key] | number }}
                     } @else {
                       {{ 'admin.monthlyReports.unavailable' | translate }}
@@ -416,7 +453,7 @@
                     <strong>{{ email.to }}</strong>
                     <span class="status">{{ ('admin.monthlyReports.emailState.' + (email.delivery_status || email.status)) | translate }}</span>
                     <span class="muted">{{ 'admin.monthlyReports.attempts' | translate: { count: email.attempts } }}</span>
-                    <span class="muted">{{ (email.delivery_updated_at || email.accepted_at || email.queued_at) | date:'short' }}</span>
+                    <span class="muted">{{ (email.delivery_updated_at || email.accepted_at || email.queued_at) | date:'short':'+0200' }}</span>
                   </li>
                 }
               </ul>
@@ -427,5 +464,5 @@
         }
       </article>
     }
-  }
+
 </div>
