@@ -11,6 +11,8 @@ export type AnalyticsPeriod = 'daily' | 'weekly' | 'monthly';
 
 export interface MovieAnalyticsPoint {
   period_start: string;
+  bucket_date?: string;
+  watch_time_seconds?: number | null;
   views: number;
   watch_time_hours: number;
   gross_revenue: number;
@@ -19,6 +21,7 @@ export interface MovieAnalyticsPoint {
 }
 
 export interface MovieAnalytics {
+  report?: { start_date: string | null; end_date: string; timezone: 'Africa/Kigali'; undated_watch_seconds: number | null };
   movie_id: number;
   period: AnalyticsPeriod;
   trend: MovieAnalyticsPoint[];
@@ -99,6 +102,8 @@ export interface FilmResubmitPayload {
 
 export interface ProducerMovieDetail {
   id: number;
+  lifecycle_status?: LifecycleStatus;
+  release_at?: string | null;
   title: string;
   overview: string;
   copyright_notice?: string;
@@ -309,8 +314,15 @@ export class ProducerService {
   }
 
   /** Real per-film trend, totals and watch engagement (GET …/movies/<id>/analytics/). */
-  getMovieAnalytics(id: number, range: AnalyticsRange, period: AnalyticsPeriod): Observable<MovieAnalytics> {
-    return this.http.get<MovieAnalytics>(`${BASE}/producer/dashboard/movies/${id}/analytics/`, { params: { range, period } });
+  getMovieAnalytics(id: number, range: AnalyticsRange | 'dates', period: AnalyticsPeriod,
+    dates?: { start?: string; end: string }): Observable<MovieAnalytics> {
+    const params: Record<string, string> = { range, period };
+    if (dates) {
+      params['report'] = 'kigali';
+      params['end_date'] = dates.end;
+      if (dates.start) params['start_date'] = dates.start;
+    }
+    return this.http.get<MovieAnalytics>(`${BASE}/producer/dashboard/movies/${id}/analytics/`, { params });
   }
 
   withdraw(amount: number, requestId: string): Observable<ProducerWithdrawal> {

@@ -1,9 +1,13 @@
 import { ToastService } from '../../../../shared/services/toast.service';
+import { By } from '@angular/platform-browser';
+import { Chart } from 'chart.js';
+import { MovieAnalyticsComponent } from './movie-analytics.component';
+import { presetDates } from './analytics-report';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { ProducerMovieDetailComponent } from './producer-movie-detail.component';
 import { MovieAnalytics, ProducerMovieDetail, ProducerService, ProducerWallet } from '../../../services/producer.service';
 import { MultipartUploadService, UploadError } from '../../../../shared/services/multipart-upload.service';
@@ -146,32 +150,78 @@ describe('ProducerMovieDetailComponent (resubmit)', () => {
     expect(component.isWatching()).toBeTrue();
   });
 
-  describe('analytics come from the API, never from invented weights', () => {
-    it('requests the selected range with a matching grouping and shows the API numbers', () => {
-      component.setRange('7d');
-      expect(producer.getMovieAnalytics).toHaveBeenCalledWith(7, '7d', 'daily');
-      expect(component.rangeData().map(r => [r.views, r.revenue, r.purchases])).toEqual([[10, 800, 1], [30, 1600, 2]]);
-      expect(component.rangeViews()).toBe(40);
-      expect(component.estimatedRevenue()).toBe(component.fmt(2400)); // producer share, not gross
+  describe('analytics reporting', () => {
+    const report = () => fixture.debugElement.query(By.directive(MovieAnalyticsComponent)).componentInstance as MovieAnalyticsComponent;
+
+    it('requests explicit Kigali dates and distinguishes purchases from lifetime views', () => {
+      const range = presetDates('7d', '2026-09-30');
+      report().applyDates(range);
+      fixture.detectChanges();
+      expect(producer.getMovieAnalytics).toHaveBeenCalledWith(7, 'dates', 'daily', {
+        start: '2026-09-24', end: '2026-09-30',
+      });
+      expect(report().data()?.totals.purchases).toBe(3);
+      expect(report().lifetimeViews()).toBe(MOVIE.views);
+      expect(report().data()?.totals.net_earnings).toBe(2400);
     });
 
-    it('maps Lifetime to the API value and uses monthly buckets', () => {
-      component.setRange('Lifetime');
-      expect(producer.getMovieAnalytics).toHaveBeenCalledWith(7, 'lifetime', 'monthly');
-    });
-
-    it('takes completion from watch_stats and leaves per-period completion unknown', () => {
-      component.setAdvBreakdown('Weekly');
-      expect(producer.getMovieAnalytics).toHaveBeenCalledWith(7, '28d', 'weekly');
-      expect(component.advTotals().completionRate).toBe(75);
-      expect(component.advChartData().every(r => r.completionRate === null)).toBeTrue();
-    });
-
-    it('shows an error instead of numbers when the request fails', () => {
+    it('clears results on failure and retries the same report', () => {
       producer.getMovieAnalytics.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
-      component.setRange('90d');
-      expect(component.analyticsError()).toBeTrue();
-      expect(component.rangeData()).toEqual([]);
+      report().applyDates(presetDates('90d'));
+      fixture.detectChanges();
+      expect(report().current()?.failed).toBeTrue();
+      expect(report().data()).toBeUndefined();
+      expect(fixture.nativeElement.querySelector('.kpis')).toBeNull();
+      producer.getMovieAnalytics.and.returnValue(of(ANALYTICS));
+      report().retry();
+      fixture.detectChanges();
+      expect(report().data()).toBe(ANALYTICS);
+    });
+
+    it('cancels superseded requests across A → B → A', () => {
+      const a = presetDates('7d');
+      const b = presetDates('365d');
+      const oldest = new Subject<MovieAnalytics>();
+      const middle = new Subject<MovieAnalytics>();
+      const latest = new Subject<MovieAnalytics>();
+      const cancelled = jasmine.createSpy('cancelled');
+      const oldRequest = new Observable<MovieAnalytics>(observer => {
+        const subscription = oldest.subscribe(observer);
+        return () => { subscription.unsubscribe(); cancelled(); };
+      });
+      producer.getMovieAnalytics.and.returnValues(oldRequest, middle, latest);
+      for (const range of [a, b, a]) {
+        report().applyDates(range);
+        fixture.detectChanges();
+      }
+      report().applyDates(a);
+      fixture.detectChanges();
+      expect(producer.getMovieAnalytics).toHaveBeenCalledTimes(4);
+      oldest.next(ANALYTICS);
+      middle.error(new Error('stale'));
+      expect(cancelled).toHaveBeenCalledTimes(1);
+      expect(report().data()).toBeUndefined();
+      latest.next(ANALYTICS);
+      expect(report().data()).toBe(ANALYTICS);
+    });
+
+    it('switches metrics without requesting data and destroys the chart on removal', () => {
+      report().applyDates(presetDates('lifetime'));
+      fixture.detectChanges();
+      expect(producer.getMovieAnalytics).toHaveBeenCalledWith(7, 'lifetime', 'monthly', {
+        end: report().dates().end,
+      });
+      const canvas = fixture.nativeElement.querySelector('app-analytics-chart canvas') as HTMLCanvasElement;
+      const chart = Chart.getChart(canvas);
+      expect(chart).toBeDefined();
+      report().metric.set('revenue');
+      fixture.detectChanges();
+      expect(producer.getMovieAnalytics).toHaveBeenCalledTimes(2);
+      expect(Chart.getChart(canvas)).toBeUndefined();
+      const next = fixture.nativeElement.querySelector('app-analytics-chart canvas') as HTMLCanvasElement;
+      expect(Chart.getChart(next)).toBeDefined();
+      fixture.destroy();
+      expect(Chart.getChart(next)).toBeUndefined();
     });
   });
 

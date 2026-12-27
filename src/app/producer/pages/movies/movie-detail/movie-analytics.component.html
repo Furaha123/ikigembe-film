@@ -1,0 +1,163 @@
+<section class="report">
+  <div class="report-heading">
+    <div>
+      <h2>{{ 'producerReport.overview' | translate }}</h2>
+      <p><ng-container [ngTemplateOutlet]="periodLabel" /></p>
+    </div>
+    <button #reportOpener type="button" class="action" (click)="open()">{{ 'producerReport.advanced' | translate }}</button>
+  </div>
+  <app-analytics-date-range [dates]="dates()" (applied)="applyDates($event)" />
+  @if (!advanced()) {
+    <ng-container [ngTemplateOutlet]="results" />
+    <section class="lifetime">
+      <h3>{{ 'producerReport.lifetimeStats' | translate }}</h3>
+      <dl>
+        <div><dt>{{ 'producerReport.lifetimeViews' | translate }}</dt>
+          <dd>{{ lifetimeViews().toLocaleString(locale()) }}</dd>
+          <dd class="hint">{{ 'producerReport.viewsDefinition' | translate }}</dd>
+        </div>
+        <div><dt>{{ 'producerReport.lifetimeCompletion' | translate }}</dt>
+          @let completionRate = completion();
+          <dd>{{ completionRate !== null ? percent(completionRate) : ('producerReport.unavailable' | translate) }}</dd>
+        </div>
+      </dl>
+    </section>
+  }
+</section>
+
+<dialog #reportDialog aria-labelledby="advanced-report-title" (close)="onClosed()">
+  @if (advanced()) {
+    <section class="report advanced">
+      <header class="report-heading">
+        <div>
+          <h2 id="advanced-report-title">{{ 'producerReport.advanced' | translate }}</h2>
+          <p class="movie-name">{{ title() }}</p>
+          <p><ng-container [ngTemplateOutlet]="periodLabel" /></p>
+        </div>
+        <div class="actions">
+          <button #reportClose type="button" class="action" (click)="close()">{{ 'producerReport.close' | translate }}</button>
+          <button type="button" class="action" [disabled]="!canExport()" (click)="exportCsv()">
+            {{ 'producerReport.export' | translate }}
+          </button>
+        </div>
+      </header>
+      <div class="filters">
+        <app-analytics-date-range [dates]="dates()" (applied)="applyDates($event)" />
+        <label class="group">{{ 'producerReport.grouping' | translate }}
+          <select [value]="group()" (change)="setGroup($event)">
+            @for (item of groups; track item) {
+              <option [value]="item" [selected]="item === group()">{{ 'producerReport.' + item | translate }}</option>
+            }
+          </select>
+        </label>
+        <fieldset>
+          <legend>{{ 'producerReport.chartType' | translate }}</legend>
+          <button type="button" class="action" [attr.aria-pressed]="chartType() === 'line'" (click)="chartType.set('line')">{{ 'producerReport.line' | translate }}</button>
+          <button type="button" class="action" [attr.aria-pressed]="chartType() === 'bar'" (click)="chartType.set('bar')">{{ 'producerReport.bar' | translate }}</button>
+        </fieldset>
+        <fieldset>
+          <legend>{{ 'producerReport.metrics' | translate }}</legend>
+          @for (item of metrics; track item) {
+            <label><input type="checkbox" [checked]="chosenMetrics().includes(item)" (change)="toggleMetric(item)" />
+              {{ 'producerReport.' + item | translate }}
+            </label>
+          }
+        </fieldset>
+      </div>
+      <ng-container [ngTemplateOutlet]="results" />
+    </section>
+  }
+</dialog>
+
+<ng-template #periodLabel>
+  @if (dates().preset === 'lifetime') { {{ 'producerReport.through' | translate: { end: dateLabel() } }} }
+  @else { {{ dateLabel() }} }
+  · {{ 'producerReport.kigali' | translate }}
+</ng-template>
+
+<ng-template #results>
+  @let report = data();
+  @if (current()?.failed) {
+    <div class="report-message" role="alert">
+      {{ 'producerReport.failed' | translate }}
+      <button class="action" type="button" (click)="retry()">{{ 'producerReport.retry' | translate }}</button>
+    </div>
+  } @else if (report) {
+    <div class="kpis">
+      @for (item of metrics; track item) {
+        @if (advanced()) {
+          <div class="kpi">
+            <span>{{ 'producerReport.' + item | translate }}</span>
+            <strong>{{ display(report.totals, item) ?? ('producerReport.unavailable' | translate) }}</strong>
+          </div>
+        } @else {
+          <button type="button" class="kpi" [attr.aria-pressed]="metric() === item" (click)="metric.set(item)">
+            <span>{{ 'producerReport.' + item | translate }}</span>
+            <strong>{{ display(report.totals, item) ?? ('producerReport.unavailable' | translate) }}</strong>
+          </button>
+        }
+      }
+    </div>
+    @if (report.report?.undated_watch_seconds) {
+      <p class="hint">{{ 'producerReport.undated' | translate }}</p>
+    }
+    @if (!report.trend.length) {
+      <p class="report-message" role="status">{{ (advanced() && !canExport() ? 'producerReport.noExport' : 'producerReport.empty') | translate }}</p>
+    } @else if (!selectedMetrics().length) {
+      <p class="report-message" role="status">{{ 'producerReport.selectMetric' | translate }}</p>
+    } @else {
+      @for (item of selectedMetrics(); track item) {
+        <section class="chart-panel">
+          <h3>{{ 'producerReport.' + item | translate }} · {{ 'producerReport.' + report.period | translate }}</h3>
+          @if (hasMetric(report, item)) {
+            <app-analytics-chart [report]="report" [dates]="dates()" [metric]="item" [locale]="locale()"
+              [type]="advanced() ? chartType() : 'line'"
+              [label]="('producerReport.' + item | translate) + ' · ' + dateLabel()" />
+          } @else {
+            <p role="status">{{ 'producerReport.missingWatch' | translate }}</p>
+          }
+        </section>
+      }
+    }
+    @if (report.trend.length) {
+      @if (advanced()) { <ng-container [ngTemplateOutlet]="table" [ngTemplateOutletContext]="{ $implicit: report }" /> }
+      @else {
+        <details>
+          <summary>{{ 'producerReport.dataTable' | translate }}</summary>
+          <ng-container [ngTemplateOutlet]="table" [ngTemplateOutletContext]="{ $implicit: report }" />
+        </details>
+      }
+    }
+  } @else {
+    <p class="report-message" role="status" aria-busy="true">
+      {{ (refreshing() ? 'producerReport.refreshing' : 'producerReport.loading') | translate }}
+    </p>
+  }
+</ng-template>
+
+<ng-template #table let-report>
+  <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'producerReport.dataTable' | translate">
+    <table>
+      <thead><tr>
+        <th scope="col">{{ 'producerReport.period' | translate }}</th>
+        @for (item of metrics; track item) { <th scope="col">{{ 'producerReport.' + item | translate }}</th> }
+      </tr></thead>
+      <tbody>
+        @for (point of report.trend; track bucketDate(point)) {
+          <tr>
+            <th scope="row"><time [attr.datetime]="bucketDate(point)">{{ date(bucketDate(point), report.period === 'monthly') }}</time></th>
+            @for (item of metrics; track item) {
+              <td>{{ display(point, item) ?? ('producerReport.unavailable' | translate) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+      <tfoot><tr>
+        <th scope="row">{{ 'producerReport.total' | translate }}</th>
+        @for (item of metrics; track item) {
+          <td>{{ display(report.totals, item) ?? ('producerReport.unavailable' | translate) }}</td>
+        }
+      </tr></tfoot>
+    </table>
+  </div>
+</ng-template>
