@@ -6,11 +6,14 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angu
 import { Router } from '@angular/router';
 import { ProducerService, ProducerMovie } from '../../services/producer.service';
 import { MultipartUploadService, UploadAbortedError } from '../../../shared/services/multipart-upload.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { ALLOWED_VIDEO_EXTENSIONS, extensionList, hasAllowedExtension, VIDEO_ACCEPT } from '../../../shared/models/upload.constants';
 import { uploadErrorMessage } from '../../../shared/utils/upload-error';
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
+import { FilmStatusBadgeComponent } from '../../../shared/components/film-status-badge/film-status-badge.component';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 type SortCol = 'title' | 'views' | 'price' | 'release_date' | 'created_at';
 type StatusTab = 'all' | 'live' | 'pending' | 'rejected';
 
@@ -23,7 +26,7 @@ const ALL_GENRES = [
 
 @Component({
   selector: 'app-producer-movies',
-  imports: [ModalBackdropDirective, TranslatePipe, CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [ActionMenuComponent, ModalBackdropDirective, TranslatePipe, CommonModule, FormsModule, ReactiveFormsModule, FilmStatusBadgeComponent],
   templateUrl: './producer-movies.component.html',
   styleUrl: './producer-movies.component.scss',
 })
@@ -34,13 +37,12 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
   private readonly router          = inject(Router);
   private readonly platformId      = inject(PLATFORM_ID);
   private readonly translate       = inject(TranslateService);
+  private readonly toast           = inject(ToastService);
   readonly videoAccept             = VIDEO_ACCEPT;
-  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly ALL_GENRES = ALL_GENRES;
 
   movies       = signal<ProducerMovie[]>([]);
-  copiedMovieId = signal<number | null>(null);
   isLoading = signal(true);
   search    = signal('');
   activeTab = signal<StatusTab>('all');
@@ -57,6 +59,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
   editGenres  = signal<Set<string>>(new Set());
 
   editForm = this.fb.group({
+    copyright_notice: ['', Validators.maxLength(120)],
     title:            ['', [Validators.required, Validators.minLength(2)]],
     overview:         [''],
   });
@@ -158,6 +161,31 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     this.router.navigate(['/producer/movies', id]);
   }
 
+  filmActions(movie: ProducerMovie): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ id: 'view', label: 'filmActions.view' }];
+    if (this.isEditable(movie)) items.push({ id: 'edit', label: movie.edit_mode === 'request' ? 'producerUi.movies.requestChanges' : 'movies.actions.edit' });
+    if (this.isChangesRequested(movie)) items.push({ id: 'resubmit', label: 'producerUi.movies.fixResubmit' });
+    if (movie.approval_status === 'rejected' && movie.rejection_reason) items.push({ id: 'reason', label: this.expandedReasons().has(movie.id) ? 'movies.hideReason' : 'movies.viewReason' });
+    if (movie.approval_status === 'approved_pending_contract') items.push({ id: 'contract', label: 'movies.actions.signContract' });
+    if (this.isLive(movie)) items.push({ id: 'share', label: 'producerUi.movies.share' });
+    items.push({ id: 'earnings', label: 'filmActions.earnings' });
+    if (this.canRequestUnpublish(movie)) items.push({ id: 'unpublish', label: 'producerUi.movies.requestUnpublish', danger: true });
+    return items;
+  }
+
+  runFilmAction(movie: ProducerMovie, action: { id: string; event: Event }) {
+    switch (action.id) {
+      case 'view': this.viewDetail(movie.id); break;
+      case 'edit': this.openEdit(movie, action.event); break;
+      case 'resubmit': this.openResubmit(movie, action.event); break;
+      case 'reason': this.toggleReason(movie.id, action.event); break;
+      case 'contract': this.goToContract(); break;
+      case 'share': void this.shareMovie(movie, action.event); break;
+      case 'earnings': void this.router.navigate(['/producer/wallet']); break;
+      case 'unpublish': this.unpublishReason.set(''); this.unpublishError.set(null); this.unpublishMovie.set(movie); break;
+    }
+  }
+
   // ── Edit modal ────────────────────────────────────────
   openEdit(movie: ProducerMovie, event: Event): void {
     event.stopPropagation();
@@ -165,6 +193,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     this.editGenres.set(new Set(movie.genres));
     this.saveError.set(null);
     this.editForm.reset({
+      copyright_notice: movie.copyright_notice ?? '',
       title:            movie.title,
       overview:         movie.overview ?? '',
     });
@@ -193,17 +222,19 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     this.saveErrorText.set(null);
 
     const v = this.editForm.value;
+    const notice = v.copyright_notice?.trim() ?? '';
+    const noticeChange = notice === (movie.copyright_notice ?? '') ? {} : { copyright_notice: notice };
     if (this.isRequestMode(movie)) {
       // Approved film: the change waits for an admin (nothing changes until then).
       this.producerService.requestFilmChange(movie.id, {
         kind: 'edit',
-        changes: { title: v.title!, overview: v.overview ?? '', genres: Array.from(this.editGenres()) },
+        changes: { ...noticeChange, title: v.title!, overview: v.overview ?? '', genres: Array.from(this.editGenres()) },
       }).subscribe({
         next: () => {
           this.isSaving.set(false);
           this.markPending(movie.id, 'edit');
           this.closeEdit();
-          this.requestNotice.set(this.translate.instant('producerUi.movies.changeRequestSent'));
+          this.toast.success('producerUi.movies.changeRequestSent');
         },
         error: (err: unknown) => {
           this.isSaving.set(false);
@@ -214,11 +245,13 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
       return;
     }
     this.producerService.updateFilm(movie.id, {
+      ...noticeChange,
       title:            v.title!,
       overview:         v.overview ?? null,
       genres:           Array.from(this.editGenres()),
     }).subscribe({
       next: (updated) => {
+        this.toast.success('feedback.filmSaved');
         this.movies.update(list => list.map(m => m.id === updated.id ? updated : m));
         this.isSaving.set(false);
         this.closeEdit();
@@ -491,6 +524,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
 
     this.producerService.resubmitFilm(movie.id, fd).subscribe({
       next: () => {
+        this.toast.success('producerUi.movieDetail.resubmitSuccess');
         this.movies.update(list => list.map(m =>
           m.id === movie.id ? { ...m, approval_status: 'pending_review' as const, changes_requested_note: null } : m
         ));
@@ -545,7 +579,6 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
   unpublishMovie = signal<ProducerMovie | null>(null);
   unpublishReason = signal('');
   unpublishError = signal<string | null>(null);
-  requestNotice = signal<string | null>(null);
 
   sendUnpublish(): void {
     const m = this.unpublishMovie();
@@ -557,7 +590,7 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
         this.isSaving.set(false);
         this.markPending(m.id, 'unpublish');
         this.unpublishMovie.set(null);
-        this.requestNotice.set(this.translate.instant('producerUi.movies.unpublishSent'));
+        this.toast.success('producerUi.movies.unpublishSent');
       },
       error: (err: unknown) => {
         this.isSaving.set(false);
@@ -591,22 +624,23 @@ export class ProducerMoviesComponent implements OnInit, OnDestroy {
     return 'RWF ' + n.toLocaleString();
   }
 
-  shareMovie(movie: ProducerMovie, event: Event): void {
+  async shareMovie(movie: ProducerMovie, event: Event): Promise<void> {
     event.stopPropagation();
     if (!isPlatformBrowser(this.platformId)) return;
     const url = `${window.location.origin}/preview/${movie.id}`;
-    navigator.clipboard.writeText(url).then(() => {
-      this.copiedMovieId.set(movie.id);
-      if (this.copiedTimer) clearTimeout(this.copiedTimer);
-      this.copiedTimer = setTimeout(() => this.copiedMovieId.set(null), 2500);
-    }).catch(() => { /* clipboard refused: the link stays visible to copy by hand */ });
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      this.toast.error('share.copyFailed');
+      return;
+    }
+    this.toast.success('share.copied');
   }
 
   goToUpload() { this.router.navigate(['/producer/upload']); }
   goToContract() { this.router.navigate(['/producer/contracts/start']); }
 
   ngOnDestroy(): void {
-    if (this.copiedTimer) clearTimeout(this.copiedTimer);
     this.abortPendingUploads();
   }
 }

@@ -1,5 +1,6 @@
-$gold:   #c5a253;
-$gold-d: #a8893a;
+@use '../../styles/brand' as brand;
+$gold:   brand.$gold;
+$gold-d: brand.$gold-hover;
 $bg:     #141414;
 $surface: #1e1e1e;
 $border: #2e2e2e;
@@ -173,6 +174,17 @@ $muted:  #b3b3b3;
     font-size: 0.75rem;
     color: $muted;
   }
+
+  // Demo scenario picker
+  &__select {
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: #1b1b1b;
+    margin-top: 0;
+    &:focus-visible { border-color: $gold; }
+  }
+
+  & + & { margin-top: 0.85rem; }
 }
 
 // Error
@@ -190,9 +202,9 @@ $muted:  #b3b3b3;
   margin: 0 0 1rem;
   padding: 0.6rem 0.8rem;
   border-radius: 8px;
-  border: 1px dashed rgba(96, 165, 250, 0.7);
-  background: rgba(96, 165, 250, 0.1);
-  color: #cfe3ff;
+  border: 1px dashed var(--ik-border-strong);
+  background: var(--ik-surface-raised);
+  color: var(--ik-text-muted);
   font-size: 0.8rem;
   line-height: 1.5;
 
@@ -202,8 +214,8 @@ $muted:  #b3b3b3;
 
 // Unconfirmed after the polling window: informational, not an error
 .pm-pending {
-  background: rgba(197, 162, 83, 0.1);
-  border: 1px solid rgba(197, 162, 83, 0.45);
+  background: rgba(195, 162, 80, 0.1);
+  border: 1px solid rgba(195, 162, 80, 0.45);
   color: #f1e3bf;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
@@ -246,7 +258,7 @@ $muted:  #b3b3b3;
   width: 16px;
   height: 16px;
   border: 2px solid rgba(0,0,0,0.3);
-  border-top-color: #000;
+  border-top-color: var(--ik-on-gold);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
@@ -301,11 +313,6 @@ $muted:  #b3b3b3;
   margin: -0.25rem 0 1rem;
 }
 
-.pm-notice {
-  font-size: 0.85rem;
-  color: var(--ik-text-muted);
-  margin-bottom: 0.75rem;
-}
 
 .pm-secondary-btn {
   width: 100%;
@@ -324,3 +331,6 @@ $muted:  #b3b3b3;
 }
 
 .pm-form > .pm-pending { margin-bottom: 1rem; }
+
+// Shared brand treatment for every primary action in this flow.
+.pm-pay-btn { @include brand.primary-action; }

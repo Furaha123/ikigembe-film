@@ -1,15 +1,16 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { TalentSubmitComponent } from './talent-submit.component';
 import { HeaderComponent } from '../../../core/components/header/header.component';
 import { FooterComponent } from '../../../core/components/footer/footer.component';
-import { PaymentModalComponent } from '../../../shared/components/payment-modal/payment-modal.component';
 import { ActorMarketplaceService } from '../../../shared/services/actor-marketplace.service';
 import { MultipartUploadService } from '../../../shared/services/multipart-upload.service';
-import { ActorProfile, ActorVideo, ServicePurchase } from '../../../shared/models/marketplace.interface';
+import { AuthService } from '../../../core/services/auth.service';
+import { ActorProfile, ActorVideo, MembershipStatus } from '../../../shared/models/marketplace.interface';
 import { MultipartUploadApi } from '../../../shared/models/upload.interface';
 import { marketplaceUser, provideMarketplaceUser } from '../../../shared/testing/marketplace-session';
 
@@ -17,12 +18,6 @@ import { marketplaceUser, provideMarketplaceUser } from '../../../shared/testing
 class HeaderStubComponent { @Input() userImg = ''; }
 @Component({ selector: 'app-footer', template: '' })
 class FooterStubComponent {}
-@Component({ selector: 'app-payment-modal', template: '' })
-class PaymentModalStubComponent {
-  @Input() service: ServicePurchase | null = null;
-  @Output() paid = new EventEmitter<void>();
-  @Output() closed = new EventEmitter<void>();
-}
 
 /** A birth date `years` years ago (plus a day, so the birthday has passed). */
 const bornYearsAgo = (years: number) => {
@@ -32,7 +27,11 @@ const bornYearsAgo = (years: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 const profile = (years: number) => ({ stage_name: 'Aline', date_of_birth: bornYearsAgo(years), languages: [], skills: [] } as unknown as ActorProfile);
-const paidVideo = { id: 9, title: 'Monologue', status: 'pending_review', payment_status: 'Completed' } as ActorVideo;
+const newVideo = { id: 9, title: 'Monologue', status: 'pending_upload', payment_status: null, can_upload: true } as ActorVideo;
+const membership = (active: boolean): MembershipStatus => ({
+  actor: { active, expires_at: active ? '2030-01-01T00:00:00Z' : null },
+  producer: { plan: null, expires_at: null, can_view_directory: false, casting_included: false, legacy_search_until: null },
+});
 
 describe('TalentSubmitComponent (show your talent)', () => {
   let fixture: ComponentFixture<TalentSubmitComponent>;
@@ -42,14 +41,12 @@ describe('TalentSubmitComponent (show your talent)', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const cmp = () => fixture.componentInstance;
-  const modal = () => fixture.debugElement.query(d => d.componentInstance instanceof PaymentModalStubComponent)?.componentInstance as PaymentModalStubComponent | undefined;
   const settle = () => new Promise(r => setTimeout(r));
 
-  /** Jump to the review step with a title and a chosen (unreadable-length) file. */
+  /** Jump to the review step with a chosen (unreadable-length) file. */
   async function toReview(): Promise<void> {
     cmp().step.set('video');
     fixture.detectChanges();
-    cmp().form.setValue({ title: 'Monologue', description: '' });
     const file = new File(['x'], 'clip.mp4', { type: 'video/mp4' });
     await cmp().onFileSelected({ target: { files: [file], value: '' } } as unknown as Event);
     cmp().toReview();
@@ -59,10 +56,11 @@ describe('TalentSubmitComponent (show your talent)', () => {
   beforeEach(() => {
     sessionStorage.clear();
     marketplace = jasmine.createSpyObj<ActorMarketplaceService>('ActorMarketplaceService',
-      ['getProfile', 'getVideoQuote', 'purchaseVideo', 'videoUploadApi', 'getMyVideos', 'saveProfile']);
-    marketplace.getVideoQuote.and.returnValue(of({ amount: 5000, currency: 'RWF', access_days: null }));
+      ['getProfile', 'getMembership', 'createVideo', 'videoUploadApi', 'getMyVideos', 'saveProfile']);
+    marketplace.getMembership.and.returnValue(of(membership(true)));
+    marketplace.createVideo.and.returnValue(of(newVideo));
     marketplace.videoUploadApi.and.returnValue(api);
-    marketplace.getMyVideos.and.returnValue(of([paidVideo]));
+    marketplace.getMyVideos.and.returnValue(of([{ ...newVideo, status: 'processing' } as ActorVideo]));
     uploader = jasmine.createSpyObj<MultipartUploadService>('MultipartUploadService', ['upload']);
     uploader.upload.and.resolveTo('key');
 
@@ -72,12 +70,13 @@ describe('TalentSubmitComponent (show your talent)', () => {
         provideRouter([]), provideTranslateService(),
         { provide: ActorMarketplaceService, useValue: marketplace },
         { provide: MultipartUploadService, useValue: uploader },
+        { provide: AuthService, useValue: { userName: () => 'Aline', userEmail: () => 'aline@example.com' } },
         provideMarketplaceUser(marketplaceUser('Viewer')),
       ],
     });
     TestBed.overrideComponent(TalentSubmitComponent, {
-      remove: { imports: [HeaderComponent, FooterComponent, PaymentModalComponent] },
-      add: { imports: [HeaderStubComponent, FooterStubComponent, PaymentModalStubComponent] },
+      remove: { imports: [HeaderComponent, FooterComponent] },
+      add: { imports: [HeaderStubComponent, FooterStubComponent] },
     });
   });
   afterEach(() => sessionStorage.clear());
@@ -88,33 +87,60 @@ describe('TalentSubmitComponent (show your talent)', () => {
     fixture.detectChanges();
   };
 
-  it('labels an actor under 30 with the under-30 tier and shows the server amount', async () => {
+  it('shows the membership on the welcome step and no fee or tier anywhere', async () => {
     create(profile(25));
+    expect(el().textContent).toContain('marketplace.talent.memberUntil');
     await toReview();
-    expect(el().textContent).toContain('marketplace.talent.tier_under30');
-    expect(el().textContent).toContain('5,000');
+    expect(el().textContent).not.toContain('marketplace.talent.tier');
+    expect(el().querySelector('.mk-price')).toBeNull();
   });
 
-  it('labels an actor of 30 or more with the 30+ tier; the amount still comes from the server', async () => {
-    marketplace.getVideoQuote.and.returnValue(of({ amount: 10000, currency: 'RWF', access_days: null }));
-    create(profile(30));
+  it('a non-member is sent to the membership page and cannot upload', async () => {
+    marketplace.getMembership.and.returnValue(of(membership(false)));
+    create(profile(25));
+    expect(el().querySelector('a[href="/actor/membership"]')).not.toBeNull();
     await toReview();
-    expect(el().textContent).toContain('marketplace.talent.tier_from30');
-    expect(el().textContent).toContain('10,000');
-    expect(el().querySelector('select')).toBeNull(); // no way to pick a tier
+    const upload = [...el().querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes('marketplace.talent.upload'))!;
+    expect(upload.disabled).toBeTrue();
+    expect(marketplace.createVideo).not.toHaveBeenCalled();
   });
 
   it('needs a video before review', () => {
     create(profile(25));
     cmp().step.set('video');
-    cmp().form.setValue({ title: 'Monologue', description: '' });
     cmp().toReview();
     fixture.detectChanges();
     expect(cmp().step()).toBe('video');
     expect(el().textContent).toContain('marketplace.talent.fileRequired');
   });
 
-  it('rejects unsupported files before any payment', async () => {
+  it('keeps discovery consent in the profile page', () => {
+    create(profile(25));
+    cmp().start();
+    fixture.detectChanges();
+
+    expect(el().querySelector('#ap-directory-title')).toBeNull();
+  });
+
+  it('preserves an adult’s saved directory preference when editing their birth date', () => {
+    const listedProfile = { ...profile(25), is_listed: true };
+    create(listedProfile);
+    marketplace.saveProfile.and.returnValue(of(listedProfile));
+    cmp().start();
+    fixture.detectChanges();
+
+    const year = el().querySelector<HTMLInputElement>('[autocomplete="bday-year"]')!;
+    const adultYear = Number(year.value) - 1;
+    for (const value of ['', String(adultYear)]) {
+      year.value = value;
+      year.dispatchEvent(new Event('input'));
+    }
+    el().querySelector('app-actor-profile-form form')!.dispatchEvent(new Event('submit'));
+
+    expect(marketplace.saveProfile.calls.mostRecent().args[0].is_listed).toBeUndefined();
+  });
+
+  it('rejects unsupported files before creating a slot', async () => {
     create(profile(25));
     cmp().step.set('video');
     await cmp().onFileSelected({ target: { files: [new File(['x'], 'clip.webm')], value: '' } } as unknown as Event);
@@ -123,44 +149,78 @@ describe('TalentSubmitComponent (show your talent)', () => {
     expect(cmp().fileError()).toBe('uploadErrors.videoType');
   });
 
-  it('does not upload while the payment is unconfirmed (closed modal)', async () => {
+  it('creates the slot (no fee), uploads into it, then shows the server status', async () => {
     create(profile(25));
     await toReview();
-    cmp().pay();
-    fixture.detectChanges();
-    marketplace.purchaseVideo.and.returnValue(of({ deposit_id: 'd', status: 'Pending', message: '', amount: 5000, currency: 'RWF', actor_video_id: 9 }));
-    modal()!.service!.initiate('0788123456').subscribe();
-    modal()!.closed.emit();
-    fixture.detectChanges();
-    expect(uploader.upload).not.toHaveBeenCalled();
-    expect(cmp().step()).toBe('review');
-  });
-
-  it('uploads to the paid video after the payment is confirmed, then shows the server status', async () => {
-    create(profile(25));
-    await toReview();
-    cmp().pay();
-    fixture.detectChanges();
-    marketplace.purchaseVideo.and.returnValue(of({ deposit_id: 'd', status: 'Pending', message: '', amount: 5000, currency: 'RWF', actor_video_id: 9 }));
-    modal()!.service!.initiate(null).subscribe();
-    expect(marketplace.purchaseVideo).toHaveBeenCalledOnceWith({ title: 'Monologue', description: undefined, phone_number: undefined });
-
-    modal()!.paid.emit();
+    cmp().confirmed.setValue(true);
+    cmp().submit();
+    expect(marketplace.createVideo).toHaveBeenCalledOnceWith({ consent: true, submission_key: jasmine.any(String) });
     expect(marketplace.videoUploadApi).toHaveBeenCalledWith(9);
     expect(uploader.upload).toHaveBeenCalledTimes(1);
     await settle();
     fixture.detectChanges();
     expect(cmp().step()).toBe('done');
-    expect(el().textContent).toContain('marketplace.videoStatus.pending_review');
+    expect(el().textContent).toContain('marketplace.videoStatus.processing');
   });
 
-  it('keeps the text draft across a reload and asks for the file again', async () => {
+  it('a membership that ended meanwhile (403 membership_required) shows the membership path', async () => {
+    create(profile(25));
+    await toReview();
+    marketplace.createVideo.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 403, error: { error: 'Membership required.', code: 'membership_required' },
+    })));
+    cmp().confirmed.setValue(true);
+    cmp().submit();
+    fixture.detectChanges();
+    expect(uploader.upload).not.toHaveBeenCalled();
+    expect(cmp().member()).toBeFalse();
+    expect(el().querySelector('a[href="/actor/membership"]')).not.toBeNull();
+  });
+
+  it('keeps unsaved details and the video when navigating between completed steps', async () => {
+    create(profile(25));
+    cmp().start();
+    fixture.detectChanges();
+    await toReview();
+    const selected = cmp().chosen();
+
+    cmp().edit('details');
+    fixture.detectChanges();
+    const stageName = el().querySelector<HTMLInputElement>('#ap-stage')!;
+    stageName.value = 'Updated stage name';
+    stageName.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(cmp().hasUnsavedChanges()).toBeTrue();
+
+    cmp().navigateTo(0);
+    fixture.detectChanges();
+    cmp().navigateTo(1);
+    fixture.detectChanges();
+
+    expect(el().querySelector<HTMLInputElement>('#ap-stage')?.value).toBe('Updated stage name');
+    expect(cmp().chosen()).toBe(selected);
+    expect(marketplace.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it('requires confirmation and starts just one upload', async () => {
+    create(profile(25));
+    await toReview();
+    cmp().submit();
+    expect(marketplace.createVideo).not.toHaveBeenCalled();
+
+    cmp().confirmed.setValue(true);
+    cmp().submit();
+    cmp().submit();
+    expect(marketplace.createVideo).toHaveBeenCalledTimes(1);
+    expect(uploader.upload).toHaveBeenCalledTimes(1);
+    await settle();
+  });
+
+  it('restores wizard progress across a reload and asks for the file again', async () => {
     create(profile(25));
     await toReview();
     fixture.destroy();
     create(profile(25));
     expect(cmp().step()).toBe('video');
-    expect(cmp().form.controls.title.value).toBe('Monologue');
     expect(cmp().fileLost()).toBeTrue();
   });
 });

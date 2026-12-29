@@ -7,7 +7,22 @@ export interface MovieListResponse {
   total_pages: number;
 }
 
+export type ProductionArrangement = 'producer_produced' | 'ikigembe_produced';
+export interface ProductionTerms {
+  arrangement: ProductionArrangement | 'custom';
+  share_id: number | null;
+  producer_percentage: number;
+  platform_percentage: number;
+  other_parties: { name: string; percentage: number }[];
+  effective_from: string | null;
+  current_arrangement: ProductionArrangement | 'custom';
+}
+
 export interface MovieDetailResponse extends IVideoContent {
+  copyright_notice?: string;
+  trailer_pre_roll_enabled?: boolean;
+  /** Admin-only agreement summary; absent on older API responses. */
+  production_terms?: ProductionTerms | null;
   /** The producer's display name (detail responses only). */
   producer?: string;
 }
@@ -28,9 +43,11 @@ export interface SimilarMoviesResponse {
 }
 
 export interface ProducerSummary {
+  avatar_url?: string | null;
   id: number;
   name: string;
   movie_count: number;
+  total_views: number;
 }
 
 export interface ProducersListResponse {
@@ -42,6 +59,12 @@ export interface ProducerProfile {
   id: number;
   name: string;
   bio?: string | null;
+  avatar_url?: string | null;
+  cover_url?: string | null;
+}
+
+export interface EditableProducerProfile extends ProducerProfile {
+  display_name: string;
 }
 
 export interface ProducerMoviesResponse {
@@ -53,6 +76,7 @@ export interface ProducerMoviesResponse {
 }
 
 export interface MoviePreview {
+  copyright_notice?: string;
   id: number;
   title: string;
   overview: string;
@@ -87,6 +111,7 @@ export interface SubtitleTrack {
 export type StreamType = 'hls' | 'mp4';
 
 export interface StreamMovie {
+  copyright_notice?: string;
   id: number;
   title: string;
   video_url: string | null;
@@ -116,6 +141,7 @@ export interface StreamResponse {
  * keep it in memory only for the lifetime of the player — never persist it.
  */
 export interface PlaybackSource {
+  copyright_notice?: string;
   src: string;
   type: StreamType;
   fallbackSrc: string | null;
@@ -127,6 +153,11 @@ export interface PlaybackSource {
 export interface WatchProgressPayload {
   progress_seconds: number;
   duration_seconds: number;
+  watch_session_id?: string;
+  watched_seconds?: number;
+  playback_sample?: boolean;
+  playback_reason?: PlaybackProgressReason;
+  analytics?: import('../../core/services/analytics.service').VisitorContext;
 }
 
 export interface WatchProgressResponse extends WatchProgressPayload {
@@ -135,13 +166,14 @@ export interface WatchProgressResponse extends WatchProgressPayload {
   last_watched_at: string | null;
 }
 
-export type PlaybackProgressReason = 'interval' | 'pause' | 'ended' | 'close' | 'unload';
+export type PlaybackProgressReason = 'started' | 'resumed' | 'interval' | 'buffering' | 'pause' | 'ended' | 'close' | 'unload';
 
 /** Emitted by the video player; `unload` means the page is being hidden or closed. */
 export interface PlaybackProgress {
   position: number;
   duration: number;
   reason: PlaybackProgressReason;
+  watchSession?: { id: string; seconds: number };
 }
 
 export type CatalogSort = 'newest' | 'most_watched' | 'title' | 'release_soon';
@@ -160,6 +192,9 @@ export interface CatalogFilters {
 }
 
 export interface CatalogPage {
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
   page: number;
   page_size: number;
   total_results: number;
@@ -169,6 +204,7 @@ export interface CatalogPage {
 }
 
 export interface GenresResponse {
-  results: { name: string; count: number }[];
+  /** Active genres only (admin-managed); `count` = listed films carrying it. */
+  results: { name: string; slug?: string; count: number }[];
   languages: { code: string; name: string }[];
 }

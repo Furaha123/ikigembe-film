@@ -3,6 +3,11 @@
   <aside class="sidebar">
     <div class="sidebar-brand">
       <img src="/assets/ikigembe.log.png" alt="Ikigembe" class="brand-logo">
+      <span class="brand-mark" role="img" aria-label="Ikigembe">
+        <svg viewBox="15 58 76 82" aria-hidden="true" focusable="false">
+          <image href="/assets/ikigembe.log.png" width="253" height="198" />
+        </svg>
+      </span>
     </div>
 
     <nav class="sidebar-nav">
@@ -57,9 +62,6 @@
                   }
                   @case ('access') {
                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
-                  }
-                  @case ('shortlist') {
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
                   }
                   @case ('actors') {
                     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -130,39 +132,7 @@
           </a>
         }
 
-        <!-- ── Language switcher ── -->
-        <div class="lang-menu">
-          <button class="lang-trigger" (click)="toggleLangDropdown($event)" [attr.aria-label]="'producerUi.layout.changeLanguage' | translate" [attr.aria-expanded]="showLangDropdown()">
-            <span class="lang-icon" aria-hidden="true">文A</span>
-            <span class="lang-code">{{ lang.currentLang() === 'en' ? 'English' : 'Kinyarwanda' }}</span>
-            <svg class="lang-chevron" [class.open]="showLangDropdown()" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
-              <path d="M7 10l5 5 5-5z"/>
-            </svg>
-          </button>
-
-          @if (showLangDropdown()) {
-            <div class="lang-dropdown">
-              <button class="lang-option" [class.active]="lang.currentLang() === 'en'" (click)="selectLanguage('en')">
-                <span class="lang-flag">🇬🇧</span>
-                <span class="lang-name">English</span>
-                @if (lang.currentLang() === 'en') {
-                  <svg class="lang-check" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                    <path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.5z"/>
-                  </svg>
-                }
-              </button>
-              <button class="lang-option" [class.active]="lang.currentLang() === 'rw'" (click)="selectLanguage('rw')">
-                <span class="lang-flag">🇷🇼</span>
-                <span class="lang-name">Kinyarwanda</span>
-                @if (lang.currentLang() === 'rw') {
-                  <svg class="lang-check" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                    <path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.5z"/>
-                  </svg>
-                }
-              </button>
-            </div>
-          }
-        </div>
+        <app-language-switcher />
 
         <!-- ── Notification bell ── -->
         <div class="notif-menu">

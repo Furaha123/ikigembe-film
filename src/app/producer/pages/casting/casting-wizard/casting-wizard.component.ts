@@ -1,3 +1,4 @@
+import { ToastService } from '../../../../shared/services/toast.service';
 import {
   Component, ElementRef, HostListener, OnDestroy, OnInit, PLATFORM_ID,
   computed, inject, signal, viewChild,
@@ -5,7 +6,7 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  AbstractControl, FormArray, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators,
+  AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,72 +16,53 @@ import { AuthService, UserProfile } from '../../../../core/services/auth.service
 import { HasUnsavedChanges } from '../../../../core/guards/unsaved-changes.guard';
 import { PaymentModalComponent } from '../../../../shared/components/payment-modal/payment-modal.component';
 import { WizardStepsComponent } from '../../../../shared/components/wizard-steps/wizard-steps.component';
+import { ProducerIdentityComponent } from '../../../../shared/components/producer-identity/producer-identity.component';
 import { DraftStoreService } from '../../../../shared/services/draft-store.service';
-import { ActorGender, CastingCall, CastingCallPayload, ServicePurchase, ServiceQuote } from '../../../../shared/models/marketplace.interface';
+import { CastingCall, CastingCallPayload, ServicePurchase, ServiceQuote } from '../../../../shared/models/marketplace.interface';
 import { marketplaceErrorMessage } from '../../../../shared/utils/marketplace-error';
+import { kigaliInputToIso, kigaliInputValue } from '../../../../shared/utils/film-status';
 import { firstFieldError } from '../../../../shared/utils/api-error';
-import { castingPublicationClass, castingPublicationState } from '../../../../shared/utils/marketplace-status';
+import { castingIsOpen, castingPublicationClass, castingPublicationState } from '../../../../shared/utils/marketplace-status';
 
-export type CastingType = 'specific' | 'various';
-export type CastingWizardStep = 'type' | 'details' | 'roles' | 'poster' | 'review' | 'result';
-const STEPS: readonly CastingWizardStep[] = ['type', 'details', 'roles', 'poster', 'review', 'result'];
-
-export const PROJECT_TYPES = ['Film', 'Short Film', 'TV Series', 'Commercial', 'Music Video', 'Documentary', 'Web Series', 'Other'] as const;
-
+export type CastingWizardStep = 'details' | 'review' | 'result';
+const STEPS: readonly CastingWizardStep[] = ['details', 'review'];
 const POSTER_ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const POSTER_MAX_BYTES = 5 * 1024 * 1024;
 
 export interface CastingWizardDraft {
-  step: CastingWizardStep;
-  type: CastingType;
-  title: string;
-  description: string;
+  step: string;
+  kigali?: boolean;
   deadline_at: string;
-  roles: string[];
-  project_type: string;
-  genre: string;
-  shooting_location: string;
-  project_start_date: string;
-  project_end_date: string;
-  min_age: number | null;
-  max_age: number | null;
-  gender_preference: ActorGender | '';
-  num_actors: number | null;
-  // Physical requirements
-  height_min: number | null;
-  height_max: number | null;
-  body_type: string;
-  complexion: string;
-  appearance_notes: string;
-  // Skills & languages
-  required_skills: string;
-  required_languages: string;
-  // Availability
-  availability_notes: string;
+  // Read older local drafts without discarding their project information.
+  title?: string;
+  description?: string;
+  roles?: string[];
+  [key: string]: unknown;
 }
 
-/** `datetime-local` value for an ISO timestamp, in local time. */
-export function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+export const toLocalInput = kigaliInputValue;
 
 export function futureDate(control: AbstractControl<string>): ValidationErrors | null {
   if (!control.value) return null;
-  const t = new Date(control.value).getTime();
+  const t = Date.parse(kigaliInputToIso(control.value) ?? '');
   return Number.isFinite(t) && t > Date.now() ? null : { past: true };
+}
+
+/** A published call's deadline only moves later (`datetime-local` strings compare in time order). */
+export function notEarlierThan(original: string) {
+  return (control: AbstractControl<string>): ValidationErrors | null =>
+    control.value && control.value < original ? { earlier: true } : null;
 }
 
 @Component({
   selector: 'app-casting-wizard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, PaymentModalComponent, WizardStepsComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, TranslatePipe, PaymentModalComponent, WizardStepsComponent, ProducerIdentityComponent],
   templateUrl: './casting-wizard.component.html',
-  styleUrls: ['../../../../shared/styles/marketplace-page.scss'],
+  styleUrls: ['../../../../shared/styles/marketplace-page.scss', './casting-wizard.component.scss'],
 })
 export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChanges {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly casting = inject(CastingService);
   private readonly auth = inject(AuthService);
@@ -89,79 +71,59 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly stepHeading = viewChild<ElementRef<HTMLElement>>('stepHeading');
+  private readonly posterInput = viewChild<ElementRef<HTMLInputElement>>('posterInput');
 
   readonly stepLabels = [
-    'marketplace.postCasting.stepType',
-    'marketplace.postCasting.stepDetails',
-    'marketplace.postCasting.stepRoles',
-    'marketplace.postCasting.stepPoster',
-    'marketplace.postCasting.stepReview',
-    'marketplace.postCasting.stepResult',
+    'marketplace.postCasting.simpleDetails',
+    'marketplace.postCasting.stepReviewPublish',
   ];
   readonly publicationClass = castingPublicationClass;
-  readonly projectTypes = PROJECT_TYPES;
-  readonly genders: (ActorGender | '')[] = ['', 'female', 'male', 'other'];
 
-  step = signal<CastingWizardStep>('type');
-  type = signal<CastingType>('specific');
+  step = signal<CastingWizardStep>('details');
   callId = signal<number | null>(null);
   call = signal<CastingCall | null>(null);
   loading = signal(false);
   loadError = signal<string | null>(null);
   saving = signal(false);
   saveError = signal<string | null>(null);
-  savedNotice = signal(false);
   me = signal<UserProfile | null>(null);
   quote = signal<ServiceQuote | null>(null);
   quoteError = signal<string | null>(null);
   purchase = signal<ServicePurchase | null>(null);
   checking = signal(false);
   readonly minDeadline = toLocalInput(new Date().toISOString());
-  readonly today = new Date().toISOString().substring(0, 10);
 
   // ── Poster state ────────────────────────────────────────────────────────
   /** URL shown in the preview img — either a server URL or a local object URL. */
   posterPreview = signal<string | null>(null);
+  posterDragOver = signal(false);
   posterUploading = signal(false);
   posterError = signal<string | null>(null);
   /** Object URL created for local preview; must be revoked when done. */
   private posterObjectUrl: string | null = null;
+  private pendingPoster: File | null = null;
+  private legacyDraft: Pick<CastingCallPayload, 'title' | 'description'> | null = null;
 
   details = this.fb.nonNullable.group({
-    title:              ['', [Validators.required, Validators.maxLength(255)]],
-    description:        ['', [Validators.required, Validators.maxLength(5000)]],
-    deadline_at:        ['', [Validators.required, futureDate]],
-    project_type:       ['', Validators.maxLength(100)],
-    genre:              ['', Validators.maxLength(100)],
-    shooting_location:  ['', Validators.maxLength(200)],
-    project_start_date: [''],
-    project_end_date:   [''],
-    availability_notes: [''],
+    deadline_at: ['', [Validators.required, futureDate]],
   });
-
-  requirements = this.fb.nonNullable.group({
-    min_age:           [null as number | null, [Validators.min(0), Validators.max(100)]],
-    max_age:           [null as number | null, [Validators.min(0), Validators.max(100)]],
-    gender_preference: ['' as ActorGender | ''],
-    num_actors:        [null as number | null, [Validators.min(1), Validators.max(999)]],
-    // Physical requirements
-    height_min:        [null as number | null, [Validators.min(50), Validators.max(300)]],
-    height_max:        [null as number | null, [Validators.min(50), Validators.max(300)]],
-    body_type:         ['', Validators.maxLength(100)],
-    complexion:        ['', Validators.maxLength(100)],
-    appearance_notes:  [''],
-    // Skills & languages (comma-separated, split on save)
-    required_skills:   [''],
-    required_languages:[''],
-  });
-
-  roles = new FormArray<FormControl<string>>([this.roleControl()]);
 
   readonly stepIndex = computed(() => STEPS.indexOf(this.step()));
   readonly state = computed(() => {
     const c = this.call();
     return c ? castingPublicationState(c) : null;
   });
+  /**
+   * Correcting a published, still-open call: changes go live on save with no fee. The server lets its
+   * deadline move later once (`deadline_extended_at`); after that the deadline field is locked.
+   */
+  readonly editingLive = computed(() => {
+    const c = this.call();
+    return !!c && c.status === 'published' && castingIsOpen(c);
+  });
+  readonly deadlineExtended = computed(() => !!this.call()?.deadline_extended_at);
+  /** The deadline as loaded, so an unchanged one isn't sent (and doesn't use up the extension). */
+  originalDeadline = '';
 
   private get draftKey(): string {
     return `casting:${this.callId() ?? 'new'}`;
@@ -188,39 +150,16 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
       next: (c) => {
         this.loading.set(false);
         this.call.set(c);
-        // Drafts and rejected calls are edited; everything else shows its status.
-        if (c.status !== 'draft' && c.status !== 'rejected') {
+        // Drafts, rejected calls and open published calls are edited; everything else shows its status.
+        if (c.status !== 'draft' && c.status !== 'rejected' && !this.editingLive()) {
           this.step.set('result');
           return;
         }
-        this.details.patchValue({
-          title: c.title,
-          description: c.description,
-          deadline_at: toLocalInput(c.deadline_at),
-          project_type: c.project_type ?? '',
-          genre: c.genre ?? '',
-          shooting_location: c.shooting_location ?? '',
-          project_start_date: c.project_start_date ?? '',
-          project_end_date: c.project_end_date ?? '',
-          availability_notes: c.availability_notes ?? '',
-        });
-        this.requirements.patchValue({
-          min_age: c.min_age ?? null,
-          max_age: c.max_age ?? null,
-          gender_preference: c.gender_preference ?? '',
-          num_actors: c.num_actors ?? null,
-          height_min: c.height_min ?? null,
-          height_max: c.height_max ?? null,
-          body_type: c.body_type ?? '',
-          complexion: c.complexion ?? '',
-          appearance_notes: c.appearance_notes ?? '',
-          required_skills: (c.required_skills ?? []).join(', '),
-          required_languages: (c.required_languages ?? []).join(', '),
-        });
-        this.setRoles(c.roles);
-        this.type.set(c.roles.length > 1 ? 'various' : 'specific');
+        this.originalDeadline = toLocalInput(c.deadline_at);
+        this.details.patchValue({ deadline_at: toLocalInput(c.deadline_at) });
         if (c.poster_url) this.posterPreview.set(c.poster_url);
         this.restoreDraft();
+        if (this.editingLive()) this.applyLiveDeadlineRules();
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
@@ -231,40 +170,25 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   // ── Steps ──────────────────────────────────────────────────────────────
 
-  chooseType(type: CastingType): void {
-    this.type.set(type);
-    if (type === 'specific' && this.roles.length > 1) {
-      while (this.roles.length > 1) this.roles.removeAt(this.roles.length - 1);
-    }
-    this.persist();
-  }
-
   next(): void {
-    switch (this.step()) {
-      case 'type':
-        this.goTo('details');
-        break;
-      case 'details':
-        this.details.markAllAsTouched();
-        if (this.details.invalid) { this.focusFirstInvalid(); return; }
-        this.goTo('roles');
-        break;
-      case 'roles':
-        this.roles.markAllAsTouched();
-        this.requirements.markAllAsTouched();
-        if (this.roles.invalid || this.requirements.invalid) { this.focusFirstInvalid(); return; }
-        // Auto-save draft to get an ID before the poster step.
-        if (this.callId()) {
-          this.goTo('poster');
-        } else {
-          this.saveDraft(() => this.goTo('poster'));
-        }
-        break;
-      case 'poster':
-        this.goTo('review');
-        this.loadQuote();
-        break;
+    if (this.saving() || this.posterUploading() || this.step() !== 'details') return;
+    this.details.controls.deadline_at.updateValueAndValidity();
+    this.details.markAllAsTouched();
+    if (this.details.invalid) { this.focusFirstInvalid(); return; }
+    if (!this.posterPreview()) {
+      this.posterError.set('marketplace.postCasting.posterRequired');
+      this.posterInput()?.nativeElement.focus();
+      return;
     }
+    if (this.editingLive()) { this.goTo('review'); return; }
+    this.saveDraft(() => {
+      const review = () => {
+        this.goTo('review');
+        if (!this.editingLive()) this.loadQuote();
+      };
+      if (this.pendingPoster) this.uploadPoster(this.pendingPoster, review);
+      else review();
+    });
   }
 
   back(): void {
@@ -276,20 +200,6 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.goTo(step);
   }
 
-  addRole(): void {
-    this.roles.push(this.roleControl());
-    this.persist();
-    if (isPlatformBrowser(this.platformId)) {
-      setTimeout(() => document.getElementById(`cw-role-${this.roles.length - 1}`)?.focus());
-    }
-  }
-
-  removeRole(i: number): void {
-    if (this.roles.length <= 1) return;
-    this.roles.removeAt(i);
-    this.persist();
-  }
-
   // ── Poster ─────────────────────────────────────────────────────────────
 
   onPosterFile(event: Event): void {
@@ -297,6 +207,23 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     if (!file) return;
     (event.target as HTMLInputElement).value = '';
 
+    this.selectPoster(file);
+  }
+
+  onPosterDragOver(event: DragEvent): void {
+    event.preventDefault();
+    if (!this.saving() && !this.posterUploading()) this.posterDragOver.set(true);
+  }
+
+  onPosterDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.posterDragOver.set(false);
+    const file = event.dataTransfer?.files[0];
+    if (file) this.selectPoster(file);
+  }
+
+  private selectPoster(file: File): void {
+    if (this.saving() || this.posterUploading()) return;
     if (!POSTER_ALLOWED_TYPES.has(file.type)) {
       this.posterError.set('marketplace.postCasting.posterBadType');
       return;
@@ -314,6 +241,11 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
       this.posterPreview.set(this.posterObjectUrl);
     }
 
+    this.pendingPoster = file;
+    // Queue replacements until the producer confirms the form.
+  }
+
+  private uploadPoster(file: File, onUploaded?: () => void): void {
     const id = this.callId()!;
     this.posterUploading.set(true);
     this.casting.uploadPoster(id, file).subscribe({
@@ -322,30 +254,12 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
         this.call.set(c);
         this.revokePosterObjectUrl();
         this.posterPreview.set(c.poster_url ?? null);
+        this.pendingPoster = null;
+        onUploaded?.();
       },
       error: (err: HttpErrorResponse) => {
         this.posterUploading.set(false);
-        this.posterPreview.set(this.call()?.poster_url ?? null);
         this.posterError.set(marketplaceErrorMessage(err) ?? 'marketplace.postCasting.posterUploadFailed');
-      },
-    });
-  }
-
-  onRemovePoster(): void {
-    const id = this.callId();
-    if (!id || this.posterUploading()) return;
-    this.posterUploading.set(true);
-    this.posterError.set(null);
-    this.casting.removePoster(id).subscribe({
-      next: (c) => {
-        this.posterUploading.set(false);
-        this.call.set(c);
-        this.revokePosterObjectUrl();
-        this.posterPreview.set(null);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.posterUploading.set(false);
-        this.posterError.set(marketplaceErrorMessage(err) ?? 'marketplace.errors.saveFailed');
       },
     });
   }
@@ -360,32 +274,44 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   // ── Save / pay ─────────────────────────────────────────────────────────
 
   saveDraft(onSaved?: (call: CastingCall) => void): void {
-    if (this.saving()) return;
-    if (this.details.invalid || this.roles.invalid || this.requirements.invalid) {
+    if (this.saving() || this.posterUploading()) return;
+    if (this.details.invalid) {
       this.details.markAllAsTouched();
-      this.roles.markAllAsTouched();
-      this.requirements.markAllAsTouched();
       this.saveError.set('marketplace.postCasting.fixErrors');
       return;
     }
     const payload = this.payload();
     const id = this.callId();
-    const req: Observable<CastingCall> = id ? this.casting.updateCall(id, payload) : this.casting.createCall(payload);
+    const creating = id === null;
+    if (creating && !this.pendingPoster) {
+      this.posterError.set('marketplace.postCasting.posterRequired');
+      return;
+    }
+    const form = new FormData();
+    if (creating && this.pendingPoster) {
+      form.append('poster', this.pendingPoster);
+      form.append('deadline_at', payload.deadline_at!);
+      if (this.legacyDraft?.title) form.append('title', this.legacyDraft.title);
+      if (this.legacyDraft?.description) form.append('description', this.legacyDraft.description);
+    }
+    const req: Observable<CastingCall> = creating ? this.casting.createCall(form) : this.casting.updateCall(id, payload);
     this.saving.set(true);
     this.saveError.set(null);
-    this.savedNotice.set(false);
     req.subscribe({
       next: (call) => {
         this.saving.set(false);
         this.drafts.clear(this.draftKey);
         this.callId.set(call.id);
         this.call.set(call);
+        if (creating) {
+          this.pendingPoster = null;
+          this.revokePosterObjectUrl();
+          this.posterPreview.set(call.poster_url ?? null);
+        }
         this.details.markAsPristine();
-        this.roles.markAsPristine();
-        this.requirements.markAsPristine();
         this.drafts.clear('casting:new');
         if (onSaved) onSaved(call);
-        else this.savedNotice.set(true);
+        else this.toast.success('marketplace.postCasting.draftSaved');
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -398,8 +324,20 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     });
   }
 
-  /** The fee is already paid (a rejected call being corrected): resubmitting needs no new payment. */
+  /** Saves edits to a published call; they are live at once. */
+  saveLiveChanges(): void {
+    this.saveDraft((call) => {
+      this.originalDeadline = toLocalInput(call.deadline_at);
+      const finish = () => { this.goTo('result'); this.toast.success('marketplace.postCasting.changesLive'); };
+      if (this.pendingPoster) this.uploadPoster(this.pendingPoster, finish);
+      else finish();
+    });
+  }
+
+  /** The fee is already paid (deadline moved, or a legacy rejected call): publishing needs no new payment. */
   readonly alreadyPaid = computed(() => this.call()?.payment_status === 'Completed');
+  /** The producer's Full plan covers casting calls: publishing needs no payment. */
+  readonly includedInPlan = computed(() => !!this.quote()?.included);
 
   payAndPublish(): void {
     if (this.purchase() || this.saving()) return;
@@ -410,7 +348,11 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
       return;
     }
     if (this.alreadyPaid()) {
-      this.saveDraft((call) => this.sendForReview(call.id));
+      this.saveDraft((call) => this.publishPaid(call.id));
+      return;
+    }
+    if (this.includedInPlan()) {
+      this.saveDraft((call) => this.publishWith(this.casting.publishWithPlan(call.id)));
       return;
     }
     this.saveDraft((call) => {
@@ -431,10 +373,14 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
     this.refreshState();
   }
 
-  private sendForReview(id: number): void {
+  private publishPaid(id: number): void {
+    this.publishWith(this.casting.submitCall(id));
+  }
+
+  private publishWith(request: Observable<CastingCall>): void {
     this.saving.set(true);
     this.saveError.set(null);
-    this.casting.submitCall(id).subscribe({
+    request.subscribe({
       next: (c) => {
         this.saving.set(false);
         this.call.set(c);
@@ -477,28 +423,12 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
 
   persist(): void {
     if (this.step() === 'result') return;
-    const v = this.details.getRawValue();
-    const r = this.requirements.getRawValue();
-    this.drafts.save<CastingWizardDraft>(this.draftKey, {
-      step: this.step(), type: this.type(),
-      title: v.title, description: v.description, deadline_at: v.deadline_at,
-      project_type: v.project_type, genre: v.genre, shooting_location: v.shooting_location,
-      project_start_date: v.project_start_date, project_end_date: v.project_end_date,
-      availability_notes: v.availability_notes,
-      roles: this.roles.getRawValue(),
-      min_age: r.min_age, max_age: r.max_age,
-      gender_preference: r.gender_preference, num_actors: r.num_actors,
-      height_min: r.height_min, height_max: r.height_max,
-      body_type: r.body_type, complexion: r.complexion,
-      appearance_notes: r.appearance_notes,
-      required_skills: r.required_skills,
-      required_languages: r.required_languages,
-    });
+    this.drafts.save<CastingWizardDraft>(this.draftKey, { ...this.legacyDraft, step: this.step(), kigali: true, ...this.details.getRawValue() });
   }
 
   hasUnsavedChanges(): boolean {
     if (this.step() === 'result' || this.saving() || this.purchase()) return false;
-    return this.details.dirty || this.roles.dirty || this.requirements.dirty;
+    return !!this.pendingPoster || this.details.dirty;
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -509,80 +439,48 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   private restoreDraft(): void {
     const d = this.drafts.load<CastingWizardDraft>(this.draftKey);
     if (!d) return;
+    const legacy = d.roles || d.title;
+    const extra = legacy ? [d.title, ...(d.roles ?? []), d['project_type'], d['genre'], d['shooting_location'],
+      d['project_start_date'], d['project_end_date'], d['availability_notes'], d['appearance_notes'],
+      d['required_skills'], d['required_languages']].filter(v => typeof v === 'string' && v.trim()) : [];
+    if (!this.callId()) {
+      const title = typeof d.title === 'string' ? d.title : '';
+      const description = [typeof d.description === 'string' ? d.description : '', ...extra].filter(Boolean).join('\n\n');
+      this.legacyDraft = { title: title.slice(0, 255), description };
+    }
     this.details.patchValue({
-      title: typeof d.title === 'string' ? d.title : '',
-      description: typeof d.description === 'string' ? d.description : '',
-      deadline_at: typeof d.deadline_at === 'string' ? d.deadline_at : '',
-      project_type: typeof d.project_type === 'string' ? d.project_type : '',
-      genre: typeof d.genre === 'string' ? d.genre : '',
-      shooting_location: typeof d.shooting_location === 'string' ? d.shooting_location : '',
-      project_start_date: typeof d.project_start_date === 'string' ? d.project_start_date : '',
-      project_end_date: typeof d.project_end_date === 'string' ? d.project_end_date : '',
-      availability_notes: typeof d.availability_notes === 'string' ? d.availability_notes : '',
+      deadline_at: typeof d.deadline_at === 'string' && d.deadline_at
+        ? d.kigali ? d.deadline_at : toLocalInput(new Date(d.deadline_at))
+        : '',
     });
-    this.requirements.patchValue({
-      min_age: typeof d.min_age === 'number' ? d.min_age : null,
-      max_age: typeof d.max_age === 'number' ? d.max_age : null,
-      gender_preference: (d.gender_preference as ActorGender | '') ?? '',
-      num_actors: typeof d.num_actors === 'number' ? d.num_actors : null,
-      height_min: typeof d.height_min === 'number' ? d.height_min : null,
-      height_max: typeof d.height_max === 'number' ? d.height_max : null,
-      body_type: typeof d.body_type === 'string' ? d.body_type : '',
-      complexion: typeof d.complexion === 'string' ? d.complexion : '',
-      appearance_notes: typeof d.appearance_notes === 'string' ? d.appearance_notes : '',
-      required_skills: typeof d.required_skills === 'string' ? d.required_skills : '',
-      required_languages: typeof d.required_languages === 'string' ? d.required_languages : '',
-    });
-    if (Array.isArray(d.roles) && d.roles.length) this.setRoles(d.roles.filter((r): r is string => typeof r === 'string'));
-    if (d.type === 'various' || d.type === 'specific') this.type.set(d.type);
-    if (d.step && STEPS.includes(d.step) && d.step !== 'result') this.step.set(d.step);
+    // A local draft cannot retain a selected File; return to the form to reselect the poster.
+    this.step.set('details');
     this.details.markAsDirty();
   }
 
-  private setRoles(values: string[]): void {
-    this.roles.clear();
-    for (const v of values.length ? values : ['']) this.roles.push(this.roleControl(v));
+  private applyLiveDeadlineRules(): void {
+    const deadline = this.details.controls.deadline_at;
+    if (this.deadlineExtended()) {
+      deadline.setValue(this.originalDeadline);
+      deadline.disable();
+    } else {
+      deadline.addValidators(notEarlierThan(this.originalDeadline));
+      deadline.updateValueAndValidity();
+    }
   }
 
-  private roleControl(value = ''): FormControl<string> {
-    return this.fb.nonNullable.control(value, [Validators.required, Validators.maxLength(500), notBlank]);
-  }
-
-  private payload(): CastingCallPayload {
+  private payload(): Partial<CastingCallPayload> {
     const v = this.details.getRawValue();
-    const r = this.requirements.getRawValue();
-    const base: CastingCallPayload = {
-      title: v.title.trim(),
-      description: v.description.trim(),
-      roles: this.roles.getRawValue().map(role => role.trim()).filter(Boolean),
-      deadline_at: new Date(v.deadline_at).toISOString(),
-    };
-    if (v.project_type.trim())        base.project_type = v.project_type.trim();
-    if (v.genre.trim())               base.genre = v.genre.trim();
-    if (v.shooting_location.trim())   base.shooting_location = v.shooting_location.trim();
-    if (v.project_start_date)         base.project_start_date = v.project_start_date;
-    if (v.project_end_date)           base.project_end_date = v.project_end_date;
-    if (v.availability_notes.trim())  base.availability_notes = v.availability_notes.trim();
-    if (r.min_age !== null)           base.min_age = r.min_age;
-    if (r.max_age !== null)           base.max_age = r.max_age;
-    if (r.gender_preference)          base.gender_preference = r.gender_preference;
-    if (r.num_actors !== null)        base.num_actors = r.num_actors;
-    if (r.height_min !== null)        base.height_min = r.height_min;
-    if (r.height_max !== null)        base.height_max = r.height_max;
-    if (r.body_type.trim())           base.body_type = r.body_type.trim();
-    if (r.complexion.trim())          base.complexion = r.complexion.trim();
-    if (r.appearance_notes.trim())    base.appearance_notes = r.appearance_notes.trim();
-    const skills = splitList(r.required_skills);
-    if (skills.length)                base.required_skills = skills;
-    const langs = splitList(r.required_languages);
-    if (langs.length)                 base.required_languages = langs;
+    const base: Partial<CastingCallPayload> = {};
+    if (!this.editingLive() || v.deadline_at !== this.originalDeadline) {
+      base.deadline_at = kigaliInputToIso(v.deadline_at) ?? undefined;
+    }
     return base;
   }
 
   private goTo(step: CastingWizardStep): void {
     this.step.set(step);
     this.saveError.set(null);
-    this.savedNotice.set(false);
     this.persist();
     if (!isPlatformBrowser(this.platformId)) return;
     setTimeout(() => this.stepHeading()?.nativeElement.focus());
@@ -596,12 +494,4 @@ export class CastingWizardComponent implements OnInit, OnDestroy, HasUnsavedChan
   toMyCastings(): void {
     void this.router.navigate(['/producer/casting']);
   }
-}
-
-function notBlank(control: AbstractControl<string>): ValidationErrors | null {
-  return (control.value ?? '').trim() ? null : { required: true };
-}
-
-function splitList(value: string): string[] {
-  return value.split(',').map(v => v.trim()).filter(Boolean);
 }

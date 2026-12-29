@@ -1,0 +1,17 @@
+<button #trigger type="button" class="menu-trigger rounded-lg hover:bg-[#27272a]"
+  [id]="menuId() + '-trigger'" [attr.aria-label]="label()" aria-haspopup="menu"
+  [attr.aria-expanded]="isOpen()" [attr.aria-controls]="menuId()"
+  (click)="toggle($event)" (keydown)="triggerKey($event)">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/>
+  </svg>
+</button>
+<div #menu popover="auto" role="menu" class="action-menu bg-[#18181b] border border-[#27272a] rounded-xl p-1"
+  [id]="menuId()" [attr.aria-labelledby]="menuId() + '-trigger'" (toggle)="syncOpen($event)" (keydown)="menuKey($event)">
+  @for (item of items(); track item.id) {
+    <button type="button" role="menuitem" tabindex="-1" class="menu-item hover:bg-[#27272a]"
+      [class.destructive]="item.danger" [disabled]="item.disabled" (click)="choose(item, $event)">
+      {{ item.label | translate }}
+    </button>
+  }
+</div>

@@ -1,5 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AdminPermissionState } from '../../../core/access/admin-permission-state';
+import { canOpenAdminRoute } from '../../../core/access/admin-access';
 import { TranslatePipe } from '@ngx-translate/core';
 
 export interface AdminSectionTab {
@@ -8,6 +10,7 @@ export interface AdminSectionTab {
   /** When true, only the exact path matches (default: prefix match). */
   exact?: boolean;
   badge?: number;
+  ignoreQueryParams?: boolean;
 }
 
 /**
@@ -20,11 +23,12 @@ export interface AdminSectionTab {
   imports: [RouterLink, RouterLinkActive, TranslatePipe],
   template: `
     <nav class="ast-bar" [attr.aria-label]="ariaLabel | translate">
-      @for (tab of tabs; track tab.path) {
+      @for (tab of visibleTabs; track tab.path) {
         <a class="ast-tab"
            [routerLink]="tab.path"
            routerLinkActive="ast-tab--active"
-           [routerLinkActiveOptions]="{ exact: !!tab.exact }">
+           ariaCurrentWhenActive="page"
+           [routerLinkActiveOptions]="tab.ignoreQueryParams ? { paths: tab.exact ? 'exact' : 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } : { exact: !!tab.exact }">
           {{ tab.labelKey | translate }}
           @if (tab.badge) {
             <span class="ast-badge">{{ tab.badge }}</span>
@@ -34,9 +38,9 @@ export interface AdminSectionTab {
     </nav>
   `,
   styles: [`
-    $gold:   #C5A253;
+    $gold:   var(--ik-gold);
     $border: #2a2a2a;
-    $muted:  #777;
+    $muted:  #aaa;
     $surface: #141414;
 
     .ast-bar {
@@ -66,7 +70,7 @@ export interface AdminSectionTab {
       &:hover { color: #e0e0e0; }
 
       &.ast-tab--active {
-        color: #fff;
+        color: $gold;
         border-bottom-color: $gold;
         font-weight: 600;
       }
@@ -96,4 +100,9 @@ export interface AdminSectionTab {
 export class AdminSectionTabsComponent {
   @Input() tabs: AdminSectionTab[] = [];
   @Input() ariaLabel = 'admin.layout.sectionTabs';
+  private readonly auth = inject(AdminPermissionState);
+
+  get visibleTabs(): AdminSectionTab[] {
+    return this.tabs.filter(tab => canOpenAdminRoute(tab.path, this.auth.permissions()));
+  }
 }

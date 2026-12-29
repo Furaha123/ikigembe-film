@@ -20,4 +20,4 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /verify-email
 
-Sitemap: https://ikigembe.com/sitemap.xml
+Sitemap: https://ikigembefilmarts.rw/sitemap.xml

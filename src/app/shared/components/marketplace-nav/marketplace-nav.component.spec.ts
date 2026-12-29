@@ -21,15 +21,15 @@ describe('MarketplaceNavComponent', () => {
   };
 
   it('shows viewers the actor tabs', () => {
-    expect(render(marketplaceUser('Viewer')).links).toEqual(['/casting', '/actor/applications', '/actor/profile', '/actor/videos']);
+    expect(render(marketplaceUser('Viewer')).links).toEqual(['/casting', '/actor/applications', '/actor/profile', '/actor/videos', '/actor/membership']);
   });
 
   it('shows producers the producer tabs', () => {
-    expect(render(marketplaceUser('Producer')).links).toEqual(['/casting', '/producer/actors', '/producer/shortlist', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access']);
+    expect(render(marketplaceUser('Producer')).links).toEqual(['/casting', '/producer/actors', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access']);
   });
 
-  it('shows admins no tabs', () => {
-    expect(render(marketplaceUser('Admin')).links).toEqual([]);
+  it('shows admins the public casting tab only', () => {
+    expect(render(marketplaceUser('Admin')).links).toEqual(['/casting']);
   });
 
   it('tells a suspended producer why the tabs are missing', () => {

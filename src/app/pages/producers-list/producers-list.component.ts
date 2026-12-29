@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal, PLATFORM_ID } from '@angular/core';
+import { ProfileAvatarComponent } from '../../shared/components/profile-avatar.component';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -12,27 +13,26 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'app-producers-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, HeaderComponent, FooterComponent, TranslatePipe],
+  imports: [ProfileAvatarComponent, CommonModule, RouterLink, FormsModule, HeaderComponent, FooterComponent, TranslatePipe],
   templateUrl: './producers-list.component.html',
   styleUrls: ['./producers-list.component.scss']
 })
 export class ProducersListComponent implements OnInit {
   private readonly movieService = inject(MovieService);
   private readonly seo          = inject(SeoService);
-  readonly platformId           = inject(PLATFORM_ID);
 
   allProducers = signal<ProducerSummary[]>([]);
   loading      = signal(true);
   error        = signal('');
-  searchQuery  = '';
+  searchQuery  = signal('');
 
   readonly skeletons = Array(12).fill(0);
 
-  get filteredProducers(): ProducerSummary[] {
-    const q = this.searchQuery.toLowerCase().trim();
-    if (!q) return this.allProducers();
-    return this.allProducers().filter(p => p.name.toLowerCase().includes(q));
-  }
+  readonly filteredProducers = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const producers = this.allProducers();
+    return query ? producers.filter(p => p.name.toLowerCase().includes(query)) : producers;
+  });
 
   ngOnInit() {
     this.seo.setTranslated({ titleKey: 'producersPage.list.seoTitle', descriptionKey: 'producersPage.list.seoDescription' });

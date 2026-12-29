@@ -12,6 +12,8 @@ import { FooterComponent } from '../../../core/components/footer/footer.componen
 import { MARKETPLACE_SESSION } from '../../../core/access/marketplace-access.service';
 import { MarketplaceUser } from '../../../core/access/marketplace-access';
 import { marketplaceUser, provideMarketplaceUser } from '../../../shared/testing/marketplace-session';
+import { AdSlotComponent } from '../../../shared/components/ad-slot/ad-slot.component';
+import { AnalyticsService } from '../../../core/services/analytics.service';
 import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 
 @Component({ selector: 'app-header', template: '' })
@@ -21,9 +23,17 @@ class FooterStubComponent {}
 @Component({ selector: 'app-report-button', template: '' })
 class ReportButtonStubComponent { @Input() targetType = ''; @Input() targetId = 0; @Input() label = ''; }
 
+@Component({ selector: 'app-ad-slot', template: '' })
+class AdSlotStubComponent { @Input() placement = ''; }
+
 const PROFILE = { stage_name: 'Aline', date_of_birth: '2000-01-01', gender: 'female', location: 'Kigali', contact_phone: '0788', contact_email: 'a@b.rw' } as ActorProfile;
-const VIDEO = { id: 7, title: 'Monologue', status: 'approved' } as ActorVideo;
+const VIDEO = { id: 7, title: 'Monologue', status: 'approved', video_url: 'https://video.test/reel' } as ActorVideo;
 const APPLICATION = { id: 3, casting_call_id: 1, status: 'submitted', created_at: '2030-01-01T00:00:00Z' } as CastingApplication;
+
+const memberStatus = (active: boolean) => ({
+  actor: { active, expires_at: active ? '2030-01-01T00:00:00Z' : null },
+  producer: { plan: null, expires_at: null, can_view_directory: false, casting_included: false, legacy_search_until: null },
+});
 
 describe('CastingCallDetailComponent', () => {
   let api: jasmine.SpyObj<ActorMarketplaceService>;
@@ -35,7 +45,8 @@ describe('CastingCallDetailComponent', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
-    api = jasmine.createSpyObj('ActorMarketplaceService', ['getCastingCall', 'getMyVideos', 'getProfile', 'getMyApplications', 'apply']);
+    api = jasmine.createSpyObj('ActorMarketplaceService', ['getCastingCall', 'getMyVideos', 'getProfile', 'getMyApplications', 'apply', 'getMembership']);
+    api.getMembership.and.returnValue(of(memberStatus(true)));
     api.getMyVideos.and.returnValue(of([VIDEO]));
     api.getProfile.and.returnValue(of(PROFILE));
     api.getMyApplications.and.returnValue(of([]));
@@ -45,12 +56,13 @@ describe('CastingCallDetailComponent', () => {
         provideRouter([]), provideTranslateService(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
         { provide: ActorMarketplaceService, useValue: api },
+        { provide: AnalyticsService, useValue: jasmine.createSpyObj('AnalyticsService', ['track']) },
         provideMarketplaceUser(marketplaceUser('Viewer')),
       ],
     });
     TestBed.overrideComponent(CastingCallDetailComponent, {
-      remove: { imports: [HeaderComponent, FooterComponent, ReportButtonComponent] },
-      add: { imports: [HeaderStubComponent, FooterStubComponent, ReportButtonStubComponent] },
+      remove: { imports: [HeaderComponent, FooterComponent, ReportButtonComponent, AdSlotComponent] },
+      add: { imports: [HeaderStubComponent, FooterStubComponent, ReportButtonStubComponent, AdSlotStubComponent] },
     });
   });
   afterEach(() => sessionStorage.clear());
@@ -104,6 +116,14 @@ describe('CastingCallDetailComponent', () => {
     click('marketplace.wizard.edit');
     expect(el().querySelector<HTMLTextAreaElement>('#apply-note')!.value).toBe('Pick me');
     expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeTrue();
+  });
+
+  it('requires an eligible selection before review', () => {
+    api.getMyVideos.and.returnValue(of([{ ...VIDEO, video_url: null }]));
+    open('published');
+    click('marketplace.casting.apply');
+    expect(button('marketplace.apply.review')!.disabled).toBeTrue();
+    expect(el().querySelector('a[href="/actor/talent/new"]')).not.toBeNull();
   });
 
   it('submits once, ignoring repeated clicks, and confirms only after the server answers', () => {
@@ -166,6 +186,14 @@ describe('CastingCallDetailComponent', () => {
     api.getProfile.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     open('published');
     expect(el().textContent).toContain('marketplace.apply.profileNeeded');
+    expect(button('marketplace.casting.apply')).toBeUndefined();
+  });
+
+  it('sends a non-member to the membership page instead of the application', () => {
+    api.getMembership.and.returnValue(of(memberStatus(false)));
+    open('published');
+    expect(el().textContent).toContain('marketplace.apply.membershipNeeded');
+    expect(el().querySelector('a[href="/actor/membership"]')).not.toBeNull();
     expect(button('marketplace.casting.apply')).toBeUndefined();
   });
 

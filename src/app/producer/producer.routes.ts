@@ -1,8 +1,14 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { RedirectFunction, Router, Routes } from '@angular/router';
 import { producerGuard, readyProducerGuard } from './guards/producer.guard';
 import { marketplaceGuard, marketplaceRoute } from '../core/access/marketplace.guard';
 import { unsavedChangesGuard } from '../core/guards/unsaved-changes.guard';
 import { ProducerLayoutComponent } from './layout/producer-layout.component';
+
+/** Keep legacy finance URLs on the billing tab, including any deep-link parameters. */
+const billingRedirect: RedirectFunction = ({ queryParams }) => inject(Router).createUrlTree(
+  ['/producer/settings'], { queryParams: { ...queryParams, tab: 'billing' } },
+);
 
 export const producerRoutes: Routes = [
   {
@@ -35,19 +41,26 @@ export const producerRoutes: Routes = [
       },
       {
         path: 'wallet',
-        loadComponent: () => import('./pages/wallet/producer-wallet.component').then(m => m.ProducerWalletComponent),
+        redirectTo: billingRedirect,
+        pathMatch: 'full',
       },
       {
         path: 'statements',
-        loadComponent: () => import('./pages/statements/producer-statements.component').then(m => m.ProducerStatementsComponent),
+        redirectTo: billingRedirect,
+        pathMatch: 'full',
       },
       {
         path: 'withdrawals',
-        loadComponent: () => import('./pages/withdrawals/producer-withdrawals.component').then(m => m.ProducerWithdrawalsComponent),
+        redirectTo: billingRedirect,
+        pathMatch: 'full',
       },
       {
         path: 'contracts',
         loadComponent: () => import('./pages/contracts/producer-contracts.component').then(m => m.ProducerContractsComponent),
+      },
+      {
+        path: 'contracts/signed/:id',
+        loadComponent: () => import('./pages/contracts/signed-contract.component').then(m => m.SignedContractComponent),
       },
       {
         path: 'casting',
@@ -90,13 +103,7 @@ export const producerRoutes: Routes = [
       {
         path: 'actors',
         canActivate: [marketplaceGuard],
-        data: marketplaceRoute('find-actors', { tab: 'search' }),
-        loadComponent: () => import('./pages/actors/actor-directory.component').then(m => m.ActorDirectoryComponent),
-      },
-      {
-        path: 'shortlist',
-        canActivate: [marketplaceGuard],
-        data: marketplaceRoute('shortlist', { tab: 'shortlist' }),
+        data: marketplaceRoute('find-actors'),
         loadComponent: () => import('./pages/actors/actor-directory.component').then(m => m.ActorDirectoryComponent),
       },
       {

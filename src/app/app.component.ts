@@ -1,14 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { afterNextRender, Component, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AnalyticsService } from './core/services/analytics.service';
+import { AuthService } from './core/services/auth.service';
 import { LanguageService } from './core/services/language.service';
 import { SeoService } from './core/services/seo.service';
 import { DOCUMENT } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DemoBannerComponent } from './core/components/demo-banner/demo-banner.component';
+import { EmailVerificationBannerComponent } from './core/components/email-verification-banner/email-verification-banner.component';
+import { ToastComponent } from './shared/components/toast/toast.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, TranslatePipe],
+  imports: [RouterOutlet, TranslatePipe, DemoBannerComponent, EmailVerificationBannerComponent, ToastComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
@@ -33,5 +37,9 @@ export class AppComponent {
     inject(LanguageService);
     inject(SeoService);
     inject(AnalyticsService).start(inject(Router));
+    const auth = inject(AuthService);
+    afterNextRender(() => {
+      if (auth.isLoggedIn() && auth.isAdmin()) auth.syncProfile().subscribe();
+    });
   }
 }

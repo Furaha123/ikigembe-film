@@ -3,8 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
-import { AdminCmsAdsComponent, endsAfterStarts } from './admin-cms-ads.component';
+import { of, throwError, Subject } from 'rxjs';
+import { AdminCmsAdsComponent, endsAfterStarts, MAX_BANNER_BYTES } from './admin-cms-ads.component';
 import { AdminCmsPagesComponent, SLUG_PATTERN } from './admin-cms-pages.component';
 import { AdminCmsService } from '../../services/admin-cms.service';
 import { AdminAd } from '../../../shared/models/cms.interface';
@@ -35,7 +35,7 @@ describe('Admin CMS screens', () => {
 
   beforeEach(() => {
     cms = jasmine.createSpyObj<AdminCmsService>('AdminCmsService', [
-      'listPages', 'createPage', 'updatePage', 'deletePage', 'listAds', 'createAd', 'updateAd', 'deleteAd',
+      'listPages', 'createPage', 'updatePage', 'deletePage', 'listAds', 'createAd', 'updateAd', 'setAdActive', 'deleteAd',
     ]);
     cms.listPages.and.returnValue(of([]));
     cms.listAds.and.returnValue(of([AD]));
@@ -57,13 +57,13 @@ describe('Admin CMS screens', () => {
     });
 
     it('rejects an invalid slug client-side', () => {
-      c.form.setValue({ slug: 'Terms Page', title: 'Terms', body: '', is_published: true });
+      c.form.patchValue({ slug: 'Terms Page', title: 'Terms', body: '', is_published: true });
       c.save();
       expect(cms.createPage).not.toHaveBeenCalled();
     });
 
     it('preview renders with the same component as the public page (sanitized)', () => {
-      c.form.setValue({ slug: 'about', title: 'About', body: '<h2>Hi</h2><script>x()</script>', is_published: false });
+      c.form.patchValue({ slug: 'about', title: 'About', body: '<h2>Hi</h2><script>x()</script>', is_published: false });
       c.preview.set(true);
       fixture.detectChanges();
       const preview = fixture.nativeElement.querySelector('.cms-preview app-cms-page-body') as HTMLElement;
@@ -76,7 +76,7 @@ describe('Admin CMS screens', () => {
       cms.createPage.and.returnValue(throwError(() => new HttpErrorResponse({
         status: 400, error: { slug: ['cms page with this slug already exists.'] },
       })));
-      c.form.setValue({ slug: 'terms', title: 'Terms', body: '<p>x</p>', is_published: true });
+      c.form.patchValue({ slug: 'terms', title: 'Terms', body: '<p>x</p>', is_published: true });
       c.save();
       fixture.detectChanges();
       expect(cms.createPage).toHaveBeenCalledOnceWith({ slug: 'terms', title: 'Terms', body: '<p>x</p>', is_published: true });
@@ -87,7 +87,7 @@ describe('Admin CMS screens', () => {
   describe('ads', () => {
     let fixture: ComponentFixture<AdminCmsAdsComponent>;
     let c: AdminCmsAdsComponent;
-    const valid = { name: 'MTN', target_url: 'https://mtn.rw', placement: 'sidebar' as const, starts_at: '2026-10-01T09:00', ends_at: '2026-10-31T09:00', is_active: true, priority: 1 };
+    const valid = { name: 'MTN', target_url: 'https://mtn.rw', placements: ['sidebar' as const], is_draft: false, starts_at: '2026-10-01T09:00', ends_at: '2026-10-31T09:00', is_active: true, priority: 1 };
 
     beforeEach(() => {
       fixture = TestBed.createComponent(AdminCmsAdsComponent);
@@ -105,7 +105,7 @@ describe('Admin CMS screens', () => {
     it('blocks ends_at <= starts_at client-side', () => {
       c.openNew();
       c.creative.set(new File(['i'], 'a.png', { type: 'image/png' }));
-      c.form.setValue({ ...valid, ends_at: '2026-09-01T09:00' });
+      c.form.patchValue({ ...valid, ends_at: '2026-09-01T09:00' });
       c.save();
       fixture.detectChanges();
       expect(cms.createAd).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe('Admin CMS screens', () => {
 
     it('requires a creative image on create', () => {
       c.openNew();
-      c.form.setValue(valid);
+      c.form.patchValue(valid);
       c.save();
       expect(cms.createAd).not.toHaveBeenCalled();
       expect(c.creativeError()).toBe('admin.cms.creativeRequired');
@@ -125,13 +125,13 @@ describe('Admin CMS screens', () => {
       c.openNew();
       const file = new File(['i'], 'a.png', { type: 'image/png' });
       c.creative.set(file);
-      c.form.setValue(valid);
+      c.form.patchValue(valid);
       c.save();
       expect(cms.createAd).toHaveBeenCalledOnceWith(jasmine.objectContaining({
         name: 'MTN', placement: 'sidebar', creative: file,
-        starts_at: new Date('2026-10-01T09:00').toISOString(),
-        ends_at: new Date('2026-10-31T09:00').toISOString(),
-      }));
+        starts_at: new Date('2026-10-01T09:00+02:00').toISOString(),
+        ends_at: new Date('2026-10-31T09:00+02:00').toISOString(),
+      }), jasmine.any(Function));
       expect(cms.listAds).toHaveBeenCalledTimes(2);
     });
 
@@ -139,7 +139,114 @@ describe('Admin CMS screens', () => {
       cms.updateAd.and.returnValue(of(AD));
       c.edit(AD);
       c.save();
-      expect(cms.updateAd).toHaveBeenCalledOnceWith(4, jasmine.objectContaining({ creative: null }));
+      expect(cms.updateAd).toHaveBeenCalledOnceWith(4, jasmine.objectContaining({ creative: null }), jasmine.any(Function));
     });
+    it('rejects unsupported, empty and oversized banners before decoding', async () => {
+      c.openNew();
+      await c.selectCreative(new File(['svg'], 'banner.svg', { type: 'image/svg+xml' }));
+      expect(c.creativeError()).toBe('admin.cms.adMediaTypeError');
+      await c.selectCreative(new File([], 'empty.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.adImageLimit');
+      await c.selectCreative(new File([new Uint8Array(MAX_BANNER_BYTES + 1)], 'big.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.adImageLimit');
+      expect(c.creative()).toBeNull();
+    });
+
+    it('previews a decoded banner with dimensions and releases the preview on close', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.resolveTo();
+      spyOnProperty(HTMLImageElement.prototype, 'naturalWidth', 'get').and.returnValue(1200);
+      spyOnProperty(HTMLImageElement.prototype, 'naturalHeight', 'get').and.returnValue(400);
+      const revoke = spyOn(URL, 'revokeObjectURL').and.callThrough();
+      c.openNew();
+      const file = new File(['image'], 'banner.webp', { type: 'image/webp' });
+      await c.selectCreative(file);
+      fixture.detectChanges();
+      const url = c.previewUrl();
+      expect(c.creative()).toBe(file);
+      expect(c.dimensions()).toEqual({ width: 1200, height: 400 });
+      expect(c.creativeError()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.banner-preview figcaption').textContent).toContain('3.00:1');
+      expect(fixture.nativeElement.querySelector('.banner-preview img').getAttribute('src')).toBe(url);
+      c.closeEditor();
+      expect(revoke).toHaveBeenCalledWith(url!);
+      expect(c.validating()).toBeFalse();
+    });
+
+    it('accepts portrait, square and wide creatives within the dimension limits', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.resolveTo();
+      const width = spyOnProperty(HTMLImageElement.prototype, 'naturalWidth', 'get');
+      spyOnProperty(HTMLImageElement.prototype, 'naturalHeight', 'get').and.returnValue(400);
+      c.edit(AD);
+      for (const pixels of [200, 400, 1600]) {
+        width.and.returnValue(pixels);
+        await c.selectCreative(new File(['image'], 'banner.png', { type: 'image/png' }));
+        expect(c.creativeError()).toBeNull();
+        expect(c.previewUrl()).toContain('blob:');
+      }
+      width.and.returnValue(4097);
+      await c.selectCreative(new File(['image'], 'oversized.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.adMediaInvalid');
+      expect(c.previewUrl()).toBe(AD.creative_url);
+    });
+
+    it('rejects corrupt images and keeps an existing banner when replacement is cleared', async () => {
+      spyOn(HTMLImageElement.prototype, 'decode').and.rejectWith(new Error('Corrupt'));
+      c.edit(AD);
+      await c.selectCreative(new File(['invalid'], 'broken.png', { type: 'image/png' }));
+      expect(c.creativeError()).toBe('admin.cms.adMediaInvalid');
+      expect(c.previewUrl()).toBe(AD.creative_url);
+      c.clearCreative();
+      expect(c.creativeError()).toBeNull();
+      expect(c.creative()).toBeNull();
+    });
+
+    it('discards a preview that finishes decoding after the editor closes', async () => {
+      let finish!: () => void;
+      spyOn(HTMLImageElement.prototype, 'decode').and.returnValue(new Promise<void>(resolve => { finish = resolve; }));
+      const revoke = spyOn(URL, 'revokeObjectURL').and.callThrough();
+      c.openNew();
+      const pending = c.selectCreative(new File(['image'], 'banner.png', { type: 'image/png' }));
+      expect(c.validating()).toBeTrue();
+      c.closeEditor(); finish(); await pending;
+      expect(c.creative()).toBeNull();
+      expect(c.previewUrl()).toBeNull();
+      expect(revoke).toHaveBeenCalled();
+    });
+
+    it('rejects blank titles and unsafe destinations', () => {
+      c.openNew();
+      c.creative.set(new File(['i'], 'a.png', { type: 'image/png' }));
+      c.form.patchValue({ ...valid, name: '   ', target_url: 'javascript:alert(1)' });
+      c.save();
+      expect(cms.createAd).not.toHaveBeenCalled();
+      expect(c.invalid('name')).toBeTrue();
+      expect(c.invalid('target_url')).toBeTrue();
+    });
+
+    it('locks the editor and prevents duplicate saves while uploading', () => {
+      const pending = new Subject<AdminAd>();
+      cms.createAd.and.returnValue(pending);
+      c.openNew(); c.form.patchValue(valid);
+      c.creative.set(new File(['i'], 'a.png', { type: 'image/png' }));
+      c.save(); c.save(); c.closeEditor();
+      expect(cms.createAd).toHaveBeenCalledTimes(1);
+      expect(c.saving()).toBeTrue();
+      expect(c.editorOpen()).toBeTrue();
+      pending.next(AD); pending.complete();
+      expect(c.editorOpen()).toBeFalse();
+      expect(c.saving()).toBeFalse();
+    });
+
+    it('updates status only after the server accepts the change', () => {
+      const pending = new Subject<AdminAd>();
+      cms.setAdActive.and.returnValue(pending);
+      c.toggleActive(AD); c.toggleActive(AD);
+      expect(cms.setAdActive).toHaveBeenCalledOnceWith(AD.id, false);
+      expect(c.ads()[0].is_active).toBeTrue();
+      pending.next({ ...AD, is_active: false }); pending.complete();
+      expect(c.ads()[0].is_active).toBeFalse();
+      expect(c.busyAd()).toBeNull();
+    });
+
   });
 });

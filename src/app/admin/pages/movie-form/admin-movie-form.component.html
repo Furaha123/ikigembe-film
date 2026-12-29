@@ -47,15 +47,66 @@
         </div>
         <div class="field">
           <label for="f-producer">{{ 'admin.movieForm.producer' | translate }}</label>
-          <select id="f-producer" formControlName="producer" aria-describedby="f-producer-hint">
-            <option value="">{{ 'admin.movieForm.selectProducer' | translate }}</option>
+          <select id="f-producer" formControlName="producer" aria-describedby="f-producer-hint" [attr.aria-busy]="producersLoading()">
+            <option value="">{{ (producersLoading() ? 'marketplace.common.loading' : 'admin.movieForm.selectProducer') | translate }}</option>
             @for (p of producers(); track p.id) {
               <option [value]="p.id">{{ p.name }}@if (p.studio_name) { ({{ p.studio_name }}) }</option>
             }
           </select>
           <span id="f-producer-hint" class="hint">{{ 'admin.movieForm.producerHint' | translate }}</span>
+          @if (producersLoadFailed()) {
+            <p class="field-error" role="alert">{{ 'marketplace.errors.loadFailed' | translate }}</p>
+            <button type="button" (click)="loadProducerOptions()">{{ 'marketplace.common.retry' | translate }}</button>
+          }
         </div>
       </div>
+    </section>
+
+    <section class="form-section arrangement-section bg-[#18181b] border border-[#27272a] rounded-2xl p-6" aria-labelledby="arrangement-title">
+      <h2 class="section-title" id="arrangement-title">{{ 'productionArrangement.title' | translate }}</h2>
+      <div class="form-row">
+        <div class="field">
+          <label for="f-arrangement">{{ 'productionArrangement.title' | translate }}</label>
+          <select id="f-arrangement" formControlName="production_arrangement" #arrangementSelect (change)="selectArrangement(arrangementSelect.value)" aria-describedby="arrangement-hint">
+            @if (isEditMode()) { <option value="preserve">{{ 'productionArrangement.preserve' | translate }}</option> }
+            <option value="producer_produced">{{ 'productionArrangement.producer' | translate }}</option>
+            <option value="ikigembe_produced">{{ 'productionArrangement.ikigembe' | translate }}</option>
+          </select>
+          <span class="hint" id="arrangement-hint">{{ 'productionArrangement.hint' | translate }}</span>
+        </div>
+        <div class="split-preview" role="status" aria-live="polite">
+          <span>{{ 'productionArrangement.producerShare' | translate }} <strong>{{ selectedPercentages().producer }}%</strong></span>
+          <span>Ikigembe <strong>{{ selectedPercentages().platform }}%</strong></span>
+          @for (party of arrangement() === 'preserve' ? (productionTerms()?.other_parties ?? []) : []; track $index) {
+            <span>{{ party.name }} <strong>{{ party.percentage }}%</strong></span>
+          }
+        </div>
+      </div>
+      @if (productionTerms()?.effective_from; as effective) {
+        <p class="hint">{{ 'productionArrangement.latestEffective' | translate }} {{ effective | date:'medium' }}</p>
+      }
+      @if (arrangement() !== 'preserve') {
+        <div class="field">
+          <label for="f-arrangement-effective">{{ 'productionArrangement.effective' | translate }}</label>
+          <input id="f-arrangement-effective" type="datetime-local" formControlName="arrangement_effective_from"
+                 [min]="minimumArrangementDateTime" aria-describedby="arrangement-date-hint"
+                 [attr.aria-invalid]="form.controls.arrangement_effective_from.hasError('pastDate') || null"
+                 [class.arrangement-date-invalid]="form.controls.arrangement_effective_from.hasError('pastDate')" />
+          <span id="arrangement-date-hint" class="arrangement-date-help text-xs text-zinc-400"
+                [class.arrangement-date-help--warning]="form.controls.arrangement_effective_from.hasError('pastDate')"
+                aria-live="polite">
+            {{ (form.controls.arrangement_effective_from.hasError('pastDate')
+              ? 'productionArrangement.effectivePast'
+              : 'productionArrangement.effectiveHint') | translate }}
+          </span>
+        </div>
+        @if (productionTerms()?.arrangement === 'custom') {
+          <label class="custom-agreement-warning" for="f-replace-agreement">
+            <input id="f-replace-agreement" type="checkbox" formControlName="replace_custom_agreement" />
+            <span>{{ 'productionArrangement.confirmReplacement' | translate }}</span>
+          </label>
+        }
+      }
     </section>
 
     <!-- ─── Media Files ─── -->
@@ -125,6 +176,9 @@
               {{ (f === 'video' ? 'admin.movieForm.video' : 'admin.movieForm.trailer') | translate }}
               @if (f === 'video' && !isEditMode()) { <span class="req">*</span> }
               <span class="hint">{{ (f === 'trailer' ? 'admin.movieForm.optional' : (isEditMode() ? 'admin.movieForm.keepCurrent' : 'admin.movieForm.videoHint')) | translate }}</span>
+              @if (f === 'video') {
+                <span class="hint">{{ 'producerUi.upload.rules.duration' | translate }}</span>
+              }
             </label>
 
             @if (!up.file) {
@@ -146,7 +200,7 @@
                          [attr.aria-label]="'admin.movieForm.uploading' | translate">
                       <div [style.width.%]="up.pct"></div>
                     </div>
-                    <span class="file-size" aria-live="polite">{{ 'admin.movieForm.uploading' | translate }} {{ up.pct }}%</span>
+                    <span class="file-size" aria-live="polite">@if (f === 'video' && up.pct === 100) { {{ 'uploadErrors.verifyingFilm' | translate }} } @else { {{ 'admin.movieForm.uploading' | translate }} {{ up.pct }}% }</span>
                   }
                 </div>
                 @if (up.error) {
@@ -174,6 +228,13 @@
           <label for="f-price">{{ 'admin.movieForm.price' | translate }}</label>
           <input id="f-price" type="number" formControlName="price" min="1" step="1" aria-describedby="f-price-hint" />
           <span id="f-price-hint" class="hint">{{ 'admin.movieForm.priceHint' | translate }}</span>
+          @if (defaultFilmPrice(); as price) {
+            <span class="hint">{{ 'admin.movieForm.platformDefaultPrice' | translate: { price: (price | number) } }}</span>
+          }
+          @if (priceLoadFailed()) {
+            <span class="field-error" role="alert">{{ 'admin.movieForm.priceLoadFailed' | translate }}</span>
+            <button type="button" (click)="loadDefaultFilmPrice()">{{ 'admin.contractsPage.refresh' | translate }}</button>
+          }
           @if (form.get('price')?.invalid && form.get('price')?.touched) {
             <span class="field-error" role="alert">{{ 'admin.movieForm.errors.priceMin' | translate }}</span>
           }
@@ -203,11 +264,26 @@
           <label for="f-cast">{{ 'admin.movieForm.cast' | translate }} <span class="hint">{{ 'admin.movieForm.commaSeparated' | translate }}</span></label>
           <input id="f-cast" type="text" formControlName="cast" [placeholder]="'admin.movieForm.castPlaceholder' | translate" />
         </div>
-        <div class="field">
-          <label for="f-genres">{{ 'admin.movieForm.genres' | translate }} <span class="hint">{{ 'admin.movieForm.commaSeparated' | translate }}</span></label>
-          <input id="f-genres" type="text" formControlName="genres" [placeholder]="'admin.movieForm.genresPlaceholder' | translate" />
-        </div>
       </div>
+      <fieldset class="field genre-picker">
+        <legend>{{ 'admin.movieForm.genres' | translate }} <span class="hint">{{ 'admin.movieForm.genresHint' | translate }}</span></legend>
+        @if (genresError()) {
+          <p class="field-error" role="alert">
+            {{ 'admin.movieForm.genresLoadError' | translate }}
+            <button type="button" class="link-btn" (click)="loadGenreOptions()">{{ 'admin.movieForm.retry' | translate }}</button>
+          </p>
+        }
+        <div class="genre-chips">
+          @for (g of genreChoices(); track g.name) {
+            <button type="button" class="genre-chip" [class.selected]="isGenreSelected(g.name)" [class.inactive]="g.inactive"
+                    [attr.aria-pressed]="isGenreSelected(g.name)" (click)="toggleGenre(g.name)">
+              {{ g.name }}@if (g.inactive) { <span class="hint">({{ 'admin.movieForm.genreInactive' | translate }})</span> }
+            </button>
+          } @empty {
+            @if (!genresError()) { <span class="hint">{{ 'admin.movieForm.noGenres' | translate }}</span> }
+          }
+        </div>
+      </fieldset>
     </section>
 
     <!-- ─── Settings ─── -->
@@ -237,6 +313,11 @@
     <!-- ─── Actions ─── -->
     <div class="form-actions">
       <button type="button" class="btn neutral" (click)="cancel()" [disabled]="isSaving()">{{ 'admin.movieForm.cancel' | translate }}</button>
+      @if (!isEditMode()) {
+        <button type="button" class="btn neutral" (click)="save(true)" [disabled]="isSaving() || uploading()">
+          {{ 'admin.movieForm.saveDraft' | translate }}
+        </button>
+      }
       <button type="submit" class="btn gold" [disabled]="isSaving() || uploading()">
         {{ (isSaving() ? 'admin.movieForm.saving' : uploading() ? 'admin.movieForm.waitUpload' : (isEditMode() ? 'admin.movieForm.saveChanges' : 'admin.movieForm.publish')) | translate }}
       </button>

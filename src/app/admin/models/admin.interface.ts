@@ -1,3 +1,5 @@
+import { LifecycleStatus } from '../../shared/utils/film-status';
+
 export interface DashboardFinancials {
   total_revenue: number;
   producer_revenue: number;
@@ -6,6 +8,12 @@ export interface DashboardFinancials {
   revenue_this_month: number;
   total_paid_to_producers: number;
   total_profit: number;
+  /** Demo mode: the figures above include simulated payments (no money moved). */
+  demo_mode?: boolean;
+  /** Completed payments split into real money and simulated (demo) money. */
+  by_source?: Record<'real' | 'simulated', { film_sales: number; services: number }>;
+  /** All-time provider fees: actual + estimated; unknown fees counted (never zero). */
+  provider_fees?: { actual: number; estimated: number; known_total: number; unknown_payments: number };
 }
 
 export interface DashboardOverview {
@@ -13,11 +21,60 @@ export interface DashboardOverview {
   total_producers: number;
   total_movies: number;
   total_views: number;
+  measured_film_views?: number;
+  finance_kpis?: DashboardFinanceKpis;
   pending_submissions: number;
-  actors_with_approved_videos: number;
-  pending_talent_videos: number;
-  marketplace_payments_confirmed: number;
+  total_watch_seconds: number;
+  web_visitors: number;
+  subscriptions_confirmed: number;
   financials: DashboardFinancials;
+}
+
+export interface DashboardFinanceKpis {
+  filmTotals: { total_revenue: number | null; platform_commission: number | null; producer_share: number | null };
+  real: { film_sales: number; services: number } | null;
+  simulated: { film_sales: number; services: number };
+  filmToday: number | null;
+  filmMonth: number | null;
+  completedPayouts: { real: number; simulated: number; unclassified: number };
+  realPlanPayments: number;
+  simulatedPlanPayments: number;
+  realProviderFees: { actual: number; estimated: number; known_total: number; unknown_payments: number };
+  currentMonth: string;
+  trend: Pick<RevenueTrendItem, 'period_start' | 'total_revenue' | 'platform_commission' | 'producer_share'>[];
+}
+
+export type AdminUserRole = 'Viewer' | 'Producer' | 'Admin';
+export type AdminUserStatus = 'active' | 'pending_approval' | 'suspended';
+export type AdminAuthMethod = 'OAuth' | 'Basic';
+
+export interface AdminUserRow {
+  id: number;
+  name: string;
+  date_joined: string;
+  role: AdminUserRole;
+  status: AdminUserStatus;
+  auth_method: AdminAuthMethod;
+}
+
+export interface AdminUserFilters {
+  search: string;
+  role: AdminUserRole | '';
+  status: AdminUserStatus | '';
+  auth_method: AdminAuthMethod | '';
+}
+
+export interface AdminUserPage {
+  count: number;
+  results: AdminUserRow[];
+  can_create_admin: boolean;
+}
+
+export interface CreateAdminPayload {
+  full_name: string;
+  email: string;
+  password: string;
+  confirm_admin: boolean;
 }
 
 export interface ViewerItem {
@@ -73,7 +130,12 @@ export interface FilmSubmissionItem {
   submission_date: string;
   genre: string | null;
   duration_minutes: number | null;
-  status: 'pending_review' | 'pending_admin_review' | 'approved' | 'rejected' | 'approved_pending_contract' | 'changes_requested';
+  status: 'draft' | 'pending_review' | 'pending_admin_review' | 'approved' | 'rejected' | 'approved_pending_contract' | 'changes_requested';
+  /** Server-derived (approval + active flag + release time); see `shared/utils/film-status.ts`. */
+  lifecycle_status?: LifecycleStatus;
+  is_active?: boolean;
+  /** UTC; shown in Kigali time. */
+  release_at?: string | null;
   rejection_reason: string | null;
   thumbnail_url: string | null;
   synopsis?: string | null;
@@ -88,6 +150,16 @@ export interface FilmSubmissionItem {
   copyright_url?: string | null;
 }
 
+/** Result of POST /admin/dashboard/movies/<id>/schedule|publish|unpublish/. */
+export interface FilmLifecycleResult {
+  id: number;
+  lifecycle_status: LifecycleStatus;
+  approval_status: FilmSubmissionItem['status'];
+  is_active: boolean;
+  release_at: string | null;
+  detail: string;
+}
+
 export type HlsStatus = 'not_started' | 'processing' | 'ready' | 'failed';
 
 export interface FilmHlsStatusResponse {
@@ -97,18 +169,44 @@ export interface FilmHlsStatusResponse {
   hls_error_message: string | null;
 }
 
+export type IdentityDocumentType = 'national_id' | 'passport';
+
+/** GET /admin/dashboard/contracts/<id>/identity-document/ — one audited view of the ID a producer signed with. */
+export interface ContractIdentityDocument {
+  contract_id: number;
+  contract_version: number;
+  producer_id: number;
+  producer_email: string;
+  signed_name: string;
+  signed_at: string;
+  document_type: IdentityDocumentType;
+  format: 'pdf' | 'image';
+  /** Short-lived private link (a credential: keep in component memory only). */
+  url: string;
+  expires_in: number;
+}
+
 export interface ProducerContractItem {
+  renewal_status?: 'active' | 'expiring-soon' | 'renewal-required' | 'renewed' | 'terminated';
   id: number;
   producer_id: number;
   producer_email: string;
   producer_name: string;
   studio_name: string | null;
   version: number;
-  status: 'active' | 'expired';
+  status: 'active' | 'expired' | 'terminated';
+  terminated_at?: string | null;
+  terminated_by?: number | null;
+  termination_reason?: string;
   signed_at: string;
   expires_at: string;
+  /** Older contracts only (drawn on screen or an uploaded photo). */
   signature_photo_url: string | null;
-  signature_method: 'drawn' | 'photo';
+  signature_method: 'id_document' | 'drawn' | 'photo';
+  /** The ID itself is fetched per view: AdminService.getContractIdentityDocument(). */
+  has_identity_document: boolean;
+  identity_document_type: IdentityDocumentType | '';
+  identity_document_format: 'pdf' | 'image' | null;
   signed_name: string;
   language: 'en' | 'rw' | '';
   terms_version: number | null;
@@ -122,6 +220,16 @@ export type ProducerListStatus = 'ready' | 'incomplete' | 'suspended';
 
 /** GET /admin/dashboard/producers/<id>/documents/ — onboarding details and per-film copyright proofs. */
 export interface ProducerDocuments {
+  /** The ID on the producer's latest contract (no link — fetch it per view), or null. */
+  identity_document: {
+    contract_id: number;
+    contract_version: number;
+    contract_status: 'active' | 'expired' | 'terminated';
+    signed_name: string;
+    signed_at: string;
+    document_type: IdentityDocumentType;
+    format: 'pdf' | 'image';
+  } | null;
   profile: {
     studio_name: string; country: string; bio: string; experience: string; address: string; copyright_code: string;
   };
@@ -140,6 +248,7 @@ export interface PaymentItem {
   movie_title: string;
   amount: number;
   status: string;
+  simulated?: boolean;
   created_at: string;
 }
 
@@ -159,10 +268,16 @@ export interface WithdrawalItem {
   processed_at: string | null;
 }
 
+/** Each list is one page (`?page=`, `?page_size=` ≤ 100, default 50), newest first; `*_total` are full counts. */
 export interface TransactionHistory {
   payments: PaymentItem[];
   withdrawals: WithdrawalItem[];
   pending_withdrawals: WithdrawalItem[];
+  page?: number;
+  page_size?: number;
+  payments_total?: number;
+  withdrawals_total?: number;
+  pending_withdrawals_total?: number;
 }
 
 export interface AdminMovie {
@@ -263,7 +378,22 @@ export interface PayingUsersReport {
 }
 
 // ── Report interfaces ──────────────────────────────────
+export interface RevenueTrendSummary {
+  total_revenue: number;
+  producer_share: number;
+  platform_commission: number;
+  other_partner_share?: number;
+  purchase_count: number;
+}
+
+export interface RevenueTrendReport {
+  trend: RevenueTrendItem[];
+  summary?: RevenueTrendSummary;
+}
+
 export interface RevenueTrendItem {
+  period_date?: string;
+  other_partner_share?: number;
   period_start: string;
   total_revenue: number;
   failed_attempts: number;
@@ -297,6 +427,9 @@ export interface UserGrowthItem {
 }
 
 export interface WithdrawalSummaryItem {
+  approved?: number;
+  processing?: number;
+  failed?: number;
   month: string;
   completed: number;
   rejected: number;

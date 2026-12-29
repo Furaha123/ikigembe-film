@@ -20,19 +20,22 @@
 
           <div class="mk-casting-detail">
             @if (c.poster_url) {
-              <img [src]="c.poster_url" [alt]="c.title" class="mk-casting-poster" loading="lazy" />
+              <a [href]="c.poster_url" target="_blank" rel="noopener" [attr.aria-label]="('marketplace.casting.viewPoster' | translate) + ' · ' + reference(c)">
+                <img [src]="c.poster_url" [alt]="('marketplace.postCasting.posterTitle' | translate) + ' · ' + reference(c)" class="mk-casting-poster" loading="lazy" />
+              </a>
             }
 
             <div class="mk-casting-detail__body">
-              <h1>{{ c.title }}</h1>
-              <app-report-button targetType="casting_call" [targetId]="c.id" [label]="c.title" />
+              <h1>{{ c.title && c.title !== reference(c) ? c.title : reference(c) }}</h1>
+              @if (c.title && c.title !== reference(c)) { <p class="mk-muted">{{ reference(c) }}</p> }
+              <app-report-button targetType="casting_call" [targetId]="c.id" [label]="reference(c)" />
               <span [class]="statusClass(unavailable() ? 'closed' : displayStatus(c, now()))">
                 {{ 'marketplace.castingStatus.' + (unavailable() ? 'closed' : displayStatus(c, now())) | translate }}
               </span>
 
+              <app-producer-identity [name]="c.producer_name" [studio]="c.studio_name" style="margin-top: .75rem" />
+
               <dl class="mk-summary" style="margin-top: .75rem">
-                <dt>{{ 'marketplace.casting.producer' | translate }}</dt>
-                <dd>{{ c.studio_name || c.producer_name }}</dd>
 
                 @if (c.project_type) {
                   <dt>{{ 'marketplace.postCasting.projectType' | translate }}</dt>
@@ -120,7 +123,7 @@
                 }
 
                 <dt>{{ 'marketplace.casting.deadline' | translate }}</dt>
-                <dd>{{ c.deadline_at | date:'medium' }}</dd>
+                <dd>{{ c.deadline_at | date:'medium':'+0200' }}</dd>
 
                 @if (c.published_at) {
                   <dt>{{ 'marketplace.casting.published' | translate }}</dt>
@@ -157,6 +160,9 @@
             } @else if (!isOpen()) {
               <p class="mk-muted" role="status">{{ 'marketplace.casting.closed' | translate }}</p>
               <a routerLink="/casting" class="mk-btn mk-btn--ghost">{{ 'marketplace.casting.backToList' | translate }}</a>
+            } @else if (notMember()) {
+              <p class="mk-muted">{{ 'marketplace.apply.membershipNeeded' | translate }}</p>
+              <a routerLink="/actor/membership" class="mk-btn">{{ 'marketplace.membership.become' | translate }}</a>
             } @else if (profileMissing()) {
               <p class="mk-muted">{{ 'marketplace.apply.profileNeeded' | translate }}</p>
               <a routerLink="/actor/profile" [queryParams]="{ returnUrl: '/casting/' + c.id }" class="mk-btn">{{ 'marketplace.profile.create' | translate }}</a>
@@ -209,10 +215,18 @@
 
                   <fieldset style="border: 0; padding: 0; margin: 1rem 0">
                     <legend class="mk-section-head"><h3>{{ 'marketplace.casting.chooseVideos' | translate }}</h3></legend>
-                    @if (approvedVideos().length === 0) {
-                      <p class="mk-muted">{{ 'marketplace.casting.noApprovedVideos' | translate }}
+                    @if (videosLoading()) {
+                      <p class="mk-muted" role="status">{{ 'marketplace.casting.videosLoading' | translate }}</p>
+                    } @else if (videoLoadError()) {
+                      <p class="mk-error" role="alert">{{ 'marketplace.casting.videoLoadFailed' | translate }}</p>
+                      <button type="button" class="mk-btn mk-btn--ghost" (click)="loadVideos()">{{ 'marketplace.casting.retryVideos' | translate }}</button>
+                    } @else if (approvedVideos().length === 0) {
+                      <p class="mk-muted" role="status">{{ (videosProcessing() ? 'marketplace.casting.videosProcessing' : 'marketplace.casting.noApprovedVideos') | translate }}</p>
+                      @if (videosProcessing()) {
                         <a routerLink="/actor/videos">{{ 'marketplace.nav.videos' | translate }}</a>
-                      </p>
+                      } @else {
+                        <a routerLink="/actor/talent/new">{{ 'marketplace.nav.submitTalent' | translate }}</a>
+                      }
                     }
                     @for (v of approvedVideos(); track v.id) {
                       <label class="mk-check">
@@ -230,7 +244,7 @@
 
                   <div class="mk-actions">
                     <button type="button" class="mk-btn mk-btn--ghost" (click)="backToDetails()">{{ 'marketplace.wizard.back' | translate }}</button>
-                    <button type="button" class="mk-btn" (click)="toReview()">{{ 'marketplace.apply.review' | translate }}</button>
+                    <button type="button" class="mk-btn" (click)="toReview()" [disabled]="!canSubmitVideos()">{{ 'marketplace.apply.review' | translate }}</button>
                   </div>
                 </section>
               }
@@ -256,7 +270,7 @@
 
                   <div class="mk-actions">
                     <button type="button" class="mk-btn mk-btn--ghost" (click)="edit()" [disabled]="applying()">{{ 'marketplace.wizard.edit' | translate }}</button>
-                    <button type="button" class="mk-btn" (click)="apply()" [disabled]="applying()" [attr.aria-busy]="applying()">
+                    <button type="button" class="mk-btn" (click)="apply()" [disabled]="applying() || !canSubmitVideos()" [attr.aria-busy]="applying()">
                       {{ (applying() ? 'marketplace.common.sending' : 'marketplace.apply.confirm') | translate }}
                     </button>
                   </div>
@@ -266,7 +280,6 @@
               @case ('done') {
                 <section class="mk-card" aria-labelledby="apply-done-title">
                   <h2 id="apply-done-title" #stepHeading tabindex="-1">{{ 'marketplace.apply.doneTitle' | translate }}</h2>
-                  <p class="mk-success" role="status">{{ 'marketplace.casting.applied' | translate }}</p>
                   <p class="mk-muted">{{ 'marketplace.apply.doneText' | translate }}</p>
                   <div class="mk-actions">
                     <a routerLink="/browse" class="mk-btn mk-btn--ghost">{{ 'marketplace.apply.home' | translate }}</a>
@@ -285,4 +298,5 @@
   }
 </main>
 
+<app-ad-slot placement="casting" />
 <app-footer />

@@ -43,6 +43,7 @@ export class PreviewComponent implements OnInit {
           description: data.overview || this.translate.instant('preview.seoDescription', { title: data.title }),
           image: data.thumbnail_url ?? undefined,
           type: 'video.movie',
+          canonicalPath: `/movie/${data.id}`,
         });
         this.seo.setMovieJsonLd(data);
       },

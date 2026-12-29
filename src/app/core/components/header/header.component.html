@@ -9,7 +9,7 @@
         <line x1="6" y1="6" x2="18" y2="18"/>
       </svg>
     </button>
-    <img src="/assets/ikigembe.log.png" [alt]="'header.logoAlt' | translate">
+    <a class="logo-link" [routerLink]="isLoggedIn() ? '/browse' : '/'"><img src="/assets/ikigembe.log.png" [alt]="'header.logoAlt' | translate"></a>
     <ul class="nav-list">
       @for (item of navList(); track item.label) {
         @if (item.route) {
@@ -18,12 +18,14 @@
           <li>{{ item.labelKey ? (item.labelKey | translate) : item.label }}</li>
         }
       }
-      @if (userRole() === 'Viewer') {
-        <li><a routerLink="/profile" class="producer-cta">{{ 'header.becomeProducer' | translate }}</a></li>
+      @if (isLoggedIn() && userRole() === 'Viewer') {
+        <li><button #desktopUpgrade type="button" class="producer-cta" aria-haspopup="dialog"
+          (click)="openProducerUpgrade(desktopUpgrade)">{{ 'header.becomeProducer' | translate }}</button></li>
       }
     </ul>
   </div>
   <div class="right">
+    <app-language-switcher />
 
     <!-- ── Dashboard shortcut (admin/producer only) ── -->
     @if (isAdmin() || userRole() === 'Producer') {
@@ -82,15 +84,7 @@
             @for (movie of searchResults(); track movie.id) {
               <button class="search-result-item" (click)="goToMovie(movie, $event)">
                 <div class="result-thumb">
-                  @if (movie.thumbnail_url) {
-                    <img [src]="movie.thumbnail_url" [alt]="movie.title" loading="lazy">
-                  } @else {
-                    <div class="result-thumb-placeholder">
-                      <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" style="color:#555">
-                        <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
-                      </svg>
-                    </div>
-                  }
+                  <app-movie-poster [src]="movie.thumbnail_url" />
                 </div>
                 <div class="result-info">
                   <span class="result-title">{{ movie.title }}</span>
@@ -168,7 +162,7 @@
     </div>
     <div class="user-menu">
       <button #accountToggle class="user-menu-trigger" (click)="toggleDropdown($event)" type="button" [attr.aria-label]="'header.accountMenu' | translate" [attr.aria-expanded]="showDropdown()">
-        <div class="avatar">{{ initials() }}</div>
+        <app-profile-avatar class="avatar" [initials]="initials()" [imageUrl]="producerAvatarUrl()" />
         <svg class="dropdown-icon" [class.open]="showDropdown()" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
           <path d="M7 10l5 5 5-5z"/>
         </svg>
@@ -177,7 +171,7 @@
       @if (showDropdown()) {
         <div class="dropdown-menu">
           <div class="dropdown-user">
-            <div class="avatar-sm">{{ initials() }}</div>
+            <app-profile-avatar class="avatar-sm" [initials]="initials()" [imageUrl]="producerAvatarUrl()" />
             <span>{{ 'header.myAccount' | translate }}</span>
           </div>
           <hr class="dropdown-divider">
@@ -188,13 +182,6 @@
             </svg>
             {{ 'header.profileSettings' | translate }}
           </a>
-          <button class="dropdown-item" type="button" (click)="toggleLanguage()"
-                  [attr.aria-label]="'header.switchLanguage' | translate: { lang: lang.currentLang() === 'en' ? 'Kinyarwanda' : 'English' }">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20"/>
-            </svg>
-            {{ lang.currentLang() === 'en' ? 'English' : 'Kinyarwanda' }}
-          </button>
           <hr class="dropdown-divider">
           <button class="dropdown-item logout" (click)="logout()" [disabled]="isLoggingOut()">
             @if (isLoggingOut()) {
@@ -213,7 +200,9 @@
       }
     </div>
     } @else {
-      <a class="sign-in-btn" routerLink="/login" [queryParams]="signInParams()">{{ 'header.signIn' | translate }}</a>
+      <!-- Guest account actions. -->
+      <a class="sign-in-link" routerLink="/login" [queryParams]="signInParams()">{{ 'header.signIn' | translate }}</a>
+      <a class="get-started-btn" routerLink="/register">{{ 'header.getStarted' | translate }}</a>
     }
   </div>
 
@@ -227,10 +216,15 @@
             <li><span>{{ item.labelKey ? (item.labelKey | translate) : item.label }}</span></li>
           }
         }
-        @if (userRole() === 'Viewer') {
-          <li><a routerLink="/profile" class="producer-cta" (click)="closeMobileMenu()">{{ 'header.becomeProducer' | translate }}</a></li>
+        @if (isLoggedIn() && userRole() === 'Viewer') {
+          <li><button type="button" class="producer-cta" aria-haspopup="dialog"
+            (click)="openProducerUpgrade(mobileToggle)">{{ 'header.becomeProducer' | translate }}</button></li>
+        }
+        @if (!isLoggedIn()) {
+          <li><a routerLink="/register" class="producer-cta" (click)="closeMobileMenu()">{{ 'header.getStarted' | translate }}</a></li>
         }
       </ul>
     </nav>
   }
 </header>
+<app-producer-upgrade-dialog />

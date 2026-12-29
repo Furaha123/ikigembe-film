@@ -1,97 +1,102 @@
-<section class="report-section">
+<section class="report-section" [attr.aria-busy]="isLoading()">
 
   <div class="section-header">
     <div>
-      <h3>{{ 'admin.reports.revenueTrend.title' | translate }}</h3>
+      @if (!embedded()) { <h3>{{ 'admin.reports.revenueTrend.title' | translate }}</h3> }
       <p>{{ 'admin.reports.revenueTrend.subtitle' | translate }}</p>
     </div>
     <div class="section-actions">
-      <app-date-picker (dateChange)="onDateRangeChange($event)" />
+      @if (!embedded()) { <app-date-picker (dateChange)="onDateRangeChange($event)" /> }
       <div class="tab-group">
-        <button [class.active]="activeTab === 'revenue'"    (click)="switchTab('revenue')">{{ 'admin.reports.revenueTrend.tabRevenue' | translate }}</button>
-        <button [class.active]="activeTab === 'commission'" (click)="switchTab('commission')">{{ 'admin.reports.revenueTrend.tabCommission' | translate }}</button>
-        <button [class.active]="activeTab === 'producer'"   (click)="switchTab('producer')">{{ 'admin.reports.revenueTrend.tabProducer' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'revenue'" [class.active]="activeTab() === 'revenue'"    (click)="switchTab('revenue')">{{ 'admin.reports.revenueTrend.tabRevenue' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'commission'" [class.active]="activeTab() === 'commission'" (click)="switchTab('commission')">{{ 'admin.reports.revenueTrend.tabCommission' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'producer'" [class.active]="activeTab() === 'producer'"   (click)="switchTab('producer')">{{ 'admin.reports.revenueTrend.tabProducer' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'partners'" [class.active]="activeTab() === 'partners'" (click)="switchTab('partners')">{{ 'admin.reports.revenueTrend.partners' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="activeTab() === 'purchases'" [class.active]="activeTab() === 'purchases'" (click)="switchTab('purchases')">{{ 'admin.reports.revenueTrend.purchases' | translate }}</button>
       </div>
-      <button class="btn-export" (click)="export()" [disabled]="isLoading()">
+      @if (!embedded()) {
+      <button type="button" class="btn-export" (click)="export()" [disabled]="!canExport()">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z"/></svg>
         {{ 'admin.reports.export' | translate }}
       </button>
+      }
     </div>
   </div>
 
   @if (isLoading()) {
-    <div class="section-skeleton">
+    <p role="status" class="report-loading">{{ (refreshing() ? 'admin.reports.workspace.refreshing' : 'admin.payments.loading') | translate }}</p>
+    <div class="section-skeleton" aria-hidden="true">
       <div class="skel skel-chart"></div>
       <div class="skel skel-table"></div>
     </div>
   } @else if (hasError()) {
     <div class="section-error">
       <p>{{ 'admin.reports.revenueTrend.loadFailed' | translate }}</p>
-      <button class="btn-retry" (click)="load()">{{ 'admin.reports.retry' | translate }}</button>
+      <button type="button" class="btn-retry" (click)="load()">{{ 'admin.reports.retry' | translate }}</button>
     </div>
+  } @else if (!trend().length) {
+    <div class="empty-state">{{ 'admin.reports.revenueTrend.empty' | translate }}</div>
   } @else {
 
-    <div class="kpi-strip">
-      <div class="kpi-item">
-        <span class="kpi-label">{{ 'admin.reports.revenueTrend.totalRevenue' | translate }}</span>
-        <span class="kpi-value gold">{{ fmt(totalRevenue()) }}</span>
-      </div>
-      <div class="kpi-item">
-        <span class="kpi-label">{{ 'admin.reports.revenueTrend.producerShare' | translate }}</span>
-        <span class="kpi-value">{{ fmt(totalProd()) }}</span>
-      </div>
-      <div class="kpi-item">
-        <span class="kpi-label">{{ 'admin.reports.revenueTrend.commission' | translate }}</span>
-        <span class="kpi-value purple">{{ fmt(totalComm()) }}</span>
-      </div>
-      <div class="kpi-item">
-        <span class="kpi-label">{{ 'admin.reports.revenueTrend.purchases' | translate }}</span>
-        <span class="kpi-value">{{ totalPurchases() | number }}</span>
-      </div>
+    <div class="metric-grid">
+      <app-report-metric [label]="'admin.reports.revenueTrend.totalRevenue' | translate" [value]="exactCurrency(totalRevenue())" accent="var(--ik-gold)" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.producerShare' | translate" [value]="exactCurrency(totalProd())" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.commission' | translate" [value]="exactCurrency(totalComm())" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.partners' | translate" [value]="exactCurrency(totalPartner())" />
+      <app-report-metric [label]="'admin.reports.revenueTrend.purchases' | translate" [value]="(totalPurchases() | number) ?? '—'" />
     </div>
 
     @if (trend().length > 0) {
+      @if (showChart()) {
       <div class="chart-body">
-        <canvas #canvas></canvas>
+        <canvas #canvas role="img" [attr.aria-label]="'admin.reports.revenueTrend.title' | translate"></canvas>
       </div>
-    } @else {
-      <div class="empty-state">{{ 'admin.reports.revenueTrend.empty' | translate }}</div>
+      }
     }
 
     @if (trend().length > 0) {
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>{{ 'admin.reports.revenueTrend.period' | translate }}</th>
-              <th class="r">{{ 'admin.reports.revenueTrend.totalRevenue' | translate }}</th>
-              <th class="r">{{ 'admin.reports.revenueTrend.producerShare' | translate }}</th>
-              <th class="r">{{ 'admin.reports.revenueTrend.commission' | translate }}</th>
-              <th class="r">{{ 'admin.reports.revenueTrend.purchases' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of trend(); track row.period_start) {
+      <ng-container [reportTablePage]="sortedRows()" #tablePage="reportTablePage">
+        <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.revenueTrend.title' | translate">
+          <table>
+            <thead>
               <tr>
-                <td>{{ row.period_start | date:'MMMM yyyy' }}</td>
-                <td class="r gold fw">{{ fmt(row.total_revenue) }}</td>
-                <td class="r">{{ fmt(row.producer_share) }}</td>
-                <td class="r purple">{{ fmt(row.platform_commission) }}</td>
-                <td class="r">{{ row.purchase_count }}</td>
+                @for (column of tableColumns; track column.key) {
+                  <th scope="col" [class.r]="column.key !== 'period_start'" [attr.aria-sort]="sortKey() === column.key ? sortDirection() : 'none'">
+                    <button type="button" class="sort-button" (click)="sortBy(column.key)">
+                      {{ 'admin.reports.revenueTrend.' + column.label | translate }}
+                      <span aria-hidden="true">{{ sortKey() === column.key ? (sortDirection() === 'ascending' ? '↑' : '↓') : '↕' }}</span>
+                    </button>
+                  </th>
+                }
               </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <td class="fw">{{ 'admin.reports.revenueTrend.totals' | translate }}</td>
-              <td class="r gold fw">{{ fmt(totalRevenue()) }}</td>
-              <td class="r fw">{{ fmt(totalProd()) }}</td>
-              <td class="r purple fw">{{ fmt(totalComm()) }}</td>
-              <td class="r fw">{{ totalPurchases() }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (row of tablePage.rows(); track row.period_start) {
+                <tr>
+                  <td>{{ monthLabel(row.period_date ?? row.period_start) }}</td>
+                  <td class="r gold fw">{{ exactCurrency(row.total_revenue) }}</td>
+                  <td class="r">{{ exactCurrency(row.producer_share) }}</td>
+                  <td class="r">{{ exactCurrency(row.platform_commission) }}</td>
+                  <td class="r">{{ row.purchase_count }}</td>
+                  <td class="r">{{ row.other_partner_share === null || row.other_partner_share === undefined ? '—' : exactCurrency(row.other_partner_share) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{{ 'admin.reports.revenueTrend.totals' | translate }}</th>
+                <td class="r gold fw">{{ exactCurrency(totalRevenue()) }}</td>
+                <td class="r fw">{{ exactCurrency(totalProd()) }}</td>
+                <td class="r fw">{{ exactCurrency(totalComm()) }}</td>
+                <td class="r fw">{{ (totalPurchases() | number) ?? '—' }}</td>
+                <td class="r fw">{{ exactCurrency(totalPartner()) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+          [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+      </ng-container>
     }
 
   }

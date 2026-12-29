@@ -24,6 +24,10 @@ export interface DateRange {
 export class DatePickerComponent {
   public disabled        = input(false);
   public singleMode      = input(false);
+  public singleDate      = input<string | null>();
+  public validationField = input<string>();
+  public triggerLabelledBy = input<string>();
+  public triggerErrorId  = input<string | null>(null);
   public dateChange      = output<DateRange>();
   public singleDateChange = output<Date>();
 
@@ -31,6 +35,12 @@ export class DatePickerComponent {
   protected viewYear    = signal(new Date().getFullYear());
   protected viewMonth   = signal(new Date().getMonth());   // 0-based
   protected startDate   = signal<Date | null>(null);
+  protected selectedStart = computed(() => {
+    const date = this.singleDate();
+    return this.singleMode() && date !== undefined
+      ? (date ? new Date(date + 'T00:00:00') : null)
+      : this.startDate();
+  });
   protected endDate     = signal<Date | null>(null);
   protected hovered     = signal<Date | null>(null);
 
@@ -61,7 +71,7 @@ export class DatePickerComponent {
   });
 
   protected label = computed(() => {
-    const s = this.startDate(), e = this.endDate();
+    const s = this.selectedStart(), e = this.endDate();
     if (this.singleMode()) return s ? this.fmt(s) : 'datePicker.selectDate';
     if (s && e) return `${this.fmt(s)}  →  ${this.fmt(e)}`;
     if (s)      return `${this.fmt(s)}  →  …`;
@@ -69,6 +79,15 @@ export class DatePickerComponent {
   });
 
   // ── Navigation ─────────────────────────────────────────
+  protected toggle(): void {
+    const selected = this.selectedStart();
+    if (!this.open() && this.singleMode() && selected && !Number.isNaN(selected.getTime())) {
+      this.viewYear.set(selected.getFullYear());
+      this.viewMonth.set(selected.getMonth());
+    }
+    this.open.update(open => !open);
+  }
+
   protected prevMonth() {
     let m = this.viewMonth() - 1, y = this.viewYear();
     if (m < 0) { m = 11; y--; }
@@ -113,7 +132,7 @@ export class DatePickerComponent {
   }
 
   // ── Day state helpers ──────────────────────────────────
-  protected isStart(d: Date | null)  { return d && this.sameDay(d, this.startDate()); }
+  protected isStart(d: Date | null)  { return d && this.sameDay(d, this.selectedStart()); }
   protected isEnd(d: Date | null)    { return d && this.sameDay(d, this.endDate()); }
   protected isToday(d: Date | null)  { return d && this.sameDay(d, new Date()); }
 

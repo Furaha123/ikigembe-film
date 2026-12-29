@@ -6,20 +6,52 @@
       <h1>{{ 'marketplace.videos.title' | translate }}</h1>
       <p>{{ 'marketplace.videos.subtitle' | translate }}</p>
     </div>
+    <a routerLink="/actor/talent/new" class="mk-btn">{{ 'marketplace.nav.submitTalent' | translate }}</a>
   </div>
 
   <app-marketplace-nav />
 
-  <section class="mk-card mk-row" style="justify-content: space-between">
-    <div>
-      <h2>{{ 'marketplace.videos.newTitle' | translate }}</h2>
-      <p class="mk-muted" style="margin: 0">{{ 'marketplace.videos.newHint' | translate }}</p>
+  @if (member() === false) {
+    <div class="mk-banner" role="status">
+      <p style="margin: 0">{{ 'marketplace.videos.membershipNeeded' | translate }}</p>
+      <a routerLink="/actor/membership" class="mk-btn" style="margin-top: .5rem">{{ 'marketplace.membership.become' | translate }}</a>
     </div>
-    <a routerLink="/actor/talent/new" class="mk-btn">{{ 'marketplace.nav.submitTalent' | translate }}</a>
-  </section>
+  }
 
   <section aria-labelledby="av-list-title">
     <h2 id="av-list-title" class="mk-muted">{{ 'marketplace.videos.listTitle' | translate }}</h2>
+
+    @if (videos().length) {
+      <div class="mb-4 space-y-3 rounded-xl border border-[#27272a] bg-[#111114] p-3">
+        <div class="flex flex-wrap gap-1" role="group" [attr.aria-label]="'marketplace.videos.filterLabel' | translate">
+          @for (status of filters; track status) {
+            <button type="button"
+                    class="min-h-10 rounded-md px-3 text-sm text-zinc-300 hover:bg-zinc-800 focus-visible:outline-[#c3a250] aria-pressed:bg-[#c3a250]/15 aria-pressed:text-[#e0bf70]"
+                    [attr.aria-pressed]="filter() === status" (click)="setFilter(status)">
+              {{ (status === 'all' ? 'marketplace.videos.all' : 'marketplace.videoStatus.' + status) | translate }}
+            </button>
+          }
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#27272a] pt-3">
+          <div class="inline-flex rounded-lg border border-[#27272a] bg-[#18181b] p-1"
+               role="group" [attr.aria-label]="'marketplace.videos.viewLabel' | translate">
+            <button type="button" class="min-h-9 rounded-md px-3 text-sm text-zinc-300 hover:bg-zinc-800 focus-visible:outline-[#c3a250] aria-pressed:bg-[#c3a250] aria-pressed:text-zinc-950"
+                    [attr.aria-pressed]="view() === 'grid'" (click)="view.set('grid')">{{ 'marketplace.videos.grid' | translate }}</button>
+            <button type="button" class="min-h-9 rounded-md px-3 text-sm text-zinc-300 hover:bg-zinc-800 focus-visible:outline-[#c3a250] aria-pressed:bg-[#c3a250] aria-pressed:text-zinc-950"
+                    [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">{{ 'marketplace.videos.compactList' | translate }}</button>
+          </div>
+          <label class="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
+            {{ 'marketplace.videos.sort' | translate }}
+            <select #sortSelect class="min-h-10 rounded-lg border border-[#27272a] bg-[#18181b] px-3 text-zinc-100 focus-visible:outline-[#c3a250]"
+                    [value]="sort()" (change)="setSort(sortSelect.value)">
+              <option value="newest">{{ 'marketplace.videos.newest' | translate }}</option>
+              <option value="oldest">{{ 'marketplace.videos.oldest' | translate }}</option>
+              <option value="longest">{{ 'marketplace.videos.longest' | translate }}</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    }
 
     <div aria-live="polite">
       @if (loading()) {
@@ -29,107 +61,150 @@
         <button type="button" class="mk-btn mk-btn--ghost" (click)="load()">{{ 'marketplace.common.retry' | translate }}</button>
       } @else if (videos().length === 0) {
         <p class="mk-empty">{{ 'marketplace.videos.empty' | translate }}</p>
+      } @else if (filteredVideos().length === 0) {
+        <p class="mk-empty">{{ 'marketplace.videos.noMatches' | translate }}</p>
       }
     </div>
 
-    <div class="mk-grid">
-      @for (v of videos(); track v.id) {
-        <article class="mk-card">
-          <div class="mk-row" style="justify-content: space-between">
-            <h3>{{ v.title }}</h3>
-            <span [class]="statusClass(v.status)">{{ 'marketplace.videoStatus.' + v.status | translate }}</span>
-          </div>
-          @if (v.description) { <p class="mk-muted">{{ v.description }}</p> }
-
-          @if (v.thumbnail_url) {
-            <img [src]="v.thumbnail_url" alt="" class="mk-video-thumb" loading="lazy" />
-          }
-          @if (v.duration_seconds || v.size_bytes) {
-            <p class="mk-muted mk-small">
-              @if (v.duration_seconds) { {{ formatDuration(v.duration_seconds) }} }
-              @if (v.duration_seconds && v.size_bytes) { · }
-              @if (v.size_bytes) { {{ formatFileSize(v.size_bytes) }} }
-            </p>
-          }
-
-          @if (v.status === 'processing') {
-            <p class="mk-muted" role="status">{{ 'marketplace.videos.processing' | translate }}</p>
-          }
-          @if (v.status === 'upload_failed') {
-            <p class="mk-error" role="alert">{{ 'marketplace.videos.checkFailed' | translate }}: {{ v.failure_reason }}</p>
-            <p class="mk-muted">{{ 'marketplace.videos.retryFree' | translate }}</p>
-          }
-          @if (v.status === 'pending_review') {
-            <p class="mk-muted">{{ 'marketplace.videos.inReview' | translate }}</p>
-          }
-          @if (v.replaces_id && v.status !== 'approved') {
-            <p class="mk-muted">{{ 'marketplace.videos.replacementNote' | translate }}</p>
-          }
-          @if (v.status === 'rejected') {
-            @if (v.reject_reason) {
-              <p class="mk-error">{{ 'marketplace.videos.rejectReason' | translate }}: {{ v.reject_reason }}</p>
-            }
-            <p class="mk-muted">{{ 'marketplace.videos.newContentNeedsFee' | translate }}</p>
-            <a routerLink="/actor/talent/new" class="mk-btn mk-btn--ghost">{{ 'marketplace.videos.submitNew' | translate }}</a>
-          }
-
-          @if (v.status === 'pending_upload') {
-            @if (v.payment_status === 'Pending') {
-              <p class="mk-muted">{{ 'marketplace.videos.paymentPending' | translate }}</p>
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="load()">{{ 'marketplace.common.refresh' | translate }}</button>
-            } @else if (v.payment_status === 'Failed') {
-              <p class="mk-error">{{ 'marketplace.videos.paymentFailed' | translate }}</p>
-            }
-          }
-
-          @if (canUpload(v)) {
-            @let up = uploads()[v.id];
-            @if (up?.uploading) {
-              <div class="mk-progress" role="progressbar" [attr.aria-valuenow]="up!.pct" aria-valuemin="0" aria-valuemax="100"
-                   [attr.aria-label]="'marketplace.videos.uploading' | translate">
-                <div [style.width.%]="up!.pct"></div>
+    @let compact = view() === 'list';
+    <div [class]="compact ? 'grid gap-2' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'">
+      @for (v of pageVideos(); track v.id) {
+        @let playable = !!v.video_url && v.status === 'approved';
+        @let up = uploads()[v.id];
+        @let dateLabel = (v.created_at | date:'mediumDate') ?? ('marketplace.videos.untitled' | translate);
+        @let label = v.duration_seconds != null ? dateLabel + ' · ' + formatDuration(v.duration_seconds).padStart(5, '0') : dateLabel;
+        <article class="relative flex min-w-0 rounded-xl border border-[#27272a] bg-[#18181b] hover:border-zinc-600 focus-within:border-[#c3a250]"
+                 [class.flex-col]="!compact" [class.items-start]="compact">
+          <app-talent-video-preview [class]="compact ? 'm-2 w-28 shrink-0 overflow-hidden rounded-md sm:w-36' : 'w-full overflow-hidden rounded-t-xl'"
+                                    [title]="label" [thumbnail]="v.thumbnail_url" [playable]="playable"
+                                    (play)="preview(v)" />
+          <div class="flex min-w-0 flex-1 flex-col gap-2 break-words" [class]="compact ? 'py-2 pe-2' : 'p-4'">
+            <div class="flex min-w-0 items-start justify-between gap-1">
+              <div class="min-w-0">
+                <h3 class="m-0 text-sm font-semibold tabular-nums sm:text-base">{{ label }}</h3>
+                <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span [class]="statusClass(v.status)">{{ 'marketplace.videoStatus.' + v.status | translate }}</span>
+                  @if (v.size_bytes != null) {
+                    <span class="mk-muted mk-small">{{ formatFileSize(v.size_bytes) }}</span>
+                  }
+                </div>
               </div>
-              <div class="mk-row">
-                <span class="mk-muted">{{ up!.pct }}%</span>
-                <button type="button" class="mk-btn mk-btn--ghost" (click)="cancelUpload(v)">{{ 'marketplace.common.cancel' | translate }}</button>
-              </div>
-            } @else {
-              <label class="mk-btn">
-                {{ (v.status === 'upload_failed' ? 'marketplace.videos.uploadAgain' : 'marketplace.videos.upload') | translate }}
-                <input type="file" [accept]="videoAccept" hidden (change)="onFileSelected(v, $event)" />
-              </label>
-              <p class="mk-hint mk-muted">{{ 'marketplace.talent.limits' | translate }}</p>
-            }
-            @if (up?.error) { <p class="mk-error" role="alert">{{ up!.error! | translate }}</p> }
-          }
+              @if (canDelete(v) && !up?.uploading) {
+                <div class="relative shrink-0" (keydown.escape)="closeActions(); actionsTrigger.focus()">
+                  <button #actionsTrigger type="button"
+                          class="grid size-9 place-items-center rounded-md border border-[#27272a] bg-[#111114] text-lg text-zinc-200 hover:border-[#c3a250] focus-visible:outline-[#c3a250]"
+                          [attr.aria-label]="('marketplace.videos.actions' | translate) + ' · ' + label"
+                          [attr.aria-expanded]="actionsId() === v.id"
+                          (click)="toggleActions(v.id, $event)">
+                    <span aria-hidden="true">⋯</span>
+                  </button>
+                  @if (actionsId() === v.id) {
+                    <div class="absolute end-0 top-full z-10 mt-1 w-max min-w-32 rounded-lg border border-[#27272a] bg-[#111114] p-1 shadow-xl">
+                      @if (v.status === 'approved') {
+                        <a class="block rounded-md px-3 py-2 text-sm text-zinc-100 hover:bg-zinc-800 focus-visible:outline-[#c3a250]"
+                           routerLink="/actor/talent/new" [queryParams]="{ replaces: v.id }">{{ 'marketplace.videos.replace' | translate }}</a>
+                      }
+                      @if (canDelete(v)) {
+                        <button type="button" class="block w-full rounded-md px-3 py-2 text-start text-sm text-red-300 hover:bg-zinc-800 focus-visible:outline-[#c3a250]"
+                                (click)="askDelete(v)">{{ 'marketplace.videos.delete' | translate }}</button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
 
-          <div class="mk-actions">
-            @if (v.video_url && (v.status === 'approved' || v.status === 'pending_review')) {
-              <button type="button" class="mk-btn mk-btn--ghost" (click)="preview(v)">{{ 'marketplace.common.watch' | translate }}</button>
+            @if (v.status === 'processing') {
+              <p class="mk-muted" role="status">{{ 'marketplace.videos.processing' | translate }}</p>
             }
-            @if (v.status === 'approved') {
-              <a class="mk-btn mk-btn--ghost" routerLink="/actor/talent/new" [queryParams]="{ replaces: v.id }">{{ 'marketplace.videos.replace' | translate }}</a>
+            @if (v.status === 'upload_failed') {
+              <p class="mk-error" role="alert">{{ 'marketplace.videos.checkFailed' | translate }}: {{ v.failure_reason }}</p>
+              <p class="mk-muted">{{ 'marketplace.videos.retryFree' | translate }}</p>
             }
-            @if (canDelete(v)) {
-              <button type="button" class="mk-btn mk-btn--danger" (click)="askDelete(v)">{{ 'marketplace.videos.delete' | translate }}</button>
+            @if (v.replaces_id && v.status !== 'approved') {
+              <p class="mk-muted">{{ 'marketplace.videos.replacementNote' | translate }}</p>
             }
+            @if (v.status === 'rejected') {
+              @if (v.reject_reason) {
+                <p class="mk-error">{{ 'marketplace.videos.rejectReason' | translate }}: {{ v.reject_reason }}</p>
+              }
+              <p class="mk-muted">{{ 'marketplace.videos.newContentNeedsFee' | translate }}</p>
+              <a routerLink="/actor/talent/new" class="mk-btn mk-btn--ghost">{{ 'marketplace.videos.submitNew' | translate }}</a>
+            }
+
+            @if (v.status === 'pending_upload') {
+              @if (v.payment_status === 'Pending') {
+                <p class="mk-muted">{{ 'marketplace.videos.paymentPending' | translate }}</p>
+                <button type="button" class="mk-btn mk-btn--ghost" (click)="load()">{{ 'marketplace.common.refresh' | translate }}</button>
+              } @else if (v.payment_status === 'Failed') {
+                <p class="mk-error">{{ 'marketplace.videos.paymentFailed' | translate }}</p>
+              }
+            }
+
+            @if (canUpload(v)) {
+              @if (up?.uploading) {
+                <div class="mk-progress" role="progressbar" [attr.aria-valuenow]="up!.pct" aria-valuemin="0" aria-valuemax="100"
+                     [attr.aria-label]="'marketplace.videos.uploading' | translate">
+                  <div [style.width.%]="up!.pct"></div>
+                </div>
+                <div class="mk-row">
+                  <span class="mk-muted">{{ up!.pct }}%</span>
+                  <button type="button" class="mk-btn mk-btn--ghost" (click)="cancelUpload(v)">{{ 'marketplace.common.cancel' | translate }}</button>
+                </div>
+              } @else {
+                <input #filePicker type="file" [accept]="videoAccept" hidden (change)="onFileSelected(v, $event)" />
+                <button type="button" class="mk-btn self-start" (click)="filePicker.click()">
+                  {{ (v.status === 'upload_failed' ? 'marketplace.videos.uploadAgain' : 'marketplace.videos.upload') | translate }}
+                </button>
+                <p class="mk-hint mk-muted">{{ 'marketplace.talent.limits' | translate }}</p>
+              }
+              @if (up?.error) { <p class="mk-error" role="alert">{{ up!.error! | translate }}</p> }
+            }
+
           </div>
         </article>
       }
     </div>
+    @if (videos().length) {
+      <nav class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#27272a] bg-[#111114] p-3"
+           [attr.aria-label]="'marketplace.videos.pagination' | translate">
+        <label class="flex items-center gap-2 text-sm text-zinc-300">
+          {{ 'marketplace.videos.pageSize' | translate }}
+          <select #sizeSelect class="min-h-10 rounded-lg border border-[#27272a] bg-[#18181b] px-3 text-zinc-100 focus-visible:outline-[#c3a250]"
+                  [value]="pageSize()" (change)="setPageSize(sizeSelect.value)">
+            @for (size of pageSizes; track size) {
+              <option [value]="size">{{ size }}</option>
+            }
+          </select>
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="mk-btn mk-btn--ghost" [disabled]="page() === 1"
+                  (click)="goToPage(page() - 1)">{{ 'marketplace.videos.previous' | translate }}</button>
+          <span class="px-1 text-sm tabular-nums text-zinc-300" aria-live="polite">
+            {{ 'marketplace.videos.range' | translate: {
+              first: pageVideos().length ? firstIndex() + 1 : 0,
+              last: firstIndex() + pageVideos().length,
+              total: filteredVideos().length
+            } }}
+          </span>
+          <button type="button" class="mk-btn mk-btn--ghost" [disabled]="page() === pageCount()"
+                  (click)="goToPage(page() + 1)">{{ 'marketplace.videos.next' | translate }}</button>
+        </div>
+      </nav>
+    }
   </section>
 </main>
 
 <app-footer />
 
-@if (confirmDelete(); as d) {
-  <div class="mk-overlay" appModalBackdrop (dismiss)="confirmDelete.set(null)">
+@if (confirmDelete()) {
+  <div class="mk-overlay" appModalBackdrop (dismiss)="!deleting() && confirmDelete.set(null)">
     <div class="mk-dialog" role="alertdialog" aria-modal="true" aria-labelledby="av-del-title">
-      <header><span id="av-del-title">{{ 'marketplace.videos.deleteTitle' | translate: { title: d.title } }}</span></header>
+      <header><span id="av-del-title">{{ 'marketplace.videos.deleteVideoTitle' | translate }}</span></header>
       <p>{{ 'marketplace.videos.deleteBody' | translate }}</p>
       @if (deleteError()) { <p class="mk-error" role="alert">{{ deleteError()! | translate }}</p> }
       <div class="mk-actions">
-        <button type="button" class="mk-btn mk-btn--ghost" (click)="confirmDelete.set(null)">{{ 'marketplace.common.cancel' | translate }}</button>
+        <button type="button" class="mk-btn mk-btn--ghost" [disabled]="deleting()" (click)="confirmDelete.set(null)">{{ 'marketplace.common.cancel' | translate }}</button>
         <button type="button" class="mk-btn mk-btn--danger" (click)="deleteVideo()" [disabled]="deleting()" [attr.aria-busy]="deleting()">
           {{ 'marketplace.videos.delete' | translate }}
         </button>
@@ -140,9 +215,9 @@
 
 @if (previewSrc(); as src) {
   <div class="mk-overlay" appModalBackdrop (dismiss)="closePreview()">
-    <div class="mk-dialog" role="dialog" aria-modal="true">
+    <div class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="av-preview-title">
       <header>
-        <span>{{ 'marketplace.common.preview' | translate }}</span>
+        <span id="av-preview-title">{{ 'marketplace.common.preview' | translate }}</span>
         <button type="button" class="mk-btn mk-btn--ghost" (click)="closePreview()">{{ 'marketplace.common.close' | translate }}</button>
       </header>
       <app-video-player [src]="src" [autoplay]="true" />

@@ -4,6 +4,12 @@
     <p>{{ 'withdrawals.subtitle' | translate }}</p>
   </div>
 
+  <div class="history-toolbar">
+    <span>{{ 'payoutUi.pageFilters' | translate }}</span>
+    <button type="button" (click)="load()" [disabled]="isLoading()">{{ 'payoutUi.refresh' | translate }}</button>
+  </div>
+  @if (error()) { <p role="alert">{{ error() | translate }}</p> }
+
   <!-- Filter tabs -->
   <div class="filter-tabs">
     @for (tab of tabs; track tab) {
@@ -36,7 +42,7 @@
       }
     </div>
   } @else {
-    <div class="table-wrap">
+    <div class="table-wrap bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
       <table>
         <thead>
           <tr>
@@ -55,7 +61,7 @@
               <td class="amount">RWF {{ w.amount | number }}</td>
               <td class="muted">{{ w.payment_method || '—' }}</td>
               <td>
-                <span class="badge" [ngClass]="statusClass(w.status)">{{ w.status }}</span>
+                <span class="badge" [ngClass]="statusClass(w.status)">{{ (w.status === 'Pending' ? 'payoutUi.requested' : w.status === 'Completed' ? 'payoutUi.disbursed' : 'withdrawals.tabs.' + w.status.toLowerCase()) | translate }}</span>
               </td>
               <td class="muted">{{ w.created_at | date:'mediumDate' }}</td>
               <td class="muted">{{ w.processed_at ? (w.processed_at | date:'mediumDate') : '—' }}</td>
@@ -64,5 +70,12 @@
         </tbody>
       </table>
     </div>
+  }
+  @if (totalPages() > 1) {
+    <nav class="history-toolbar" [attr.aria-label]="'wallet.withdraw.history' | translate">
+      <button type="button" (click)="load(page() - 1)" [disabled]="isLoading() || page() <= 1">{{ 'payoutUi.previous' | translate }}</button>
+      <span>{{ 'payoutUi.page' | translate: { page: page(), total: totalPages() } }}</span>
+      <button type="button" (click)="load(page() + 1)" [disabled]="isLoading() || page() >= totalPages()">{{ 'payoutUi.next' | translate }}</button>
+    </nav>
   }
 </div>

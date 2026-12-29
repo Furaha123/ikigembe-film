@@ -20,10 +20,10 @@ import { TranslatePipe } from '@ngx-translate/core';
   `,
   styles: [`
     :host { display: block; margin-bottom: 1.25rem; }
-    .access-rules { padding: 1rem; border: 1px solid #66552c; border-radius: 10px; background: rgba(201, 168, 76, .07); color: #e5e5e5; }
+    .access-rules { padding: 1rem; border: 1px solid #66552c; border-radius: 10px; background: rgba(195, 162, 80, .07); color: #e5e5e5; }
     h3 { margin: 0 0 .65rem; font-size: 1rem; }
     .access-badge { display: inline-block; padding: .3rem .65rem; border: 1px solid #666; border-radius: 20px; font-size: .8rem; font-weight: 600; }
-    .available { color: #e4ca83; border-color: #c9a84c; }
+    .available { color: #e4ca83; border-color: #c3a250; }
     ul { padding-left: 1.2rem; margin: .75rem 0 0; font-size: .85rem; line-height: 1.55; }
     li + li { margin-top: .35rem; }
   `],

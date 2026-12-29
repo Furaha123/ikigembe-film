@@ -1,24 +1,42 @@
-import { Component, inject, signal, PLATFORM_ID, AfterViewInit, OnInit, ElementRef, viewChild } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  PLATFORM_ID,
+  AfterViewInit,
+  OnInit,
+  ElementRef,
+  viewChild,
+} from '@angular/core';
 import { isPlatformBrowser, CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
 import { AuthService } from '../../core/services/auth.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { SeoService } from '../../core/services/seo.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { apiErrorMessage } from '../../shared/utils/api-error';
+import {
+  apiErrorMessage,
+  apiErrorReference,
+} from '../../shared/utils/api-error';
+import { ErrorReferenceComponent } from '../../shared/components/error-reference/error-reference.component';
 
 /** The Google Identity Services global (loaded by a script tag), as far as this page uses it. */
 interface GoogleIdentity {
   accounts: {
     id: {
-      initialize(cfg: { client_id: string; callback: (r: { credential: string }) => void }): void;
+      initialize(cfg: {
+        client_id: string;
+        callback: (r: { credential: string }) => void;
+      }): void;
       renderButton(el: HTMLElement, opts: Record<string, unknown>): void;
     };
   };
 }
 
-const GOOGLE_CLIENT_ID = '315063576340-dokh369lnriqdpermiha2iesqrm097dp.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID =
+  '315063576340-7m07t5n12jerr8qjhalushs82h2c5rjl.apps.googleusercontent.com';
 
 interface LoginErrors {
   email?: string[];
@@ -29,13 +47,20 @@ interface LoginErrors {
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, CommonModule, RouterLink, TranslatePipe],
+  imports: [
+    ReactiveFormsModule,
+    CommonModule,
+    RouterLink,
+    TranslatePipe,
+    ErrorReferenceComponent,
+  ],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent implements AfterViewInit, OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   /** Page the visitor was sent here from (validated by AuthService.postLoginUrl). */
@@ -48,16 +73,22 @@ export class LoginComponent implements AfterViewInit, OnInit {
 
   form = this.fb.group({
     identifier: ['', Validators.required],
-    password: ['', Validators.required]
+    password: ['', Validators.required],
   });
 
   isLoading = signal(false);
   googleLoading = signal(false);
   serverErrors = signal<LoginErrors>({});
+  /** Support reference of the last failed request (X-Request-ID). */
+  errorRef = signal<string | null>(null);
   showPassword = signal(false);
 
-  get identifier() { return this.form.get('identifier'); }
-  get password() { return this.form.get('password'); }
+  get identifier() {
+    return this.form.get('identifier');
+  }
+  get password() {
+    return this.form.get('password');
+  }
 
   ngOnInit() {
     this.seo.setTranslated({ titleKey: 'auth.login.seoTitle', noIndex: true });
@@ -95,25 +126,36 @@ export class LoginComponent implements AfterViewInit, OnInit {
   }
 
   private navigateByRole() {
-    this.router.navigateByUrl(this.authService.postLoginUrl(this.returnUrl), { replaceUrl: true });
+    this.router.navigateByUrl(this.authService.postLoginUrl(this.returnUrl), {
+      replaceUrl: true,
+    });
   }
 
   private handleGoogleCredential(idToken: string) {
     this.googleLoading.set(true);
     this.serverErrors.set({});
 
-    this.authService.loginWithGoogle(idToken).subscribe({
-      next: () => {
-        this.googleLoading.set(false);
-        this.navigateByRole();
-      },
-      error: (err) => {
-        this.googleLoading.set(false);
-        if (err.status === 400 && err.error) {
-          this.serverErrors.set(err.error);
-        }
-      }
-    });
+    this.authService
+      .loginWithGoogle(idToken, this.analytics.context('/login')?.visitor)
+      .subscribe({
+        next: () => {
+          this.googleLoading.set(false);
+          this.navigateByRole();
+        },
+        error: (err) => {
+          this.googleLoading.set(false);
+          this.errorRef.set(apiErrorReference(err));
+          this.serverErrors.set(
+            err.status === 400 && err.error
+              ? err.error
+              : {
+                  detail:
+                    apiErrorMessage(err) ??
+                    this.translate.instant('auth.login.failed'),
+                },
+          );
+        },
+      });
   }
 
   onSubmit() {
@@ -124,8 +166,12 @@ export class LoginComponent implements AfterViewInit, OnInit {
 
     this.isLoading.set(true);
     this.serverErrors.set({});
+    this.errorRef.set(null);
 
-    const { identifier, password } = this.form.value as { identifier: string; password: string };
+    const { identifier, password } = this.form.value as {
+      identifier: string;
+      password: string;
+    };
 
     this.authService.login(identifier, password).subscribe({
       next: () => {
@@ -134,13 +180,25 @@ export class LoginComponent implements AfterViewInit, OnInit {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.serverErrors.set(err.status === 400 && err.error
-          ? err.error
-          : err.status === 429
-            // Account lockout or too many attempts from this network: the API says how long to wait.
-            ? { detail: (typeof err.error?.detail === 'string' && err.error.detail) || this.translate.instant('auth.login.tooManyAttempts') }
-            : { detail: apiErrorMessage(err) ?? this.translate.instant('auth.login.failed') });
-      }
+        this.errorRef.set(apiErrorReference(err));
+        this.serverErrors.set(
+          err.status === 400 && err.error
+            ? err.error
+            : err.status === 429
+              ? // Account lockout or too many attempts from this network: the API says how long to wait.
+                {
+                  detail:
+                    (typeof err.error?.detail === 'string' &&
+                      err.error.detail) ||
+                    this.translate.instant('auth.login.tooManyAttempts'),
+                }
+              : {
+                  detail:
+                    apiErrorMessage(err) ??
+                    this.translate.instant('auth.login.failed'),
+                },
+        );
+      },
     });
   }
 }

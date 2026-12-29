@@ -1,10 +1,14 @@
-import { Component, HostListener, inject, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
+import { LanguageSwitcherComponent } from '../../core/components/language-switcher/language-switcher.component';
+import { Component, computed, effect, HostListener, inject, linkedSignal, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map } from 'rxjs';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, VERIFY_EMAIL_REQUIRED_URL } from '../../core/services/auth.service';
 import { AdminService } from '../services/admin.service';
+import { ADMIN_FULL, adminLanding, canOpenAdminRoute } from '../../core/access/admin-access';
+import { loginRedirect } from '../../core/guards/auth.guard';
+import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
 import { TranslatePipe } from '@ngx-translate/core';
 
 interface NavItem {
@@ -17,7 +21,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, TranslatePipe],
+  imports: [LanguageSwitcherComponent, RouterOutlet, RouterLink, TranslatePipe],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
 })
@@ -50,7 +54,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     { initialValue: this.router.url },
   );
 
-  readonly navItems: NavItem[] = [
+  private readonly allNavItems: NavItem[] = [
     {
       labelKey: 'admin.nav.dashboard',
       path: '/admin/dashboard',
@@ -67,14 +71,14 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       labelKey: 'admin.nav.content',
       path: '/admin/movies',
       icon: 'movies',
-      activePaths: ['/admin/movies', '/admin/film-requests', '/admin/transcodes', '/admin/cms'],
+      activePaths: ['/admin/movies', '/admin/film-requests', '/admin/transcodes', '/admin/genres', '/admin/cms', '/admin/homepage'],
       showBadge: true,
     },
     {
       labelKey: 'admin.nav.financials',
       path: '/admin/payments',
       icon: 'withdrawals',
-      activePaths: ['/admin/payments', '/admin/finance', '/admin/withdrawals', '/admin/contracts'],
+      activePaths: ['/admin/payments', '/admin/finance', '/admin/payouts', '/admin/contracts'],
     },
     {
       labelKey: 'admin.nav.marketplace',
@@ -85,7 +89,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     {
       labelKey: 'admin.nav.abuseReports',
       path: '/admin/abuse-reports',
-      icon: 'marketplace',
+      icon: 'shield-alert',
       activePaths: ['/admin/abuse-reports'],
     },
     {
@@ -97,7 +101,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     {
       labelKey: 'admin.nav.auditLog',
       path: '/admin/audit-log',
-      icon: 'reports',
+      icon: 'audit',
       activePaths: ['/admin/audit-log'],
     },
     {
@@ -108,7 +112,55 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     },
   ];
 
+  readonly navItems = computed(() => {
+    const permissions = this.authService.adminPermissions();
+    if (!this.authService.isLoggedIn() || this.authService.emailUnverified()
+        || this.authService.accountStatus() !== 'active') return [];
+    const items = this.allNavItems.filter(item => canOpenAdminRoute(item.path, permissions));
+    if (canOpenAdminRoute('/admin/access', permissions)) {
+      items.push({ labelKey: 'admin.access.title', path: '/admin/access', icon: 'users', activePaths: ['/admin/access'] });
+    }
+    return items;
+  });
+
+  // A route can remain open after losing one of the grants used by its child panels.
+  readonly protectedViewVersion = linkedSignal<readonly string[], number>({
+    source: this.authService.adminPermissions,
+    computation: (permissions, previous): number => {
+      const version = previous?.value ?? 0;
+      return previous?.source.some(permission => !permissions.includes(permission)) ? version + 1 : version;
+    },
+  });
+
+  readonly canShowRoute = computed(() => {
+    if (!isPlatformBrowser(this.platformId) || !this.currentUrl().startsWith('/admin/')) return true;
+    return this.authService.isLoggedIn() && !this.authService.emailUnverified()
+      && this.authService.accountStatus() === 'active'
+      && canOpenAdminRoute(this.currentUrl(), this.authService.adminPermissions());
+  });
+
+  constructor() {
+    effect(() => {
+      if (!isPlatformBrowser(this.platformId)) return;
+      const permissions = this.authService.adminPermissions();
+      if (!permissions.includes(ADMIN_FULL)) {
+        this.overviewSub?.unsubscribe();
+        this.pendingSubmissions.set(0);
+      }
+      if (this.canShowRoute()) return;
+
+      const url = this.currentUrl();
+      const destination = !this.authService.isLoggedIn()
+        ? loginRedirect(this.router, url)
+        : this.authService.emailUnverified()
+          ? this.router.createUrlTree([VERIFY_EMAIL_REQUIRED_URL], { queryParams: { [RETURN_URL_PARAM]: url } })
+          : this.authService.accountStatus() === 'active' ? adminLanding(permissions) : '/browse';
+      void this.router.navigateByUrl(destination, { replaceUrl: true });
+    });
+  }
+
   ngOnInit(): void {
+    if (!this.authService.hasPermission(ADMIN_FULL)) return;
     this.overviewSub = this.adminService.getOverview().subscribe({
       next: (d) => this.pendingSubmissions.set(d.pending_submissions ?? 0),
       error: () => { /* the badge is optional: keep the last count */ },
@@ -138,6 +190,12 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     ) {
       this.sidebarOpen.set(false);
     }
+  }
+
+  @HostListener('document:keydown.escape')
+  closeDisclosures() {
+    this.showUserDropdown.set(false);
+    this.closeSidebarOnMobile();
   }
 
   toggleUserDropdown(event: Event) {

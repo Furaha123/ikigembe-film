@@ -1,7 +1,7 @@
 <app-header [userImg]="userProfileImg" />
 <main>
 
-@if (isLoading) {
+@if (isLoading && !bannerId && !popularMovies.length && !upcomingMovies.length && !nowPlayingMovies.length) {
   <div class="state-screen">
     <div class="loader-ring"></div>
     <p>{{ 'browse.loading' | translate }}</p>
@@ -19,6 +19,7 @@
     <div class="empty-badge">{{ 'browse.comingSoon' | translate }}</div>
   </div>
 } @else {
+  @if (bannerId) {
   <app-banner
     [bannerTitle]="bannerTitle"
     [bannerOverview]="bannerOverview"
@@ -29,14 +30,15 @@
     [durationMinutes]="bannerDuration"
     [movieRating]="bannerRating"
   />
+  }
 
-  <app-ad-slot placement="home_hero" />
-  <app-movie-carousel [title]="'browse.nowPlaying' | translate" [videoContents]="nowPlayingMovies" />
-  <app-ad-slot placement="home_banner" />
-  <app-movie-carousel [title]="'browse.popular' | translate" [videoContents]="popularMovies" />
   <app-ad-slot placement="browse_inline" />
+  <app-movie-carousel [title]="'browse.nowPlaying' | translate" [videoContents]="nowPlayingMovies" />
+  <app-movie-carousel [title]="'browse.popular' | translate" [videoContents]="popularMovies" />
   <app-movie-carousel [title]="'browse.upcoming' | translate" [videoContents]="upcomingMovies" />
 }
+
+<app-browse-casting />
 
 </main>
 <app-footer />

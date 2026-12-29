@@ -1,24 +1,28 @@
+import { MoviePosterComponent } from '../../../shared/components/movie-poster/movie-poster.component';
+import { ProfileAvatarComponent } from '../../../shared/components/profile-avatar.component';
+import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 import {
-  Component, DestroyRef, HostListener, inject, input, signal, computed,
+  Component, DestroyRef, HostListener, inject, input, signal, computed, effect,
   ViewChild, ElementRef, OnInit, OnDestroy
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LanguageService } from '../../services/language.service';
 import { RETURN_URL_PARAM, safeReturnUrl } from '../../../shared/utils/safe-redirect';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, Subscription } from 'rxjs';
 import { distinctUntilChanged, switchMap, catchError, of, filter, timer, map } from 'rxjs';
+import { ADMIN_FULL, adminLanding } from '../../access/admin-access';
 import { AuthService } from '../../services/auth.service';
 import { MarketplaceAccessService } from '../../access/marketplace-access.service';
 import { MovieService } from '../../../shared/services/movie.service';
 import { InboxService, UserNotification } from '../../services/inbox.service';
 import { IVideoContent } from '../../../shared/models/video-content.interface';
+import { ProducerUpgradeDialogComponent } from '../../../shared/components/producer-upgrade-dialog/producer-upgrade-dialog.component';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, CommonModule, TranslatePipe],
+  imports: [MoviePosterComponent, ProfileAvatarComponent, LanguageSwitcherComponent, RouterLink, RouterLinkActive, CommonModule, TranslatePipe, ProducerUpgradeDialogComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })
@@ -33,19 +37,21 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private readonly translate    = inject(TranslateService);
   private readonly document     = inject(DOCUMENT);
   private readonly marketplace  = inject(MarketplaceAccessService);
-  readonly lang                 = inject(LanguageService);
 
   readonly isLoggedIn     = this.authService.isLoggedIn;
 
+  readonly producerAvatarUrl = this.authService.producerAvatarUrl;
+  private readonly syncAvatar = effect(() => this.authService.syncProducerAvatar());
+
   readonly initials       = this.authService.initials;
-  readonly isAdmin        = this.authService.isAdmin;
+  readonly isAdmin        = computed(() => adminLanding(this.authService.adminPermissions()) !== '/browse');
   readonly userRole       = this.authService.userRole;
   readonly dashboardRoute = computed(() =>
-    this.authService.isAdmin() ? '/admin/dashboard' : '/producer/dashboard'
+    this.isAdmin() ? adminLanding(this.authService.adminPermissions()) : '/producer/dashboard'
   );
   // Producers and admins keep their settings inside their dashboard, which has its own navigation.
   readonly settingsRoute = computed(() =>
-    this.authService.isAdmin() ? '/admin/settings'
+    this.isAdmin() ? (this.authService.hasPermission(ADMIN_FULL) ? '/admin/settings' : this.dashboardRoute())
       : this.authService.userRole() === 'Producer' ? '/producer/settings'
       : '/profile'
   );
@@ -70,21 +76,28 @@ export class HeaderComponent implements OnInit, OnDestroy {
   @ViewChild('accountToggle') accountToggle?: ElementRef<HTMLButtonElement>;
   @ViewChild('inboxToggle') inboxToggle?: ElementRef<HTMLButtonElement>;
   @ViewChild('mobileToggle') mobileToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild(ProducerUpgradeDialogComponent) private producerUpgrade!: ProducerUpgradeDialogComponent;
   private searchFocusTimer?: ReturnType<typeof setTimeout>;
 
   private searchSubject = new Subject<string>();
   private searchSub!: Subscription;
 
-  /** Actors Casting is listed for guests and for accounts the marketplace map allows (not admins). */
-  readonly navList = computed<{ label: string; labelKey?: string; route: string | null }[]>(() => [
-    { label: 'Home',               labelKey: 'header.nav.home',             route: this.isLoggedIn() ? '/browse' : '/' },
-    { label: 'Films',              labelKey: 'header.nav.films',            route: '/films' },
-    ...(this.isLoggedIn() ? [{ label: 'My List', labelKey: 'header.nav.myList', route: '/my-list' }] : []),
-    { label: 'Producers',          labelKey: 'header.nav.producers',        route: '/producers' },
-    ...(!this.isLoggedIn() || this.marketplace.can('casting-calls')
-      ? [{ label: 'Actors Casting', labelKey: 'header.nav.actorsCasting', route: '/actors-casting' }]
-      : []),
-  ]);
+  /**
+   * Guests get only the catalog (the logo is home; producer and casting links are in the footer).
+   * Signed-in accounts also get My List, Producers and, where the marketplace map allows (not admins), Actors Casting.
+   */
+  readonly navList = computed<{ label: string; labelKey?: string; route: string | null }[]>(() =>
+    !this.isLoggedIn()
+      ? [{ label: 'Films', labelKey: 'header.nav.films', route: '/films' }]
+      : [
+          { label: 'Home',      labelKey: 'header.nav.home',      route: '/browse' },
+          { label: 'Films',     labelKey: 'header.nav.films',     route: '/films' },
+          { label: 'My List',   labelKey: 'header.nav.myList',    route: '/my-list' },
+          { label: 'Producers', labelKey: 'header.nav.producers', route: '/producers' },
+          ...(this.marketplace.can('casting-calls')
+            ? [{ label: 'Actors & casting', labelKey: 'home.actorsCasting.title', route: '/actors-casting' }]
+            : []),
+        ]);
 
   ngOnInit() {
     this.router.events.pipe(
@@ -119,8 +132,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
     return here ? { [RETURN_URL_PARAM]: here } : {};
   }
 
-  toggleLanguage() {
-    this.lang.toggle();
+  openProducerUpgrade(trigger: HTMLElement): void {
+    this.closeMobileMenu();
+    this.producerUpgrade.open(trigger);
   }
 
   @HostListener('window:scroll')

@@ -1,0 +1,23 @@
+// Equivalent to bg-[#18181b] border border-[#27272a] rounded-2xl p-6.
+@mixin card {
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+
+@mixin primary {
+  background: #c3a250;
+  border: 1px solid #c3a250;
+  color: #09090b;
+  font-weight: 500;
+  &:hover:not(:disabled) { background: #ab893c; border-color: #ab893c; }
+  &:focus-visible { outline: 2px solid #f3d58c; outline-offset: 3px; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+@mixin active-status {
+  background: rgb(195 162 80 / 12%);
+  border: 1px solid rgb(195 162 80 / 30%);
+  color: #c3a250;
+}

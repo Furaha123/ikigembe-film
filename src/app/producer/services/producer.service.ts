@@ -1,15 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, filter, map, take } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MovieUploadField, MultipartUploadApi } from '../../shared/models/upload.interface';
 import { MovieUploadService } from '../../shared/services/movie-upload.service';
+import { LifecycleStatus } from '../../shared/utils/film-status';
 
 export type AnalyticsRange = '7d' | '28d' | '90d' | '365d' | 'lifetime';
 export type AnalyticsPeriod = 'daily' | 'weekly' | 'monthly';
 
 export interface MovieAnalyticsPoint {
   period_start: string;
+  bucket_date?: string;
+  watch_time_seconds?: number | null;
   views: number;
   watch_time_hours: number;
   gross_revenue: number;
@@ -18,6 +21,7 @@ export interface MovieAnalyticsPoint {
 }
 
 export interface MovieAnalytics {
+  report?: { start_date: string | null; end_date: string; timezone: 'Africa/Kigali'; undated_watch_seconds: number | null };
   movie_id: number;
   period: AnalyticsPeriod;
   trend: MovieAnalyticsPoint[];
@@ -36,6 +40,8 @@ export interface ProducerWallet {
   platform_commission: number;
   total_earnings: number;
   wallet_balance: number;
+  /** Demo mode: simulated sales included in the amounts (no money moved). */
+  simulated_gross_revenue?: number;
   pending_withdrawals: number;
   total_withdrawn: number;
   producer_share_percentage: number;
@@ -45,6 +51,7 @@ export interface ProducerMovie {
   id: number;
   title: string;
   overview: string | null;
+  copyright_notice?: string;
   thumbnail_url: string | null;
   price: number;
   views: number;
@@ -54,7 +61,11 @@ export interface ProducerMovie {
   is_active: boolean;
   has_free_preview: boolean;
   hls_status: 'not_started' | 'processing' | 'ready' | 'failed';
-  approval_status: 'pending_review' | 'approved' | 'rejected' | 'approved_pending_contract' | 'changes_requested';
+  approval_status: 'draft' | 'pending_review' | 'approved' | 'rejected' | 'approved_pending_contract' | 'changes_requested';
+  /** Server-derived: draft, in review, …, scheduled, published, unpublished (`shared/utils/film-status.ts`). */
+  lifecycle_status?: LifecycleStatus;
+  /** UTC; shown in Kigali time. */
+  release_at?: string | null;
   rejection_reason: string | null;
   changes_requested_note: string | null;
   created_at: string;
@@ -72,7 +83,7 @@ export interface FilmChangeRequest {
   movie_id: number;
   movie_title: string;
   kind: FilmChangeKind;
-  changes: Partial<Record<'title' | 'overview' | 'genres' | 'cast' | 'release_date', unknown>>;
+  changes: Partial<Record<'title' | 'overview' | 'genres' | 'copyright_notice' | 'cast' | 'release_date', unknown>>;
   reason: string;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   review_note: string | null;
@@ -91,8 +102,11 @@ export interface FilmResubmitPayload {
 
 export interface ProducerMovieDetail {
   id: number;
+  lifecycle_status?: LifecycleStatus;
+  release_at?: string | null;
   title: string;
   overview: string;
+  copyright_notice?: string;
   thumbnail_url: string | null;
   backdrop_url: string | null;
   trailer_url: string | null;
@@ -139,14 +153,61 @@ export interface ProducerWithdrawalPage {
   results: ProducerWithdrawal[];
 }
 
-export interface WithdrawalRequest {
+// ── Monthly payouts (GET /producer/payouts/) ───────────
+// Monthly payout records remain available alongside producer initiated withdrawals.
+// (the API answers 410 `monthly_payouts`), older ones stay listed as history.
+
+export type PayoutMethod = 'mobile_money' | 'bank';
+
+/** Where the producer is paid. Bank accounts outside Rwanda need a SWIFT/BIC code. */
+export interface PayoutAccount {
+  method: PayoutMethod;
+  account_holder_name: string;
+  /** ISO 3166-1 alpha-2, e.g. RW. */
+  country: string;
+  mobile_number: string;
+  mobile_network: string;
+  bank_name: string;
+  /** Account number or IBAN. */
+  account_number: string;
+  swift_code: string;
+  updated_at?: string;
+}
+
+export type PayoutStatus = 'pending' | 'processing' | 'paid' | 'failed';
+
+export interface ProducerPayout {
+  id: number;
+  /** The month whose close prepared it. */
+  period: string;
+  /** Every month it settles (earlier ones were carried over). */
+  months: string[];
+  earned: number;
+  /** Already paid through older withdrawals. */
+  withdrawal_offset: number;
   amount: number;
-  payment_method: 'Bank' | 'MoMo';
-  bank_name?: string | null;
-  account_number?: string | null;
-  account_holder_name?: string | null;
-  momo_number?: string | null;
-  momo_provider?: string | null;
+  status: PayoutStatus;
+  provider: string | null;
+  reference: string | null;
+  failure_reason: string | null;
+  sent_at: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface PayoutSchedule {
+  /** Day of the month on which the previous month is closed and paid. */
+  day: number;
+  minimum: number;
+  next_date: string;
+}
+
+export interface ProducerPayouts {
+  schedule: PayoutSchedule;
+  account: PayoutAccount | null;
+  /** Closed months not in a payout yet (below the minimum, or on hold). */
+  carried_over: number;
+  results: ProducerPayout[];
 }
 
 // ── Report interfaces ──────────────────────────────────
@@ -165,6 +226,7 @@ export interface ProducerNotification {
     | 'contract_required'
     | 'contract_expiring'
     | 'contract_expired'
+    | 'contract_terminated'
     | 'contract_deadline_missed';
   message: string;
   read: boolean;
@@ -213,7 +275,7 @@ export interface AnalyticsResponse {
     earnings: number;
     watch_time_hours: number;
     views_growth_pct: number;
-    watch_time_growth_pct: number;
+  watch_time_growth_pct: number | null;
   };
 }
 
@@ -252,8 +314,21 @@ export class ProducerService {
   }
 
   /** Real per-film trend, totals and watch engagement (GET …/movies/<id>/analytics/). */
-  getMovieAnalytics(id: number, range: AnalyticsRange, period: AnalyticsPeriod): Observable<MovieAnalytics> {
-    return this.http.get<MovieAnalytics>(`${BASE}/producer/dashboard/movies/${id}/analytics/`, { params: { range, period } });
+  getMovieAnalytics(id: number, range: AnalyticsRange | 'dates', period: AnalyticsPeriod,
+    dates?: { start?: string; end: string }): Observable<MovieAnalytics> {
+    const params: Record<string, string> = { range, period };
+    if (dates) {
+      params['report'] = 'kigali';
+      params['end_date'] = dates.end;
+      if (dates.start) params['start_date'] = dates.start;
+    }
+    return this.http.get<MovieAnalytics>(`${BASE}/producer/dashboard/movies/${id}/analytics/`, { params });
+  }
+
+  withdraw(amount: number, requestId: string): Observable<ProducerWithdrawal> {
+    return this.http.post<ProducerWithdrawal>(`${BASE}/producer/dashboard/withdrawals/`, {
+      amount, request_id: requestId,
+    });
   }
 
   getWithdrawals(page = 1): Observable<ProducerWithdrawalPage> {
@@ -262,8 +337,23 @@ export class ProducerService {
     );
   }
 
-  requestWithdrawal(payload: WithdrawalRequest): Observable<ProducerWithdrawal> {
-    return this.http.post<ProducerWithdrawal>(`${BASE}/producer/dashboard/withdrawals/`, payload);
+  /** Read-only status lookup by ID, including older pages; never initiates another transfer. */
+  getWithdrawal(id: number): Observable<ProducerWithdrawal | null> {
+    const contains = (page: ProducerWithdrawalPage) => page.results.some(row => row.id === id);
+    return this.getWithdrawals().pipe(
+      expand(page => !contains(page) && page.page < page.total_pages ? this.getWithdrawals(page.page + 1) : EMPTY),
+      filter(page => contains(page) || page.page >= page.total_pages),
+      take(1),
+      map(page => page.results.find(row => row.id === id) ?? null),
+    );
+  }
+
+  getPayouts(): Observable<ProducerPayouts> {
+    return this.http.get<ProducerPayouts>(`${BASE}/producer/payouts/`);
+  }
+
+  savePayoutAccount(account: PayoutAccount): Observable<PayoutAccount> {
+    return this.http.put<PayoutAccount>(`${BASE}/producer/payouts/account/`, account);
   }
 
   getTransactions(page = 1): Observable<DashboardTransactionResponse> {
@@ -281,7 +371,7 @@ export class ProducerService {
     return this.movieUpload.api(fieldName);
   }
 
-  updateFilm(id: number, payload: Partial<Pick<ProducerMovie, 'title' | 'overview' | 'genres'>>): Observable<ProducerMovie> {
+  updateFilm(id: number, payload: Partial<Pick<ProducerMovie, 'title' | 'overview' | 'genres' | 'copyright_notice'>>): Observable<ProducerMovie> {
     return this.http.patch<ProducerMovie>(`${BASE}/producer/films/${id}/`, payload);
   }
 

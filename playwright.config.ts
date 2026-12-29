@@ -20,7 +20,7 @@ export default defineConfig({
   retries: 0,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: FRONTEND_URL,
     trace: 'retain-on-failure',
@@ -30,7 +30,11 @@ export default defineConfig({
   webServer: [
     {
       command: 'node e2e/support/start-backend.mjs',
-      env: { E2E_BACKEND_PORT: String(BACKEND_PORT), E2E_FRONTEND_URL: FRONTEND_URL },
+      env: {
+        E2E_BACKEND_PORT: String(BACKEND_PORT),
+        E2E_FRONTEND_URL: FRONTEND_URL,
+        ADMIN_DELEGATION_ENABLED: 'True',
+      },
       url: `http://127.0.0.1:${BACKEND_PORT}/api/payments/config/`,
       // Always a fresh database: never reuse a server that may hold another run's data.
       reuseExistingServer: false,

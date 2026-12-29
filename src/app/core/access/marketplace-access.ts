@@ -10,8 +10,10 @@
  *   no admin approval; until setup is done producers only get their dashboard and profile
  * - published casting calls: any signed-in account
  * - moderation (`/api/marketplace/admin/...`): admins
- * Actors are Viewer accounts; there is no Actor role. Admins only moderate:
- * the actor/producer endpoints check the role alone, so admins can't use them.
+ * Paid entitlements (actor membership, producer plans) are not decided here: the server answers
+ * 403 `{ code: 'membership_required' | 'plan_required' }` and pages show how to get one.
+ * Actors are Viewer accounts; there is no Actor role. Admins may browse published calls
+ * and moderate; actor/producer write endpoints remain restricted to their respective roles.
  */
 
 export type Role = 'Viewer' | 'Producer' | 'Admin';
@@ -40,13 +42,13 @@ export type MarketplaceFeatureKey =
   | 'post-casting'
   | 'casting-applications'
   | 'find-actors'
-  | 'shortlist'
+  | 'actor-membership'
   | 'my-access'
   | 'moderation';
 
 /** Icons the marketplace navigation knows how to draw. */
 export type MarketplaceIcon =
-  | 'casting' | 'applications' | 'profile' | 'videos' | 'my-casting' | 'post' | 'inbox' | 'actors' | 'shortlist' | 'access' | 'moderation';
+  | 'casting' | 'applications' | 'profile' | 'videos' | 'my-casting' | 'post' | 'inbox' | 'actors' | 'access' | 'moderation';
 
 export interface MarketplaceFeature {
   key: MarketplaceFeatureKey;
@@ -68,14 +70,14 @@ export interface MarketplaceFeature {
 
 /** In tab order: viewers and producers each see theirs in this order. */
 export const MARKETPLACE_FEATURES: readonly MarketplaceFeature[] = [
-  { key: 'casting-calls',        labelKey: 'marketplace.nav.casting',        route: '/casting',                icon: 'casting',      roles: ['Viewer', 'Producer'], tab: true },
+  { key: 'casting-calls',        labelKey: 'marketplace.nav.casting',        route: '/casting',                icon: 'casting',      roles: ['Viewer', 'Producer', 'Admin'], tab: true },
   { key: 'my-applications',      labelKey: 'marketplace.nav.applications',   route: '/actor/applications',     icon: 'applications', roles: ['Viewer'],   requiresActive: true, tab: true },
   { key: 'actor-profile',        labelKey: 'marketplace.nav.profile',        route: '/actor/profile',          icon: 'profile',      roles: ['Viewer'],   requiresActive: true, tab: true },
   { key: 'talent-videos',        labelKey: 'marketplace.nav.videos',         route: '/actor/videos',           icon: 'videos',       roles: ['Viewer'],   requiresActive: true, tab: true },
+  { key: 'actor-membership',     labelKey: 'marketplace.nav.membership',     route: '/actor/membership',       icon: 'access',       roles: ['Viewer'],   requiresActive: true, tab: true },
   { key: 'submit-talent',        labelKey: 'marketplace.nav.submitTalent',   route: '/actor/talent/new',                             roles: ['Viewer'],   requiresActive: true },
   { key: 'apply-casting',        labelKey: 'marketplace.casting.apply',                                                                roles: ['Viewer'],   requiresActive: true },
   { key: 'find-actors',          labelKey: 'marketplace.nav.findActors',     route: '/producer/actors',        icon: 'actors',       roles: ['Producer'], requiresActive: true, requiresReadyProducer: true, tab: true },
-  { key: 'shortlist',            labelKey: 'marketplace.nav.shortlist',      route: '/producer/shortlist',     icon: 'shortlist',    roles: ['Producer'], requiresActive: true, requiresReadyProducer: true, tab: true },
   { key: 'post-casting',         labelKey: 'marketplace.nav.postCasting',    route: '/producer/casting/new',   icon: 'post',         roles: ['Producer'], requiresActive: true, requiresReadyProducer: true, tab: true },
   { key: 'my-casting-calls',     labelKey: 'marketplace.nav.myCastingCalls', route: '/producer/casting',       icon: 'my-casting',   roles: ['Producer'], requiresActive: true, requiresReadyProducer: true, tab: true, exact: true },
   { key: 'casting-applications', labelKey: 'marketplace.nav.castingApplications', route: '/producer/applications', icon: 'inbox',   roles: ['Producer'], requiresActive: true, requiresReadyProducer: true, tab: true },

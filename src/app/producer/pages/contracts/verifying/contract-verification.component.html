@@ -1,11 +1,11 @@
 <div class="flow-page">
-  <div class="flow-card verify-card">
+  <div class="flow-card verify-card" [attr.aria-busy]="errorMessage() === null">
 
     @if (errorMessage() === null) {
-      <div class="spinner-wrap">
+      <div class="spinner-wrap" aria-hidden="true">
         <div class="spinner"></div>
       </div>
-      <h2 class="verify-title">{{ 'contracts.verifying.submitting' | translate }}</h2>
+      <h2 class="verify-title" role="status">{{ 'contracts.verifying.submitting' | translate }}</h2>
       <p class="verify-sub">{{ 'contracts.verifying.pleaseWait' | translate }}</p>
     } @else {
       <div class="icon-wrap error-icon">

@@ -1,3 +1,4 @@
+import { ToastService } from '../../services/toast.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -51,7 +52,35 @@ describe('ReportButtonComponent', () => {
     cmp.submit();
     fixture.detectChanges();
     expect(api.report).toHaveBeenCalledWith({ target_type: 'film', target_id: 7, category: 'copyright', details: 'stolen' });
-    expect(cmp.done()).toBe('filed');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'abuse.thanks', tone: 'success' }));
+  });
+
+  it('opens as a modal and closes and resets after a successful report', () => {
+    api.report.and.returnValue(of({ id: 1, target_type: 'film', target_id: 7, target_label: 'Umurage',
+                                    category: 'hate', status: 'open', created_at: '' }));
+    const cmp = fixture.componentInstance;
+    expect(el().querySelector('[role="dialog"]')).toBeNull();
+
+    cmp.open();
+    fixture.detectChanges();
+    expect(el().querySelector('[role="dialog"][aria-modal="true"]')).toBeTruthy();
+    expect(el().querySelectorAll('input[type="radio"]').length).toBeGreaterThan(0);
+
+    cmp.category = 'hate';
+    cmp.submit();
+    fixture.detectChanges();
+    expect(el().querySelector('form')).toBeNull();
+    expect(el().querySelector('[role="dialog"]')).toBeNull();
+    expect(cmp.category).toBeNull();
+  });
+
+  it('closes on Escape', () => {
+    const cmp = fixture.componentInstance;
+    cmp.open();
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(cmp.isOpen()).toBeFalse();
   });
 
   it('reports a duplicate as already reported and shows API errors', () => {
@@ -60,11 +89,11 @@ describe('ReportButtonComponent', () => {
     api.report.and.returnValue(of({ id: 1, target_type: 'film', target_id: 7, target_label: 'Umurage',
                                     category: 'spam', status: 'open', created_at: '', already_reported: true }));
     cmp.submit();
-    expect(cmp.done()).toBe('already');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'abuse.already', tone: 'info' }));
 
-    cmp.done.set(null);
+    cmp.category = 'spam';
     api.report.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { error: 'This item is not available.' } })));
     cmp.submit();
-    expect(cmp.error()).toBe('This item is not available.');
+    expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'abuse.failed', tone: 'error' }));
   });
 });

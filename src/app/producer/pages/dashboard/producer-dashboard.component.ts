@@ -4,12 +4,13 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
+import { finalize, Subscription } from 'rxjs';
+import { ProducerWalletComponent } from '../wallet/producer-wallet.component';
 import {
   ProducerService, ProducerWallet, DashboardMovie, DashboardTransaction,
-  AnalyticsResponse, ProducerWithdrawal, WithdrawalRequest, ProducerMovie,
+  AnalyticsResponse, ProducerMovie, ProducerPayouts,
 } from '../../services/producer.service';
 import { ContractService, ContractStatus } from '../../services/contract.service';
 import { MovieApprovalContractNotificationComponent } from '../contracts/movie-approval-notification/movie-approval-contract-notification.component';
@@ -38,7 +39,7 @@ const MONTHLY_LABELS = ['Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 2
   selector: 'app-producer-dashboard',
   standalone: true,
   imports: [TranslatePipe, 
-    CommonModule, ReactiveFormsModule, RouterLink,
+    CommonModule, RouterLink, ActionMenuComponent, ProducerWalletComponent,
     MovieApprovalContractNotificationComponent,
     ContractStatusWidgetComponent,
   ],
@@ -51,14 +52,14 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   @ViewChild('movieDetailChart') movieDetailCanvas?: ElementRef<HTMLCanvasElement>;
 
   private readonly producerService  = inject(ProducerService);
+  private readonly router = inject(Router);
   private readonly contractService  = inject(ContractService);
   private readonly translate        = inject(TranslateService);
-  readonly fb                       = inject(FormBuilder);
   readonly ranges: Range[]         = ['7D', '14D', '28D', '1M', '2M', '3M', '6M', '1Y'];
 
   // ── Server data signals ──────────────────────────────
   wallet            = signal<ProducerWallet | null>(null);
-  recentWithdrawals = signal<ProducerWithdrawal[]>([]);
+  payouts           = signal<ProducerPayouts | null>(null);
   analyticsResponse = signal<AnalyticsResponse | null>(null);
   dashboardMovies   = signal<DashboardMovie[]>([]);
   allTransactions   = signal<DashboardTransaction[]>([]);
@@ -70,10 +71,8 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   selectedMetric = signal<MetricKey>('views');
   earningsTab    = signal<EarningsTab>('earnings');
   expandedMovie  = signal<string | null>(null);
-  isSaving       = signal(false);
-  successMsg     = signal('');
   showAllTxns    = signal(false);
-  paymentMethod  = signal<'Bank' | 'MoMo'>('MoMo');
+  isLoading      = signal(true);
 
   // ── Derived state ────────────────────────────────────
   trendData = computed<TrendPoint[]>(() => {
@@ -116,27 +115,6 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
     return null;
   });
 
-  withdrawForm = this.fb.group({
-    amount:              [null as number | null, [Validators.required, Validators.min(5000)]],
-    bank_name:           [''],
-    account_number:      [''],
-    account_holder_name: [''],
-    momo_number:         ['', Validators.required],
-    momo_provider:       ['MTN'],
-  });
-
-  withdrawAmount = signal<number>(0);
-
-  /**
-   * The backend deducts exactly `amount` from the balance. It used to show "+30% tax" on top,
-   * which no backend path does. Tax is paid by the platform from its share, never from the producer's.
-   */
-  taxBreakdown = computed(() => {
-    const amount = this.withdrawAmount();
-    if (!amount || amount <= 0) return null;
-    return { amount, totalDeducted: amount };
-  });
-
   private trendChart:       Chart | null = null;
   private earningsChart:    Chart | null = null;
   private movieDetailChart: Chart | null = null;
@@ -144,24 +122,9 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
 
   // ── Lifecycle ─────────────────────────────────────────
   ngOnInit(): void {
-    this.producerService.getWallet().subscribe({
-      next: (w) => this.wallet.set(w),
-      error: (e) => console.error('[Dashboard] wallet error:', e),
-    });
-
-    this.producerService.getWithdrawals().subscribe({
-      next: (resp) => this.recentWithdrawals.set(resp.results.slice(0, 3)),
-      error: (e) => console.error('[Dashboard] withdrawals error:', e),
-    });
-
     this.producerService.getDashboardMovies().subscribe({
       next: (movies) => this.dashboardMovies.set(movies),
       error: (e) => console.error('[Dashboard] movies error:', e),
-    });
-
-    this.producerService.getTransactions(1).subscribe({
-      next: (resp) => this.allTransactions.set(resp.results),
-      error: (e) => console.error('[Dashboard] transactions error:', e),
     });
 
     this.producerService.getMovies().subscribe({
@@ -178,15 +141,14 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   ngAfterViewInit(): void {
     // Load analytics here so the canvas elements are guaranteed to exist
     this.fetchAnalytics(this.selectedRange());
-
-    this.withdrawForm.get('amount')!.valueChanges.subscribe(v => {
-      this.withdrawAmount.set(v ?? 0);
-    });
   }
 
   private fetchAnalytics(range: Range, rebuildMovieDetail = false): void {
     this.analyticsSub?.unsubscribe();
-    this.analyticsSub = this.producerService.getAnalytics(range).subscribe({
+    this.isLoading.set(true);
+    this.analyticsSub = this.producerService.getAnalytics(range).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
       next: (resp) => {
         this.analyticsResponse.set(resp);
         this.buildTrendChart();
@@ -224,7 +186,10 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
     if (!start || !end) return;
     this.selectedRange.set('' as Range);
     this.analyticsSub?.unsubscribe();
-    this.analyticsSub = this.producerService.getAnalytics('custom', start, end).subscribe({
+    this.isLoading.set(true);
+    this.analyticsSub = this.producerService.getAnalytics('custom', start, end).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
       next: (resp) => {
         this.analyticsResponse.set(resp);
         this.buildTrendChart();
@@ -250,6 +215,20 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   }
 
   // ── Movie detail panel ────────────────────────────────
+  dashboardFilmActions(title: string): ActionMenuItem[] {
+    return [
+      { id: 'view', label: 'filmActions.view' },
+      { id: 'performance', label: this.expandedMovie() === title ? 'dashboard.performance.close' : 'dashboard.performance.viewDetails' },
+      { id: 'earnings', label: 'filmActions.earnings' },
+    ];
+  }
+
+  runDashboardFilmAction(movie: DashboardMovie, action: { id: string; event: Event }) {
+    if (action.id === 'performance') this.toggleMovieDetail(movie.title);
+    else if (action.id === 'earnings') void this.router.navigate(['/producer/wallet']);
+    else if (action.id === 'view') void this.router.navigate(['/producer/movies', movie.id]);
+  }
+
   toggleMovieDetail(title: string): void {
     if (this.expandedMovie() === title) {
       this.expandedMovie.set(null);
@@ -270,67 +249,6 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
   // ── Transactions ──────────────────────────────────────
   toggleTxns(): void {
     this.showAllTxns.update(v => !v);
-  }
-
-  // ── Payment method ────────────────────────────────────
-  selectMethod(m: 'Bank' | 'MoMo'): void {
-    this.paymentMethod.set(m);
-    const f = this.withdrawForm;
-    if (m === 'Bank') {
-      f.get('bank_name')!.setValidators(Validators.required);
-      f.get('account_number')!.setValidators(Validators.required);
-      f.get('account_holder_name')!.setValidators(Validators.required);
-      f.get('momo_number')!.clearValidators();
-    } else {
-      f.get('momo_number')!.setValidators(Validators.required);
-      f.get('bank_name')!.clearValidators();
-      f.get('account_number')!.clearValidators();
-      f.get('account_holder_name')!.clearValidators();
-    }
-    ['bank_name', 'account_number', 'account_holder_name', 'momo_number']
-      .forEach(n => f.get(n)!.updateValueAndValidity());
-  }
-
-  // ── Withdrawal submit ─────────────────────────────────
-  submitWithdrawal(): void {
-    if (this.withdrawForm.invalid || this.isSaving()) return;
-    this.isSaving.set(true);
-    this.successMsg.set('');
-
-    const v = this.withdrawForm.value;
-    const payload: WithdrawalRequest = this.paymentMethod() === 'Bank'
-      ? {
-          amount:              v.amount!,
-          payment_method:      'Bank',
-          bank_name:           v.bank_name   ?? undefined,
-          account_number:      v.account_number ?? undefined,
-          account_holder_name: v.account_holder_name ?? undefined,
-        }
-      : {
-          amount:         v.amount!,
-          payment_method: 'MoMo',
-          momo_number:    v.momo_number  ?? undefined,
-          momo_provider:  v.momo_provider ?? undefined,
-        };
-
-    this.producerService.requestWithdrawal(payload).subscribe({
-      next: () => {
-        this.isSaving.set(false);
-        this.successMsg.set(this.translate.instant('dashboard.withdraw.successMsg'));
-        this.withdrawForm.reset({ momo_provider: 'MTN' });
-        this.selectMethod(this.paymentMethod());
-        this.producerService.getWallet().subscribe({
-          next: (w) => this.wallet.set(w),
-        });
-        this.producerService.getWithdrawals().subscribe({
-          next: (resp) => this.recentWithdrawals.set(resp.results.slice(0, 3)),
-        });
-      },
-      error: () => {
-        this.isSaving.set(false);
-        this.successMsg.set(this.translate.instant('dashboard.withdraw.errorMsg'));
-      },
-    });
   }
 
   // ── Formatters ────────────────────────────────────────
@@ -388,11 +306,11 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
         labels: chartLabels,
         datasets: [{
           data: chartData,
-          borderColor: '#C8A84B',
-          backgroundColor: 'rgba(200,168,75,0.12)',
+          borderColor: '#c3a250',
+          backgroundColor: 'rgba(195, 162, 80,0.12)',
           borderWidth: 2,
           pointRadius: 3,
-          pointBackgroundColor: '#C8A84B',
+          pointBackgroundColor: '#c3a250',
           tension: 0.35,
           fill: true,
         }],
@@ -400,6 +318,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
         scales: {
           x: {
@@ -424,8 +343,9 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
     this.trendChart?.destroy();
 
     const metric = this.selectedMetric();
-    const color  = metric === 'watchTime' ? '#2dd4bf' : '#C8A84B';
-    const fill   = metric === 'watchTime' ? 'rgba(45,212,191,0.12)' : 'rgba(200,168,75,0.12)';
+    const tokens = getComputedStyle(canvas);
+    const color = tokens.getPropertyValue('--ik-gold').trim();
+    const fill = `rgb(${tokens.getPropertyValue('--ik-gold-rgb').trim()} / .12)`;
     const trend  = this.trendData();
 
     const rawValues = trend.map(r =>
@@ -462,6 +382,8 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
           backgroundColor: fill,
           borderWidth: 2.5,
           pointRadius: 5,
+          pointStyle: metric === 'watchTime' ? 'rectRot' : 'circle',
+          borderDash: metric === 'watchTime' ? [6, 3] : [],
           pointBackgroundColor: color,
           pointBorderColor: '#0d0d0d',
           pointBorderWidth: 2,
@@ -472,6 +394,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -518,10 +441,10 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
 
     const gradientFn = (context: { chart: Chart }): CanvasGradient | string => {
       const { ctx, chartArea } = context.chart;
-      if (!chartArea) return 'rgba(200,168,75,0.15)';
+      if (!chartArea) return 'rgba(195, 162, 80,0.15)';
       const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-      gradient.addColorStop(0, 'rgba(200,168,75,0.55)');
-      gradient.addColorStop(1, 'rgba(200,168,75,0)');
+      gradient.addColorStop(0, 'rgba(195, 162, 80,0.55)');
+      gradient.addColorStop(1, 'rgba(195, 162, 80,0)');
       return gradient;
     };
 
@@ -531,7 +454,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
         labels,
         datasets: [{
           data: values,
-          borderColor: '#C8A84B',
+          borderColor: '#c3a250',
           backgroundColor: gradientFn as never,
           borderWidth: 2,
           pointRadius: 0,
@@ -542,6 +465,7 @@ export class ProducerDashboardComponent implements OnInit, AfterViewInit, OnDest
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
         plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
         scales: {
           x: {

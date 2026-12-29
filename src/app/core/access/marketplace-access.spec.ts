@@ -10,28 +10,28 @@ const ALL = MARKETPLACE_FEATURES.map(f => f.key);
 
 /** What each role may do with an active account, mirroring the backend permission classes. */
 const ACTIVE: Record<Role, MarketplaceFeatureKey[]> = {
-  Viewer:   ['casting-calls', 'my-applications', 'actor-profile', 'talent-videos', 'submit-talent', 'apply-casting'],
-  Producer: ['casting-calls', 'find-actors', 'shortlist', 'post-casting', 'my-casting-calls', 'casting-applications', 'my-access'],
-  Admin:    ['moderation'],
+  Viewer:   ['casting-calls', 'my-applications', 'actor-profile', 'talent-videos', 'actor-membership', 'submit-talent', 'apply-casting'],
+  Producer: ['casting-calls', 'find-actors', 'post-casting', 'my-casting-calls', 'casting-applications', 'my-access'],
+  Admin:    ['casting-calls', 'moderation'],
 };
 /** What survives a pending or suspended account. */
 const INACTIVE: Record<Role, MarketplaceFeatureKey[]> = {
   Viewer:   ['casting-calls'],
   Producer: ['casting-calls'],
-  Admin:    ['moderation'],
+  Admin:    ['casting-calls', 'moderation'],
 };
 const TABS: Record<Role, Record<AccountStatus, string[]>> = {
   Viewer: {
-    active: ['/casting', '/actor/applications', '/actor/profile', '/actor/videos'],
+    active: ['/casting', '/actor/applications', '/actor/profile', '/actor/videos', '/actor/membership'],
     pending_approval: ['/casting'],
     suspended: ['/casting'],
   },
   Producer: {
-    active: ['/casting', '/producer/actors', '/producer/shortlist', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access'],
+    active: ['/casting', '/producer/actors', '/producer/casting/new', '/producer/casting', '/producer/applications', '/producer/access'],
     pending_approval: ['/casting'],
     suspended: ['/casting'],
   },
-  Admin: { active: [], pending_approval: [], suspended: [] },
+  Admin: { active: ['/casting'], pending_approval: ['/casting'], suspended: ['/casting'] },
 };
 
 describe('marketplace access map', () => {
@@ -67,16 +67,18 @@ describe('marketplace access map', () => {
   }
 
   it('never lets a producer reach the actor-only endpoints, or a viewer the producer ones', () => {
-    for (const key of ['actor-profile', 'talent-videos', 'submit-talent', 'my-applications', 'apply-casting'] as const) {
+    for (const key of ['actor-profile', 'talent-videos', 'actor-membership', 'submit-talent', 'my-applications', 'apply-casting'] as const) {
       expect(can(user('Producer'), key)).withContext(key).toBeFalse();
     }
-    for (const key of ['my-casting-calls', 'post-casting', 'casting-applications', 'my-access', 'find-actors', 'shortlist'] as const) {
+    for (const key of ['my-casting-calls', 'post-casting', 'casting-applications', 'my-access', 'find-actors'] as const) {
       expect(can(user('Viewer'), key)).withContext(key).toBeFalse();
     }
   });
 
-  it('gives admins no actor/producer tabs and keeps moderation out of the tabs', () => {
-    expect(marketplaceTabsFor(user('Admin'))).toEqual([]);
+  it('lets admins browse calls while keeping actor and producer actions restricted', () => {
+    expect(marketplaceTabsFor(user('Admin')).map(t => t.key)).toEqual(['casting-calls']);
+    expect(can(user('Admin'), 'apply-casting')).toBeFalse();
+    expect(can(user('Admin'), 'post-casting')).toBeFalse();
     expect(marketplaceHomeFor(user('Admin'))).toBe('/admin/marketplace');
     expect(marketplaceTabsFor(user('Viewer')).some(t => t.key === 'moderation')).toBeFalse();
   });

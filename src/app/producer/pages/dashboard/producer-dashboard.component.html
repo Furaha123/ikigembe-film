@@ -1,4 +1,34 @@
-<div class="producer-dash">
+<div class="producer-dash" [attr.aria-busy]="isLoading()">
+
+  <!-- ── Header ── -->
+  <div class="dash-header">
+    <div class="header-text">
+      <h1>{{ 'dashboard.title' | translate }}</h1>
+      <p>{{ 'dashboard.subtitle' | translate }}</p>
+      @if (contractStatus()) {
+        <app-contract-status-widget [status]="contractStatus()!" class="contract-status" />
+      }
+    </div>
+    <div class="date-controls">
+      <span class="date-label">{{ 'dashboard.dateRange' | translate }}</span>
+      <div class="quick-ranges">
+        @for (r of ranges; track r) {
+          <button class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
+        }
+      </div>
+      <details class="custom-date-picker">
+        <summary>{{ 'dashboard.dateRange' | translate }}</summary>
+        <div class="custom-range">
+        <input type="date" #startDate [attr.aria-label]="'dashboard.range.from' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
+        <span class="to-sep">{{ 'dashboard.dateRangeSep' | translate }}</span>
+        <input type="date" #endDate [attr.aria-label]="'dashboard.range.to' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="dashboard-actions">
+  <app-producer-wallet mode="dashboard" />
 
   <!-- ── Upload CTA banner ── -->
   <a routerLink="/producer/upload" class="upload-cta-banner">
@@ -12,9 +42,11 @@
       <span class="upload-cta-sub">{{ 'dashboard.uploadCta.subtitle' | translate }}</span>
     </div>
     <div class="upload-cta-arrow">
+      <span>{{ 'workflowUi.startUpload' | translate }}</span>
       <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
     </div>
   </a>
+  </div>
 
   <!-- ── Contract: movie approved, needs contract ── -->
   @if (showContractRequired()) {
@@ -52,30 +84,6 @@
     </div>
   }
 
-  <!-- ── Header ── -->
-  <div class="dash-header">
-    <div class="header-text">
-      <h1>{{ 'dashboard.title' | translate }}</h1>
-      <p>{{ 'dashboard.subtitle' | translate }}</p>
-      @if (contractStatus()) {
-        <app-contract-status-widget [status]="contractStatus()!" style="margin-top:10px;display:inline-flex;" />
-      }
-    </div>
-    <div class="date-controls">
-      <span class="date-label">{{ 'dashboard.dateRange' | translate }}</span>
-      <div class="quick-ranges">
-        @for (r of ranges; track r) {
-          <button class="range-btn" [class.active]="selectedRange() === r" (click)="setRange(r)">{{ r }}</button>
-        }
-      </div>
-      <div class="custom-range">
-        <input type="date" #startDate [attr.aria-label]="'dashboard.range.from' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
-        <span class="to-sep">{{ 'dashboard.dateRangeSep' | translate }}</span>
-        <input type="date" #endDate [attr.aria-label]="'dashboard.range.to' | translate" (change)="onCustomRange(startDate.value, endDate.value)" />
-      </div>
-    </div>
-  </div>
-
   <!-- ── KPI Cards ── -->
   <div class="kpi-row">
 
@@ -108,11 +116,13 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
       </div>
       <div class="kpi-body">
-        <div class="kpi-label">{{ 'dashboard.kpi.watchTime' | translate }}</div>
-        <div class="kpi-value">{{ fmtNum(rangeStats().watchTime) }}h</div>
+        <div class="kpi-label" [title]="'dashboard.kpi.watchCoverage' | translate">{{ 'dashboard.kpi.watchTime' | translate }}</div>
+        <div class="kpi-value">{{ rangeStats().watchTime | number:'1.0-2' }}h</div>
         <div class="kpi-growth kpi-growth--teal">
           <svg viewBox="0 0 24 24" fill="currentColor" class="arrow-up"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/></svg>
-          +{{ rangeStats().watchGrowth }}% {{ 'dashboard.kpi.vsPeriod' | translate }}
+          @if (rangeStats().watchGrowth !== null) {
+            {{ rangeStats().watchGrowth | number:'1.0-1' }}% {{ 'dashboard.kpi.vsPeriod' | translate }}
+          } @else { — }
         </div>
       </div>
     </div>
@@ -135,6 +145,7 @@
 
   </div>
 
+  <div class="analytics-grid">
   <!-- ── Trend line chart ── -->
   <div class="chart-card">
     <div class="chart-header">
@@ -150,7 +161,7 @@
     </div>
   </div>
 
-  <!-- ── Two-column: Earnings + Withdraw ── -->
+  <!-- Earnings overview beside the trend chart on wider screens -->
   <div class="dash-two-col">
 
     <!-- Earnings overview -->
@@ -168,148 +179,7 @@
       </div>
     </div>
 
-    <!-- Withdraw panel -->
-    <div class="withdraw-panel">
-      <h2 class="wp-title">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
-        {{ 'dashboard.withdraw.title' | translate }}
-      </h2>
-
-      <div class="balance-card">
-        <div class="balance-label">{{ 'dashboard.withdraw.balance' | translate }}</div>
-        <div class="balance-value">{{ fmt(wallet()?.wallet_balance ?? 0) }}</div>
-        <div class="balance-sub">{{ 'dashboard.withdraw.balanceSubtitle' | translate }}</div>
-      </div>
-
-      @if (successMsg()) {
-        <div class="wd-success">{{ successMsg() }}</div>
-      }
-
-      <form [formGroup]="withdrawForm" (ngSubmit)="submitWithdrawal()">
-
-        <!-- Amount -->
-        <div class="wp-field-label">{{ 'dashboard.withdraw.amount' | translate }}</div>
-        <div class="wp-input-wrap">
-          <span class="currency-sym">RWF</span>
-          <input type="number" formControlName="amount" placeholder="0.00" min="5000" />
-        </div>
-        <div class="wp-hint">{{ 'dashboard.withdraw.amountHint' | translate }}</div>
-
-        <!-- Payout invoice preview -->
-        @if (taxBreakdown()) {
-          <div class="wd-invoice">
-            <div class="wdi-header">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
-              {{ 'dashboard.withdraw.summary' | translate }}
-            </div>
-            <div class="wdi-row">
-              <span class="wdi-label">{{ 'dashboard.withdraw.summaryAmount' | translate }}</span>
-              <span class="wdi-val">RWF {{ taxBreakdown()!.amount | number }}</span>
-            </div>
-            <div class="wdi-divider"></div>
-            <div class="wdi-row">
-              <span class="wdi-label-total">{{ 'dashboard.withdraw.summaryTotal' | translate }}</span>
-              <span class="wdi-val-total">RWF {{ taxBreakdown()!.totalDeducted | number }}</span>
-            </div>
-            <p class="wdi-label">{{ 'wallet.form.taxNote' | translate }}</p>
-          </div>
-        }
-
-        <!-- Payment method toggle -->
-        <div class="wp-field-label" style="margin-top:0.5rem">{{ 'dashboard.withdraw.method' | translate }}</div>
-        <div class="pm-toggle">
-          <button type="button" class="pm-btn" [class.active]="paymentMethod() === 'MoMo'"
-                  (click)="selectMethod('MoMo')">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-4.2-5.78v1.75l3.2-2.99L12.8 9v1.7c-3.11.43-4.35 2.56-4.8 4.7 1.11-1.47 2.59-2.14 4.8-2.18z"/>
-            </svg>
-            {{ 'dashboard.withdraw.mobileMoney' | translate }}
-          </button>
-          <button type="button" class="pm-btn" [class.active]="paymentMethod() === 'Bank'"
-                  (click)="selectMethod('Bank')">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zm-8 12h19v-3H2v3zm14-12v7h3v-7h-3zM11.5 1L2 6v2h19V6l-9.5-5z"/>
-            </svg>
-            {{ 'dashboard.withdraw.bankTransfer' | translate }}
-          </button>
-        </div>
-
-        <!-- Mobile Money fields -->
-        @if (paymentMethod() === 'MoMo') {
-          <div class="wp-fields-group">
-            <div class="wp-field">
-              <label class="wp-field-label" for="wd-momo-provider">{{ 'dashboard.withdraw.provider' | translate }}</label>
-              <div class="wp-select-wrap">
-                <select id="wd-momo-provider" formControlName="momo_provider">
-                  <option value="MTN">MTN MoMo</option>
-                  <option value="Airtel">Airtel Money</option>
-                </select>
-              </div>
-            </div>
-            <div class="wp-field">
-              <div class="wp-field-label">{{ 'dashboard.withdraw.phone' | translate }}</div>
-              <div class="wp-input-wrap">
-                <span class="currency-sym">+250</span>
-                <input type="tel" formControlName="momo_number"
-                       placeholder="07X XXX XXXX" maxlength="10" />
-              </div>
-            </div>
-          </div>
-        }
-
-        <!-- Bank Transfer fields -->
-        @if (paymentMethod() === 'Bank') {
-          <div class="wp-fields-group">
-            <div class="wp-field">
-              <div class="wp-field-label">{{ 'dashboard.withdraw.bankName' | translate }}</div>
-              <div class="wp-input-wrap">
-                <input type="text" formControlName="bank_name"
-                       [placeholder]="'producerUi.dashboard.bankPlaceholder' | translate" />
-              </div>
-            </div>
-            <div class="wp-field">
-              <div class="wp-field-label">{{ 'dashboard.withdraw.accountNumber' | translate }}</div>
-              <div class="wp-input-wrap">
-                <input type="text" formControlName="account_number"
-                       [placeholder]="'producerUi.dashboard.accountPlaceholder' | translate" />
-              </div>
-            </div>
-            <div class="wp-field">
-              <div class="wp-field-label">{{ 'dashboard.withdraw.accountHolder' | translate }}</div>
-              <div class="wp-input-wrap">
-                <input type="text" formControlName="account_holder_name"
-                       [placeholder]="'producerUi.dashboard.holderPlaceholder' | translate" />
-              </div>
-            </div>
-          </div>
-        }
-
-        <button type="submit" class="wp-submit" [disabled]="withdrawForm.invalid || isSaving()">
-          @if (isSaving()) {
-            <span class="w-spin"></span>{{ 'dashboard.withdraw.submitting' | translate }}
-          } @else {
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
-            {{ 'dashboard.withdraw.btn' | translate }}
-          }
-        </button>
-      </form>
-
-      <div class="recent-wd">
-        <div class="rwd-title">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
-          {{ 'dashboard.recentWithdrawals' | translate }}
-        </div>
-        @for (w of recentWithdrawals(); track w.id) {
-          <div class="rwd-item">
-            <span class="rwd-date">{{ formatDate(w.created_at) }}</span>
-            <div class="rwd-right">
-              <span class="rwd-amount">{{ fmt(w.amount) }}</span>
-              <span class="rwd-status">✓ {{ w.status }}</span>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
+  </div>
 
   </div>
 
@@ -321,7 +191,7 @@
     </div>
 
     @for (m of dashboardMovies(); track m.id) {
-      <div class="movie-item" [class.expanded]="expandedMovie() === m.title">
+      <div class="movie-item bg-[#18181b] border border-[#27272a] rounded-xl" [class.expanded]="expandedMovie() === m.title">
         <div class="movie-thumb">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </div>
@@ -334,13 +204,8 @@
         </div>
         <div class="movie-right">
           <span class="movie-earnings">{{ fmt(m.total_gross_revenue) }}</span>
-          <button class="detail-btn" (click)="toggleMovieDetail(m.title)">
-            {{ expandedMovie() === m.title ? ('dashboard.performance.close' | translate) : ('dashboard.performance.viewDetails' | translate) }}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                 [style.transform]="expandedMovie() === m.title ? 'rotate(180deg)' : 'none'">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
-          </button>
+          <app-action-menu [menuId]="'dashboard-film-actions-' + m.id" [label]="'filmActions.menuLabel' | translate: { title: m.title }"
+            [items]="dashboardFilmActions(m.title)" (selected)="runDashboardFilmAction(m, $event)" />
         </div>
       </div>
 
@@ -374,46 +239,6 @@
         </div>
       }
     }
-  </div>
-
-  <!-- ── Recent Transactions ── -->
-  <div class="txn-section">
-    <div class="txn-header">
-      <h2>{{ 'dashboard.transactions.title' | translate }}</h2>
-      <button class="see-more-btn" (click)="toggleTxns()">
-        {{ showAllTxns() ? ('dashboard.transactions.showLess' | translate) : ('dashboard.transactions.viewAll' | translate) }}
-      </button>
-    </div>
-    <div class="txn-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ 'dashboard.transactions.movie' | translate }}</th>
-            <th>{{ 'dashboard.transactions.buyer' | translate }}</th>
-            <th>{{ 'dashboard.transactions.amount' | translate }}</th>
-            <th>{{ 'dashboard.transactions.share' | translate }}</th>
-            <th>{{ 'dashboard.transactions.status' | translate }}</th>
-            <th>{{ 'dashboard.transactions.date' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of visibleTxns(); track t.id) {
-            <tr>
-              <td class="t-bold">{{ t.movie_title }}</td>
-              <td>{{ t.buyer_name }}</td>
-              <td>{{ fmt(t.gross_amount) }}</td>
-              <td class="t-gold">{{ fmt(t.producer_earnings) }}</td>
-              <td>
-                <span class="t-badge" [class.completed]="t.status === 'Completed'" [class.pending]="t.status === 'Pending'">
-                  {{ t.status }}
-                </span>
-              </td>
-              <td class="t-muted">{{ t.date }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
   </div>
 
 </div>

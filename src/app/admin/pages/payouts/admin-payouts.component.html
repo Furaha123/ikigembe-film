@@ -1,0 +1,17 @@
+<div class="admin-page">
+  <app-admin-section-tabs [tabs]="[
+    { labelKey: 'admin.nav.payments',    path: '/admin/payments',    exact: true },
+    { labelKey: 'admin.nav.finance',     path: '/admin/finance',     exact: true },
+    { labelKey: 'admin.nav.payouts',     path: '/admin/payouts',     exact: true },
+    { labelKey: 'admin.nav.contracts',   path: '/admin/contracts',   exact: true }
+  ]" ariaLabel="admin.nav.financials" />
+
+  <div class="page-header">
+    <div>
+      <h1>{{ 'admin.payouts.title' | translate }}</h1>
+      <p>{{ 'admin.payouts.subtitle' | translate }}</p>
+    </div>
+  </div>
+
+  <app-admin-withdrawals [embedded]="true" />
+</div>

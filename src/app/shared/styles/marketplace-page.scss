@@ -1,7 +1,8 @@
+@use './brand' as brand;
 // Shared layout for marketplace pages (actor hub, casting, producer directory).
 // Components list this file first in `styleUrls`, then their own overrides.
 
-$gold: #c5a253;
+$gold: brand.$gold;
 $bg-card: #1c1c1c;
 $border: #4a4a4a;
 $muted: #b3b3b3;
@@ -107,7 +108,7 @@ app-header ~ .mk-page { padding-top: calc(68px + 1.5rem); }
   &--ok      { background: rgba($ok, 0.15); color: $ok; }
   &--warn    { background: rgba($gold, 0.15); color: $gold; }
   &--danger  { background: rgba($danger, 0.15); color: $danger; }
-  &--info    { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }
+  &--info    { background: var(--ik-surface-raised); color: var(--ik-text); }
 }
 
 .mk-chips {
@@ -412,7 +413,7 @@ app-header ~ .mk-page { padding-top: calc(68px + 1.5rem); }
 .mk-casting-poster {
   width: min(220px, 100%);
   border-radius: 8px;
-  object-fit: cover;
+  object-fit: contain;
   aspect-ratio: 2 / 3;
   background: #2a2a2a;
   flex-shrink: 0;

@@ -25,7 +25,7 @@
   @for (a of applications(); track a.id) {
     <article class="mk-card mk-row" style="justify-content: space-between">
       <div>
-        <h2><a [routerLink]="['/casting', a.casting_call_id]">{{ a.casting_call_title }}</a></h2>
+        <h2><a [routerLink]="['/casting', a.casting_call_id]">{{ a.casting_call_title || a.casting_call_reference }}</a> @if (a.casting_call_title && a.casting_call_reference && a.casting_call_title !== a.casting_call_reference) { <small>{{ a.casting_call_reference }}</small> }</h2>
         <p class="mk-muted">{{ 'marketplace.applications.sent' | translate }} {{ a.created_at | date:'mediumDate' }}
           · {{ a.videos.length }} {{ 'marketplace.applications.videos' | translate }}</p>
       </div>

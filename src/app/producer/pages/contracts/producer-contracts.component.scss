@@ -1,206 +1,128 @@
-@keyframes spin { to { transform: rotate(360deg); } }
-
-$gold:    #C8A84B;
-$gold-bg: rgba(200, 168, 75, 0.12);
-$border:  #252525;
-$card:    #161616;
-$surface: #141414;
-$muted:   #888;
-
-.contracts-page {
-  max-width: 860px;
-  padding: 2rem;
-
-  @media (max-width: 600px) { padding: 1.25rem 1rem; }
+:host {
+  display: block;
+  min-width: 0;
 }
 
-// ── Header ──────────────────────────────────────────────────
-.page-header { margin-bottom: 2rem; }
-
-.page-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #fff;
-  margin: 0 0 .35rem;
-}
-
-.page-subtitle {
-  font-size: .875rem;
-  color: $muted;
-  margin: 0;
-}
-
-// ── Loading / error ──────────────────────────────────────────
-.contracts-loading {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  color: $muted;
-  font-size: .875rem;
-  padding: 2rem 0;
-}
-
-.spinner {
-  width: 18px; height: 18px;
-  border: 2px solid $border;
-  border-top-color: $gold;
-  border-radius: 50%;
-  animation: spin .8s linear infinite;
-}
-
-.contracts-error {
-  color: #f87171;
-  background: rgba(239, 68, 68, .08);
-  border: 1px solid rgba(239, 68, 68, .2);
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
-  font-size: .875rem;
-}
-
-// ── Status card ──────────────────────────────────────────────
-.status-card {
-  background: $card;
-  border: 1px solid $border;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-
-  &--active   { border-left: 4px solid #4ade80; }
-  &--expiring { border-left: 4px solid #f59e0b; }
-  &--expired  { border-left: 4px solid #f87171; }
-  &--none     { border-left: 4px solid $gold; }
-}
-
-.status-card-header {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin-bottom: 1.25rem;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: .35rem;
-  font-size: .78rem;
-  font-weight: 600;
-  padding: .3rem .75rem;
-  border-radius: 999px;
-
-  &--active   { background: rgba(74, 222, 128, .1);  color: #4ade80; }
-  &--expiring { background: rgba(245, 158, 11, .1);  color: #f59e0b; }
-  &--expired  { background: rgba(248, 113, 113, .1); color: #f87171; }
-  &--none     { background: $gold-bg;                color: $gold;   }
-}
-
-.days-chip {
-  font-size: .78rem;
-  color: $muted;
-  background: $surface;
-  border: 1px solid $border;
-  border-radius: 999px;
-  padding: .25rem .65rem;
-}
-
-.contract-details {
+.contracts-overview {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: .75rem 1.5rem;
-  margin: 0 0 1rem;
+  gap: 2rem;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding-bottom: 2rem;
+  color: #f4f4f5;
 }
 
-.detail-row {
-  dt {
-    font-size: .72rem;
-    color: $muted;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    margin-bottom: .2rem;
-  }
-  dd {
-    font-size: .95rem;
-    color: #fff;
-    font-weight: 500;
-    margin: 0;
-  }
+.overview-heading {
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
 }
 
-.status-desc {
+.overview-intro,
+.overview-feedback {
+  margin-top: .75rem;
+  max-width: 68ch;
+  color: #a1a1aa;
   font-size: .875rem;
-  color: $muted;
-  margin: 0 0 1.25rem;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
-// ── No-movies gate ──────────────────────────────────────────
-.no-movies-notice {
-  background: #1a1200;
-  border: 1px solid #8a6a00;
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1rem;
-  p { color: #e0b820; margin: 0 0 0.75rem; font-size: 0.92rem; }
+.overview-feedback.is-error { color: #fda4af; }
+.section-heading { font-size: 1.125rem; font-weight: 600; }
+.current-title { font-size: 1.25rem; font-weight: 600; }
+.history-title { font-size: 1rem; font-weight: 600; }
+
+.current-contract,
+.history-card {
+  border: 1px solid #27272a;
+  background: #18181b;
 }
 
-.cta-btn--secondary {
-  background: #2a2a2a;
-  color: #e5e5e5;
-  border: 1px solid #444;
-  &:hover { background: #333; border-color: #666; }
+.current-contract {
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  border-radius: 1rem;
 }
 
-// ── CTA buttons ──────────────────────────────────────────────
-.cta-btn {
+.history-list {
+  display: grid;
+  gap: .75rem;
+  margin-top: .75rem;
+  list-style: none;
+}
+
+.history-card { padding: 1rem; border-radius: .75rem; }
+.history-card.overview-feedback { max-width: none; margin-top: 0; }
+.history-card-copy { min-width: 0; flex: 1 1 16rem; }
+
+.current-title-row,
+.history-title-row,
+.history-card-row,
+.overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+
+.current-title-row { margin-top: 1rem; }
+.history-card-row { justify-content: space-between; gap: 1rem; }
+.overview-actions { margin-top: 1.25rem; }
+
+.contract-badge {
+  padding: .25rem .625rem;
+  border-radius: 999px;
+  background: #27272a;
+  color: #d4d4d8;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.contract-badge.is-active { background: #102e27; color: #a7f3d0; }
+.contract-badge.is-expiring { background: #322814; color: #fde68a; }
+.contract-badge.is-terminated { background: #351e25; color: #fda4af; }
+
+.overview-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #27272a;
+  border-radius: .75rem;
+  background: #141416;
+}
+
+.history-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid #27272a;
+}
+
+.metadata-label { color: #a1a1aa; font-size: .75rem; }
+.metadata-value { margin-top: .25rem; color: #f4f4f5; font-size: .875rem; overflow-wrap: anywhere; }
+
+.contract-action {
   display: inline-flex;
   align-items: center;
-  gap: .45rem;
-  padding: .65rem 1.35rem;
-  border-radius: 8px;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 1px solid var(--ik-gold);
+  border-radius: .5rem;
+  color: var(--ik-gold);
   font-size: .875rem;
   font-weight: 600;
   text-decoration: none;
-  transition: opacity .15s;
 
-  &:hover { opacity: .85; }
-
-  &--primary { background: $gold;    color: #000; }
-  &--warning { background: #d97706;  color: #fff; }
-  &--danger  { background: #dc2626;  color: #fff; }
+  &:hover { background: var(--ik-gold); color: #09090b; }
+  &.is-primary { background: var(--ik-gold); color: #09090b; }
+  &.is-primary:hover { background: var(--ik-gold-hover); border-color: var(--ik-gold-hover); }
+  &.standalone-action { margin-top: 1rem; }
 }
 
-// ── Info grid ────────────────────────────────────────────────
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1rem;
-}
-
-.info-card {
-  background: $card;
-  border: 1px solid $border;
-  border-radius: 10px;
-  padding: 1.25rem;
-
-  h3 {
-    font-size: .9rem;
-    font-weight: 600;
-    color: #fff;
-    margin: .6rem 0 .4rem;
-  }
-  p {
-    font-size: .82rem;
-    color: $muted;
-    line-height: 1.5;
-    margin: 0;
-  }
-}
-
-.info-icon {
-  width: 40px; height: 40px;
-  border-radius: 10px;
-  background: $gold-bg;
-  color: $gold;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+@media (min-width: 640px) {
+  .overview-metadata { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .history-card { padding: 1.25rem; }
 }

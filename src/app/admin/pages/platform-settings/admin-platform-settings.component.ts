@@ -1,3 +1,4 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -12,6 +13,10 @@ export interface PlatformSettings {
   single_view_window_hours: number;
   /** null until an admin sets it explicitly — finance allocation refuses to run without it. */
   tax_rate_percent: string | null;
+  /** Smallest monthly producer payout (RWF); smaller amounts carry over. */
+  payout_minimum: number;
+  /** Day of the month (1–28) on which the previous month is closed and its payouts prepared. */
+  payout_day: number;
   updated_at: string | null;
   updated_by: string | null;
 }
@@ -22,6 +27,8 @@ export interface PlatformEnvironment {
   payment_gateway: string;
   payment_demo_mode: boolean;
   default_producer_percent: number;
+  /** manual | demo | dpo */
+  payout_provider: string;
 }
 
 const URL = `${environment.apiUrl}/admin/dashboard/platform-settings/`;
@@ -32,17 +39,18 @@ const URL = `${environment.apiUrl}/admin/dashboard/platform-settings/`;
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, TranslatePipe, AdminSectionTabsComponent],
   templateUrl: './admin-platform-settings.component.html',
-  styleUrl: '../payments/admin-payments.component.scss',
+  styleUrl: '../../shared/styles/admin-settings.scss',
 })
 export class AdminPlatformSettingsComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
+  private savedValues = '';
 
   loading = signal(true);
   loadError = signal<string | null>(null);
   saving = signal(false);
   saveError = signal<string | null>(null);
-  saved = signal(false);
   env = signal<PlatformEnvironment | null>(null);
   meta = signal<{ updated_at: string | null; updated_by: string | null } | null>(null);
 
@@ -50,6 +58,8 @@ export class AdminPlatformSettingsComponent implements OnInit {
     default_film_price: [null as number | null, [Validators.required, Validators.min(1)]],
     single_view_window_hours: [null as number | null, [Validators.required, Validators.min(1), Validators.max(720)]],
     tax_rate_percent: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    payout_minimum: [null as number | null, [Validators.required, Validators.min(0)]],
+    payout_day: [null as number | null, [Validators.required, Validators.min(1), Validators.max(28)]],
   });
 
   ngOnInit(): void {
@@ -73,26 +83,33 @@ export class AdminPlatformSettingsComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.saving() || this.loadError()) { this.form.markAllAsTouched(); return; }
+    if (!this.canSave) return;
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.saveError.set(null);
-    this.saved.set(false);
     this.http.put<{ settings: PlatformSettings; environment: PlatformEnvironment }>(URL, {
       ...v,
       // An empty tax field means "not set" — never 0 by accident.
       tax_rate_percent: v.tax_rate_percent === null || (v.tax_rate_percent as unknown) === '' ? null : v.tax_rate_percent,
     }).subscribe({
-      next: ({ settings }) => {
+      next: ({ settings, environment: env }) => {
         this.apply(settings);
+        this.env.set(env);
         this.saving.set(false);
-        this.saved.set(true);
+        this.toast.success('admin.platformSettings.saved');
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.saveError.set(firstFieldError(err) ?? apiErrorMessage(err) ?? 'admin.platformSettings.saveFailed');
+        const message = firstFieldError(err) ?? apiErrorMessage(err) ?? 'admin.platformSettings.saveFailed';
+        this.saveError.set(message);
+        this.toast.error(message);
       },
     });
+  }
+
+  get canSave(): boolean {
+    return !this.loading() && !this.loadError() && !this.saving() && this.form.valid
+      && JSON.stringify(this.form.getRawValue()) !== this.savedValues;
   }
 
   invalid(name: string): boolean {
@@ -105,7 +122,10 @@ export class AdminPlatformSettingsComponent implements OnInit {
       default_film_price: s.default_film_price,
       single_view_window_hours: s.single_view_window_hours,
       tax_rate_percent: s.tax_rate_percent === null ? null : Number(s.tax_rate_percent),
+      payout_minimum: s.payout_minimum,
+      payout_day: s.payout_day,
     });
+    this.savedValues = JSON.stringify(this.form.getRawValue());
     this.meta.set({ updated_at: s.updated_at, updated_by: s.updated_by });
   }
 }

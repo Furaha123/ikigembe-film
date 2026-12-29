@@ -1,4 +1,8 @@
-import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { AdminServerPagerComponent } from '../../shared/components/admin-server-pager.component';
+import { PaymentChannelBadgeComponent } from './payment-channel-badge.component';
+import { Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -10,7 +14,7 @@ import {
 import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { PaymentDetailDrawerComponent } from './payment-detail-drawer.component';
 
-const PURPOSES: LedgerPurpose[] = ['movie', 'actor_video', 'casting_announcement', 'actor_search'];
+const PURPOSES: LedgerPurpose[] = ['movie', 'actor_membership', 'producer_plan', 'casting_announcement', 'actor_video', 'actor_search'];
 const STATUSES: LedgerStatus[] = ['Pending', 'Completed', 'Failed', 'Refunded'];
 
 /** Reads the ledger filters from the URL (unknown values are ignored). */
@@ -41,7 +45,7 @@ export function filtersFromParams(params: ParamMap): LedgerFilters {
 @Component({
   selector: 'app-admin-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, PaymentDetailDrawerComponent],
+  imports: [AdminServerPagerComponent, PaymentChannelBadgeComponent, CommonModule, FormsModule, TranslatePipe, AdminSectionTabsComponent, PaymentDetailDrawerComponent],
   templateUrl: './admin-payments.component.html',
   styleUrl: './admin-payments.component.scss',
 })
@@ -51,6 +55,8 @@ export class AdminPaymentsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private ledgerRequest?: Subscription;
 
   readonly purposes = PURPOSES;
   readonly statuses = STATUSES;
@@ -62,19 +68,31 @@ export class AdminPaymentsComponent implements OnInit {
   exporting = signal(false);
   selectedId = signal<number | null>(null);
 
+  readonly summary = computed(() => this.loading() ? null : this.data());
+  readonly moneyCards = computed(() => {
+    const totals = this.summary()?.totals;
+    return [
+      { key: 'total', amounts: totals },
+      { key: 'real', amounts: totals?.real },
+      { key: 'simulated', amounts: totals?.simulated },
+    ];
+  });
+
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.filters = filtersFromParams(params);
       this.load();
     });
   }
 
   load(): void {
+    this.ledgerRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    this.payments.ledger({ ...this.filters, page_size: 25 }).subscribe({
+    this.ledgerRequest = this.payments.ledger({ ...this.filters, page_size: 5 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.data.set(page); this.loading.set(false); },
       error: (err: unknown) => {
+        this.data.set(null);
         this.loading.set(false);
         this.error.set(apiErrorMessage(err) ?? this.translate.instant('admin.payments.loadFailed'));
       },
@@ -82,8 +100,15 @@ export class AdminPaymentsComponent implements OnInit {
   }
 
   /** Apply the form: the URL is the source of truth (shareable, survives reloads). */
-  search(page = 1): void {
-    const f = { ...this.filters, page };
+  search(): void {
+    this.navigate({ ...this.filters, page: 1 });
+  }
+
+  goToPage(page: number): void {
+    this.navigate({ ...filtersFromParams(this.route.snapshot.queryParamMap), page });
+  }
+
+  private navigate(f: LedgerFilters): void {
     const queryParams: Record<string, string | null> = {};
     for (const [k, v] of Object.entries(f)) {
       queryParams[k] = v === '' || v === false || v === undefined || (k === 'page' && v === 1) ? null : v === true ? '1' : String(v);
@@ -104,7 +129,7 @@ export class AdminPaymentsComponent implements OnInit {
   export(): void {
     if (this.exporting() || !isPlatformBrowser(this.platformId)) return;
     this.exporting.set(true);
-    this.payments.exportCsv(this.filters).subscribe({
+    this.payments.exportCsv(filtersFromParams(this.route.snapshot.queryParamMap)).subscribe({
       next: (blob) => {
         this.exporting.set(false);
         const url = URL.createObjectURL(blob);

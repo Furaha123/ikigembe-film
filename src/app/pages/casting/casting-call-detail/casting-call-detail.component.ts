@@ -1,3 +1,6 @@
+import { castingReference } from '../../../shared/utils/marketplace-status';
+import { AdSlotComponent } from '../../../shared/components/ad-slot/ad-slot.component';
+import { ToastService } from '../../../shared/services/toast.service';
 import {
   Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal, viewChild,
 } from '@angular/core';
@@ -13,13 +16,14 @@ import { ActorMarketplaceService } from '../../../shared/services/actor-marketpl
 import { DraftStoreService } from '../../../shared/services/draft-store.service';
 import { MarketplaceAccessService } from '../../../core/access/marketplace-access.service';
 import { ActorProfile, ActorVideo, CastingApplication, CastingCall } from '../../../shared/models/marketplace.interface';
-import { marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
+import { entitlementCode, marketplaceErrorMessage } from '../../../shared/utils/marketplace-error';
 import {
   applicationStatusClass, castingCallStatusClass, castingDisplayStatus, castingIsOpen,
 } from '../../../shared/utils/marketplace-status';
 import { ageOn } from '../../../shared/utils/talent-video';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
+import { ProducerIdentityComponent } from '../../../shared/components/producer-identity/producer-identity.component';
 
 /** details → form → review → done. */
 export type ApplyStep = 'details' | 'form' | 'review' | 'done';
@@ -41,15 +45,17 @@ interface ApplyDraft {
 @Component({
   selector: 'app-casting-call-detail',
   standalone: true,
-  imports: [
+  imports: [AdSlotComponent,
     CommonModule, RouterLink, TranslatePipe,
     HeaderComponent, FooterComponent, MarketplaceNavComponent, WizardStepsComponent,
-    ReportButtonComponent,
+    ReportButtonComponent, ProducerIdentityComponent,
   ],
   templateUrl: './casting-call-detail.component.html',
   styleUrls: ['../../../shared/styles/marketplace-page.scss'],
 })
 export class CastingCallDetailComponent implements OnInit, OnDestroy {
+  readonly reference = castingReference;
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly marketplace = inject(ActorMarketplaceService);
   private readonly drafts = inject(DraftStoreService);
@@ -71,6 +77,8 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   /** Actor data (only fetched when the account can apply). */
   profile     = signal<ActorProfile | null>(null);
   profileMissing = signal(false);
+  videoLoadError = signal(false);
+  videosLoading = signal(false);
   myVideos    = signal<ActorVideo[]>([]);
   existing    = signal<CastingApplication | null>(null);
   actorDataLoading = signal(false);
@@ -80,6 +88,8 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   note        = signal('');
   applying    = signal(false);
   applyError  = signal<string | null>(null);
+  /** Applying needs the yearly actor membership. */
+  notMember   = signal(false);
   unavailable = signal(false);
   now = signal(Date.now());
   private clock?: ReturnType<typeof setTimeout>;
@@ -90,7 +100,7 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
     const call = this.call();
     return !!call && !this.unavailable() && castingIsOpen(call, this.now());
   });
-  approvedVideos = computed(() => this.myVideos().filter(v => v.status === 'approved'));
+  approvedVideos = computed(() => this.myVideos().filter(v => v.status === 'approved' && !!v.video_url));
   selectedVideos = computed(() => this.approvedVideos().filter(v => this.selectedIds().has(v.id)));
   age = computed(() => ageOn(this.profile()?.date_of_birth));
 
@@ -110,40 +120,56 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
     if (this.canApply()) this.loadActorData();
   }
 
-  /** Profile, approved videos and an earlier application to this call. */
+  /** Membership, profile, approved videos and an earlier application to this call. */
   private loadActorData(): void {
     this.actorDataLoading.set(true);
     let pending = 3;
     const done = () => { if (--pending === 0) this.actorDataLoading.set(false); };
+    this.marketplace.getMembership().subscribe({
+      next: (m) => { this.notMember.set(!m.actor.active); done(); },
+      error: () => done(), // unknown: the server still decides when applying
+    });
     this.marketplace.getProfile().subscribe({
       next: (p) => { this.profile.set(p); done(); },
       error: (err: HttpErrorResponse) => { if (err.status === 404) this.profileMissing.set(true); done(); },
     });
-    this.marketplace.getMyVideos().subscribe({
-      next: (list) => {
-        this.myVideos.set(list);
-        // Drop draft selections that are no longer approved videos.
-        const ok = new Set(list.filter(v => v.status === 'approved').map(v => v.id));
-        this.selectedIds.update(s => new Set([...s].filter(id => ok.has(id))));
-        done();
-      },
-      error: () => { this.myVideos.set([]); done(); },
-    });
+    this.loadVideos();
     this.marketplace.getMyApplications().subscribe({
       next: (list) => { this.existing.set(list.find(a => a.casting_call_id === this.callId) ?? null); done(); },
       error: () => done(),
     });
   }
 
+  loadVideos(): void {
+    this.videoLoadError.set(false);
+    this.videosLoading.set(true);
+    this.marketplace.getMyVideos().subscribe({
+      next: list => {
+        this.myVideos.set(list);
+        this.selectedIds.set(new Set(this.selectedVideos().map(video => video.id)));
+        this.videosLoading.set(false);
+      },
+      error: () => {
+        this.videoLoadError.set(true);
+        this.videosLoading.set(false);
+      },
+    });
+  }
+
+  readonly videosProcessing = computed(() => this.myVideos().some(video =>
+    video.status === 'processing' || video.status === 'pending_review'));
+  readonly canSubmitVideos = computed(() =>
+    !this.videosLoading() && !this.videoLoadError() && this.selectedVideos().length > 0);
+
   // ── Steps ──────────────────────────────────────────────────────────────
 
   startApplication(): void {
-    if (!this.canApply() || !this.isOpen() || this.existing() || this.profileMissing()) return;
+    if (!this.canApply() || !this.isOpen() || this.existing() || this.profileMissing() || this.notMember()) return;
     this.goTo('form');
   }
 
   toReview(): void {
-    if (this.step() !== 'form') return;
+    if (this.step() !== 'form' || !this.canSubmitVideos()) return;
     this.saveDraft();
     this.goTo('review');
   }
@@ -177,14 +203,15 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
   apply(): void {
     const c = this.call();
     this.now.set(Date.now());
-    if (!c || !this.canApply() || this.step() !== 'review' || this.applying() || this.existing() || !this.isOpen()) return;
+    if (!c || !this.canApply() || this.step() !== 'review' || this.applying() || this.existing() || !this.isOpen() || !this.canSubmitVideos()) return;
     this.applying.set(true);
     this.applyError.set(null);
     this.marketplace.apply(c.id, {
       note: this.note().trim() || undefined,
-      video_ids: [...this.selectedIds()],
+      video_ids: this.selectedVideos().map(video => video.id),
     }).subscribe({
       next: (application) => {
+        this.toast.success('marketplace.casting.applied');
         this.applying.set(false);
         this.existing.set(application);
         this.drafts.clear(this.draftKey);
@@ -203,6 +230,19 @@ export class CastingCallDetailComponent implements OnInit, OnDestroy {
           this.drafts.clear(this.draftKey);
           this.refreshExisting();
           this.goTo('details');
+          return;
+        }
+        if (entitlementCode(err) === 'membership_required') this.notMember.set(true);
+        if (err.error?.code === 'video_unavailable') {
+          this.selectedIds.set(new Set());
+          this.saveDraft();
+          this.loadVideos();
+          this.goTo('form');
+          this.toast.error('marketplace.casting.videoUnavailable');
+          return;
+        }
+        if (err.error?.code === 'video_check_unavailable') {
+          this.applyError.set('marketplace.casting.videoLoadFailed');
           return;
         }
         this.applyError.set(marketplaceErrorMessage(err) ?? 'marketplace.casting.applyFailed');

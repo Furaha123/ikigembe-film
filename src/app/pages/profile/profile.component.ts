@@ -1,32 +1,65 @@
-import { Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ToastService } from '../../shared/services/toast.service';
+import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EditableProducerProfile } from '../../shared/models/movie-api.interface';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, UserProfile, NotificationPreferences } from '../../core/services/auth.service';
 import { PaymentService, PaymentHistoryItem, PaymentReceipt } from '../../core/services/payment.service';
-import { apiErrorMessage } from '../../shared/utils/api-error';
+import { purchaseViewLabel } from '../../shared/utils/purchase-view-status';
+import { ProducerWalletComponent } from '../../producer/pages/wallet/producer-wallet.component';
+import { ProducerWithdrawalsComponent } from '../../producer/pages/withdrawals/producer-withdrawals.component';
+import { ProducerStatementsComponent } from '../../producer/pages/statements/producer-statements.component';
+import { ProducerTransactionsComponent } from '../../producer/pages/billing/producer-transactions.component';
 import { HeaderComponent } from '../../core/components/header/header.component';
 
 
 import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.directive';
+type ProfileImage = 'avatar' | 'cover';
+type ImageEdit = { file?: File; preview?: string; remove?: boolean; error?: boolean };
+
 @Component({
   selector: 'app-profile',
-  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, HeaderComponent, TranslatePipe],
+  imports: [RouterLink, ProducerWalletComponent, ProducerWithdrawalsComponent, ProducerStatementsComponent, ProducerTransactionsComponent, ModalBackdropDirective, CommonModule, ReactiveFormsModule, HeaderComponent, TranslatePipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })
 export class ProfileComponent implements OnInit {
+  private readonly toast = inject(ToastService);
   private readonly authService    = inject(AuthService);
   private readonly paymentService = inject(PaymentService);
   private readonly fb             = inject(FormBuilder);
-  private readonly router         = inject(Router);
   private readonly translate      = inject(TranslateService);
   private readonly platformId     = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly userRole = this.authService.userRole;
   /** True under /producer/settings and /admin/settings, where the dashboard layout provides navigation. */
   readonly embedded = !!inject(ActivatedRoute).snapshot.data['embedded'];
+
+  readonly route = inject(ActivatedRoute);
+  private readonly settingsTab = signal(this.route.snapshot.queryParamMap.get('tab'));
+  readonly billingTab = computed(() => this.settingsTab() === 'billing');
+  readonly publicProfileTab = computed(() => this.settingsTab() === 'public-profile');
+
+  readonly editableProfile = signal<EditableProducerProfile | null>(null);
+  readonly displayName = this.fb.nonNullable.control('');
+  readonly imageFields = ['avatar', 'cover'] as const;
+  readonly imageEdits = signal<Record<ProfileImage, ImageEdit>>({ avatar: {}, cover: {} });
+  readonly publicBio = this.fb.nonNullable.control('');
+  readonly publicBioLoadState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly publicBioSaveState = signal<'idle' | 'saving'>('idle');
+
+  get publicBioLength(): number {
+    return Array.from(this.publicBio.value.trim()).length;
+  }
+
+  get publicBioValid(): boolean {
+    const length = this.publicBioLength;
+    return this.publicBio.value === (this.editableProfile()?.bio ?? '') || (length >= 20 && length <= 400);
+  }
 
   profile = signal<UserProfile | null>(null);
   notifications = signal<NotificationPreferences | null>(null);
@@ -34,11 +67,18 @@ export class ProfileComponent implements OnInit {
   isLoadingNotifs  = signal(true);
 
   payments        = signal<PaymentHistoryItem[]>([]);
+  // Classify by API purpose, never by a display label or payment status.
+  // actor_search preserves business expenses from before producer plans.
+  readonly visiblePayments = computed(() => this.userRole() === 'Producer'
+    ? this.payments().filter(payment =>
+        payment.purpose === 'producer_plan' ||
+        payment.purpose === 'casting_announcement' ||
+        payment.purpose === 'actor_search')
+    : this.payments());
   isLoadingPayments = signal(true);
 
   isEditingProfile = signal(false);
   isSavingProfile  = signal(false);
-  profileSuccess   = signal(false);
   profileError     = signal<string | null>(null);
 
   profileEditForm = this.fb.group({
@@ -48,16 +88,9 @@ export class ProfileComponent implements OnInit {
   });
 
   isSavingNotifs = signal(false);
-  notifSuccess = signal(false);
-  notifError = signal<string | null>(null);
 
   isSavingPassword = signal(false);
-  passwordSuccess = signal(false);
   passwordErrors = signal<{ current?: string; new?: string; confirm?: string; general?: string }>({});
-
-  isUpgrading       = signal(false);
-  upgradeError      = signal<string | null>(null);
-  showUpgradeConfirm = signal(false);
 
   passwordForm = this.fb.group({
     current_password: ['', Validators.required],
@@ -71,7 +104,17 @@ export class ProfileComponent implements OnInit {
     notify_promotions:   [false],
   });
 
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearImageEdits());
+  }
+
   ngOnInit() {
+    this.route.queryParamMap.subscribe(params => {
+      this.settingsTab.set(params.get('tab'));
+      if (this.userRole() === 'Producer' && this.publicProfileTab() && this.publicBioLoadState() === 'idle') {
+        this.loadPublicBio();
+      }
+    });
     this.authService.getMe().subscribe({
       next: (data) => { this.profile.set(data); this.isLoadingProfile.set(false); },
       error: () => this.isLoadingProfile.set(false),
@@ -92,6 +135,102 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  loadPublicBio(): void {
+    this.publicBioLoadState.set('loading');
+    this.authService.getProducerProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: profile => {
+          this.setEditableProfile(profile);
+          this.publicBioLoadState.set('ready');
+        },
+        error: () => this.publicBioLoadState.set('error'),
+      });
+  }
+
+  profileImage(field: ProfileImage): string | null {
+    const edit = this.imageEdits()[field];
+    if (edit.remove) return null;
+    return edit.preview ?? this.editableProfile()?.[field === 'avatar' ? 'avatar_url' : 'cover_url'] ?? null;
+  }
+
+  selectProfileImage(field: ProfileImage, input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024 || !file.size) {
+      this.imageEdits.update(edits => ({ ...edits, [field]: { ...edits[field], error: true } }));
+      this.publicBioSaveState.set('idle');
+      return;
+    }
+
+    this.setImageEdit(field, { file, preview: URL.createObjectURL(file) });
+  }
+
+  removeProfileImage(field: ProfileImage): void {
+    this.setImageEdit(field, { remove: true });
+  }
+
+  profileImageFailed(field: ProfileImage, image: HTMLImageElement): void {
+    image.hidden = true;
+    if (this.imageEdits()[field].preview === image.getAttribute('src')) {
+      this.imageEdits.update(edits => ({ ...edits, [field]: { ...edits[field], error: true } }));
+    }
+  }
+
+  private setImageEdit(field: ProfileImage, edit: ImageEdit): void {
+    const previous = this.imageEdits()[field].preview;
+    if (previous) URL.revokeObjectURL(previous);
+    this.imageEdits.update(edits => ({ ...edits, [field]: edit }));
+    this.publicBioSaveState.set('idle');
+  }
+
+  private clearImageEdits(): void {
+    for (const field of this.imageFields) {
+      const preview = this.imageEdits()[field].preview;
+      if (preview) URL.revokeObjectURL(preview);
+    }
+    this.imageEdits.set({ avatar: {}, cover: {} });
+  }
+
+  private setEditableProfile(profile: EditableProducerProfile): void {
+    this.editableProfile.set(profile);
+    this.displayName.reset(profile.display_name ?? '');
+    this.publicBio.reset(profile.bio ?? '');
+  }
+
+  savePublicBio(): void {
+    this.publicBio.markAsTouched();
+    const profile = this.editableProfile();
+    if (!profile || !this.publicBioValid || this.publicBioSaveState() === 'saving') return;
+
+    const data = new FormData();
+    const displayName = this.displayName.value.trim();
+    if (displayName !== (profile.display_name ?? '')) data.set('display_name', displayName);
+    if (this.publicBio.value !== (profile.bio ?? '')) data.set('bio', this.publicBio.value.trim());
+    for (const field of this.imageFields) {
+      const edit = this.imageEdits()[field];
+      if (edit.error) return;
+      if (edit.file) data.set(field, edit.file);
+      if (edit.remove) data.set(`remove_${field}`, 'true');
+    }
+
+    this.publicBioSaveState.set('saving');
+    this.authService.saveProducerProfile(data)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: updated => {
+          this.setEditableProfile(updated);
+          this.clearImageEdits();
+          this.publicBioSaveState.set('idle');
+          this.toast.success('profile.publicBio.saved');
+        },
+        error: () => {
+          this.publicBioSaveState.set('idle');
+          this.toast.error('profile.publicBio.saveFailed');
+        },
+      });
+  }
+
   openProfileEdit(): void {
     const p = this.profile();
     if (!p) return;
@@ -101,7 +240,6 @@ export class ProfileComponent implements OnInit {
       phone_number: p.phone_number ?? '',
     });
     this.profileError.set(null);
-    this.profileSuccess.set(false);
     this.isEditingProfile.set(true);
   }
 
@@ -120,9 +258,8 @@ export class ProfileComponent implements OnInit {
       next: (updated) => {
         this.profile.set(updated);
         this.isSavingProfile.set(false);
-        this.profileSuccess.set(true);
+        this.toast.success('profile.account.updated');
         this.isEditingProfile.set(false);
-        setTimeout(() => this.profileSuccess.set(false), 3000);
       },
       error: (err) => {
         this.isSavingProfile.set(false);
@@ -134,17 +271,14 @@ export class ProfileComponent implements OnInit {
 
   saveNotifications() {
     this.isSavingNotifs.set(true);
-    this.notifSuccess.set(false);
-    this.notifError.set(null);
     this.authService.updateNotifications(this.notifForm.value as Partial<NotificationPreferences>).subscribe({
       next: () => {
         this.isSavingNotifs.set(false);
-        this.notifSuccess.set(true);
-        setTimeout(() => this.notifSuccess.set(false), 3000);
+        this.toast.success('profile.notifications.saved');
       },
       error: () => {
         this.isSavingNotifs.set(false);
-        this.notifError.set('profile.notifications.saveFailed');
+        this.toast.error('profile.notifications.saveFailed');
       },
     });
   }
@@ -159,15 +293,13 @@ export class ProfileComponent implements OnInit {
     }
 
     this.isSavingPassword.set(true);
-    this.passwordSuccess.set(false);
     this.passwordErrors.set({});
 
     this.authService.changePassword(current_password!, new_password!, confirm_password!).subscribe({
       next: () => {
         this.isSavingPassword.set(false);
-        this.passwordSuccess.set(true);
+        this.toast.success('profile.password.changed');
         this.passwordForm.reset();
-        setTimeout(() => this.passwordSuccess.set(false), 4000);
       },
       error: (err) => {
         this.isSavingPassword.set(false);
@@ -181,36 +313,17 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  upgradeToProducer(): void {
-    if (this.isUpgrading()) return;
-    this.isUpgrading.set(true);
-    this.upgradeError.set(null);
-    this.authService.upgradeToProducer().subscribe({
-      next: () => {
-        this.isUpgrading.set(false);
-        this.router.navigate(['/producer/onboarding']);
-      },
-      error: (err) => {
-        this.isUpgrading.set(false);
-        const msg = err?.error?.error ?? err?.error?.detail ?? this.translate.instant('profile.upgrade.failed');
-        this.upgradeError.set(msg);
-      },
-    });
-  }
-
   // ── Receipt ─────────────────────────────────────────────
   receipt        = signal<PaymentReceipt | null>(null);
   receiptLoading = signal<string | null>(null);
-  receiptError   = signal<string | null>(null);
 
   openReceipt(depositId: string): void {
     this.receiptLoading.set(depositId);
-    this.receiptError.set(null);
     this.paymentService.getReceipt(depositId).subscribe({
       next: (r) => { this.receiptLoading.set(null); this.receipt.set(r); },
       error: (err: unknown) => {
         this.receiptLoading.set(null);
-        this.receiptError.set(apiErrorMessage(err) ?? this.translate.instant('payments.receipt.loadFailed'));
+        this.toast.error('payments.receipt.loadFailed');
       },
     });
   }
@@ -218,6 +331,9 @@ export class ProfileComponent implements OnInit {
   printReceipt(): void {
     if (isPlatformBrowser(this.platformId)) window.print();
   }
+
+  /** What is left of a film purchase (Available / Watching — until … / Used / Expired / Refunded). */
+  readonly viewLabel = purchaseViewLabel;
 
   paymentStatusClass(status: string): string {
     const s = status.toLowerCase();

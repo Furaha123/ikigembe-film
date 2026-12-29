@@ -1,12 +1,13 @@
-$gold:       #C5A253;
-$gold-tint:  rgba(197, 162, 83, 0.15);
-$gold-range: rgba(197, 162, 83, 0.08);
+@use '../../styles/brand' as brand;
+$gold:       brand.$gold;
+$gold-tint:  rgba(195, 162, 80, 0.15);
+$gold-range: rgba(195, 162, 80, 0.08);
 $surface:    #161616;
 $card:       #1e1e1e;
 $border:     #2a2a2a;
 $text:       #e5e5e5;
 $muted:      #666;
-$today-ring: #C5A253;
+$today-ring: brand.$gold;
 
 // ── Host ───────────────────────────────────────────────
 :host {

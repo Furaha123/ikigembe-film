@@ -1,31 +1,29 @@
-<section class="report-section">
+<section class="report-section" [attr.aria-busy]="isLoading()">
 
   <div class="section-header">
     <div>
-      <h3>{{ 'admin.reports.withdrawalSummary.title' | translate }}</h3>
+      @if (!appliedRange) { <h3>{{ 'admin.reports.withdrawalSummary.title' | translate }}</h3> }
       <p>{{ 'admin.reports.withdrawalSummary.subtitle' | translate }}</p>
     </div>
     <div class="section-actions">
-      <app-date-picker (dateChange)="onDateRangeChange($event)" />
-      <div class="legend-inline">
-        <span class="legend-dot" style="background:#34d399"></span> {{ 'admin.reports.withdrawalSummary.completed' | translate }}
-        <span class="legend-dot" style="background:#f59e0b; margin-left:0.5rem"></span> {{ 'admin.reports.withdrawalSummary.pending' | translate }}
-        <span class="legend-dot" style="background:#ef4444; margin-left:0.5rem"></span> {{ 'admin.reports.withdrawalSummary.rejected' | translate }}
-      </div>
-      <button class="btn-export" (click)="export()" [disabled]="isLoading()">
+      @if (!appliedRange) { <app-date-picker (dateChange)="onDateRangeChange($event)" /> }
+      @if (!appliedRange) {
+      <button class="btn-export" (click)="export()" [disabled]="!canExport()">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z"/></svg>
         {{ 'admin.reports.export' | translate }}
       </button>
+      }
     </div>
   </div>
 
   @if (isLoading()) {
-    <div class="section-skeleton">
+    <p role="status" class="report-loading">{{ (refreshing() ? 'admin.reports.workspace.refreshing' : 'admin.payments.loading') | translate }}</p>
+    <div class="section-skeleton" aria-hidden="true">
       <div class="skel skel-chart"></div>
       <div class="skel skel-table"></div>
     </div>
   } @else if (hasError()) {
-    <div class="section-error">
+    <div class="section-error" role="alert">
       <p>{{ 'admin.reports.withdrawalSummary.loadFailed' | translate }}</p>
       <button class="btn-retry" (click)="load()">{{ 'admin.reports.retry' | translate }}</button>
     </div>
@@ -34,33 +32,37 @@
   } @else {
 
     <div class="chart-body">
-      <canvas #canvas></canvas>
+      <canvas #canvas aria-hidden="true"></canvas>
     </div>
 
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ 'admin.reports.withdrawalSummary.colMonth' | translate }}</th>
-            <th class="r">{{ 'admin.reports.withdrawalSummary.completed' | translate }}</th>
-            <th class="r">{{ 'admin.reports.withdrawalSummary.pending' | translate }}</th>
-            <th class="r">{{ 'admin.reports.withdrawalSummary.rejected' | translate }}</th>
-            <th class="r">{{ 'admin.reports.withdrawalSummary.colTotalRequests' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of summary(); track row.month) {
+    <ng-container [reportTablePage]="summary()" #tablePage="reportTablePage">
+      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.withdrawalSummary.title' | translate">
+        <table>
+          <thead>
             <tr>
-              <td>{{ row.month }}</td>
-              <td class="r green">{{ row.completed | number }}</td>
-              <td class="r amber">{{ row.pending | number }}</td>
-              <td class="r red">{{ row.rejected | number }}</td>
-              <td class="r fw">{{ row.request_count | number }}</td>
+              <th>{{ 'admin.reports.withdrawalSummary.colMonth' | translate }}</th>
+              @for (status of statuses; track status) {
+                <th scope="col" class="r">{{ ('admin.reports.withdrawalSummary.' + status) | translate }}</th>
+              }
+              <th class="r">{{ 'admin.reports.withdrawalSummary.colTotalRequests' | translate }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (row of tablePage.rows(); track row.month) {
+              <tr>
+                <td>{{ row.month | date:'MMMM yyyy':'+0200' }}</td>
+                @for (status of statuses; track status) {
+                  <td class="r">{{ row[status] === undefined ? '—' : ('RWF ' + (row[status] | number:'1.0-2')) }}</td>
+                }
+                <td class="r fw">{{ row.request_count | number }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+        [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+    </ng-container>
 
   }
 </section>

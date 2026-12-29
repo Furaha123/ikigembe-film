@@ -17,7 +17,6 @@
       <p class="mk-error" role="alert">{{ error()! | translate }}</p>
       <button type="button" class="mk-btn mk-btn--ghost" (click)="load()">{{ 'marketplace.common.retry' | translate }}</button>
     }
-    @if (saved()) { <p class="mk-success" role="status">{{ 'marketplace.profile.saved' | translate }}</p> }
   </div>
 
   @if (!loading() && !error()) {

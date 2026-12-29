@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AdminMarketplaceComponent } from './admin-marketplace.component';
 import { AdminMarketplaceService } from '../../services/admin-marketplace.service';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
@@ -13,7 +13,7 @@ import { ActorVideo, CastingCall } from '../../../shared/models/marketplace.inte
 class PlayerStubComponent { @Input() src = ''; @Input() autoplay = false; }
 
 const VIDEO: ActorVideo = {
-  id: 4, actor_id: 1, title: 'Monologue', description: '', status: 'pending_review', reject_reason: null,
+  id: 4, actor_id: 1, title: 'Monologue', description: '', status: 'approved', reject_reason: null,
   payment_status: 'Completed', amount: 5000, video_url: 'https://r2.test/v.mp4?sig', reviewed_at: null, created_at: '2026-09-01', updated_at: '',
 };
 const CALL: CastingCall = {
@@ -38,13 +38,10 @@ describe('AdminMarketplaceComponent (moderation)', () => {
 
   beforeEach(() => {
     svc = jasmine.createSpyObj<AdminMarketplaceService>('AdminMarketplaceService', [
-      'listActorVideos', 'approveVideo', 'rejectVideo', 'removeVideo', 'listCastingCalls', 'removeCastingCall',
-      'approveCastingCall', 'rejectCastingCall',
+      'listActorVideos', 'removeVideo', 'listCastingCalls', 'removeCastingCall',
     ]);
     svc.listActorVideos.and.returnValue(of(pageOf([VIDEO])));
     svc.listCastingCalls.and.returnValue(of(pageOf([CALL])));
-    svc.approveVideo.and.returnValue(of({ detail: 'ok' }));
-    svc.rejectVideo.and.returnValue(of({ detail: 'ok' }));
     svc.removeVideo.and.returnValue(of({ detail: 'ok' }));
     svc.removeCastingCall.and.returnValue(of({ detail: 'ok' }));
 
@@ -60,42 +57,50 @@ describe('AdminMarketplaceComponent (moderation)', () => {
     fixture.detectChanges();
   });
 
-  it('loads the pending_review queue', () => {
-    expect(svc.listActorVideos).toHaveBeenCalledWith('pending_review', 1);
-    expect(el().textContent).toContain('Monologue');
+  it('opens on the live videos and offers no approve or reject', () => {
+    expect(svc.listActorVideos).toHaveBeenCalledWith('approved', 1);
+    expect(el().querySelector('tbody')?.textContent).not.toContain('Monologue');
+    expect(button('admin.marketplace.approve')).toBeUndefined();
+    expect(button('admin.marketplace.reject')).toBeUndefined();
   });
 
-  it('approve goes through a confirmation dialog', () => {
-    button('admin.marketplace.approve').click();
-    fixture.detectChanges();
-    expect(svc.approveVideo).not.toHaveBeenCalled();
-
-    // The page also loads one count per status pill; only reloads of the open queue matter here.
-    const queueLoads = () => svc.listActorVideos.calls.allArgs().filter(([s]) => s === 'pending_review').length;
-    const before = queueLoads();
-    button('admin.marketplace.approve', dialog()).click();
-    fixture.detectChanges();
-    expect(svc.approveVideo).toHaveBeenCalledOnceWith(4);
-    expect(queueLoads()).toBeGreaterThan(before);
-    expect(dialog()).toBeNull();
+  it('ignores an earlier video response after a status change', () => {
+    const previous = new Subject<ReturnType<typeof pageOf<typeof VIDEO>>>();
+    svc.listActorVideos.and.returnValues(previous, of(pageOf<ActorVideo>([{ ...VIDEO, status: 'removed' }])));
+    const component = fixture.componentInstance;
+    component.loadVideos();
+    component.setVideoStatus('removed');
+    previous.next(pageOf([VIDEO]));
+    expect(component.videos()[0].status).toBe('removed');
   });
 
-  it('reject requires a reason', () => {
-    button('admin.marketplace.reject').click();
-    fixture.detectChanges();
-    button('admin.marketplace.confirm').click();
-    fixture.detectChanges();
-    expect(svc.rejectVideo).not.toHaveBeenCalled();
-    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('admin.marketplace.reasonRequired');
+  it('keeps producer and submitted search filters across statuses and pages', () => {
+    const c = fixture.componentInstance;
+    c.setTab('casting');
+    c.setCallProducer('7');
+    c.callSearch.set(' Dance ');
+    c.searchCalls();
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('', 1, '7', 'Dance');
+    c.setCallStatus('published');
+    c.loadCalls(2);
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('published', 2, '7', 'Dance');
+    c.resetCallFilters();
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('published', 1, '', '');
+  });
 
-    typeReason('Poor audio');
-    button('admin.marketplace.confirm').click();
+  it('names the actor (stage name + email) and falls back to the id', () => {
+    expect(el().querySelector('.actor-name')?.textContent?.trim()).toBe('#1');
+    svc.listActorVideos.and.returnValue(of(pageOf([{ ...VIDEO, actor_name: 'Uwase Aline', actor_email: 'aline@example.com' }])));
+    fixture.componentInstance.setVideoStatus('removed');
     fixture.detectChanges();
-    expect(svc.rejectVideo).toHaveBeenCalledOnceWith(4, 'Poor audio');
-    expect(dialog()).toBeNull();
+    expect(el().querySelector('.actor-name')?.textContent?.trim()).toBe('Uwase Aline');
+    expect(el().querySelector('.actor-email')?.textContent?.trim()).toBe('aline@example.com');
+    expect(el().querySelector('.actor-avatar')?.textContent?.trim()).toBe('UA');
   });
 
   it('remove video: the reason is optional', () => {
+    el().querySelector<HTMLButtonElement>('.moderation-actions-cell button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
     button('admin.marketplace.remove').click();
     fixture.detectChanges();
     button('admin.marketplace.confirm').click();
@@ -103,23 +108,24 @@ describe('AdminMarketplaceComponent (moderation)', () => {
   });
 
   it('shows the backend error inside the dialog', () => {
-    svc.rejectVideo.and.returnValue(throwError(() => new HttpErrorResponse({
-      status: 400, error: { error: 'Only videos pending review can be rejected.' },
+    svc.removeVideo.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { error: 'Video is already removed.' },
     })));
-    button('admin.marketplace.reject').click();
+    button('admin.marketplace.remove').click();
     fixture.detectChanges();
-    typeReason('x');
     button('admin.marketplace.confirm').click();
     fixture.detectChanges();
-    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('Only videos pending review can be rejected.');
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('Video is already removed.');
   });
 
   it('casting calls tab: removal requires a reason', () => {
     button('admin.marketplace.tabCasting').click();
     fixture.detectChanges();
-    // Calls waiting for a decision are listed first.
-    expect(svc.listCastingCalls).toHaveBeenCalledWith('pending_review', 1);
+    expect(svc.listCastingCalls).toHaveBeenCalledWith('', 1, '', '');
     expect(el().textContent).toContain('Lead role');
+
+    el().querySelector<HTMLButtonElement>('.moderation-actions-cell button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
 
     button('admin.marketplace.remove').click();
     fixture.detectChanges();
@@ -131,23 +137,47 @@ describe('AdminMarketplaceComponent (moderation)', () => {
     expect(svc.removeCastingCall).toHaveBeenCalledOnceWith(7, 'Spam');
   });
 
-  it('casting call awaiting review: approve publishes, reject needs a reason', () => {
-    svc.listCastingCalls.and.returnValue(of(pageOf([{ ...CALL, status: 'pending_review' as const }])));
-    svc.approveCastingCall.and.returnValue(of({ ...CALL, status: 'published' as const }));
-    svc.rejectCastingCall.and.returnValue(of({ ...CALL, status: 'rejected' as const }));
-    button('admin.marketplace.tabCasting').click();
-    fixture.detectChanges();
-    expect(button('admin.marketplace.remove')).toBeUndefined();
+  it('consolidates video actions into one menu and opens the existing player', () => {
+    const cell = el().querySelector('.moderation-actions-cell')!;
+    expect(cell.querySelectorAll(':scope > button').length).toBe(0);
+    cell.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click(); fixture.detectChanges();
+    const items = cell.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    expect(items.length).toBe(3);
+    expect(items[2].classList).toContain('destructive');
+    items[0].click(); fixture.detectChanges();
+    expect(fixture.componentInstance.previewSrc()).toBe(VIDEO.video_url);
+    expect(el().querySelector('app-video-player')).not.toBeNull();
+  });
 
-    button('admin.marketplace.approvePublish').click();
-    expect(svc.approveCastingCall).toHaveBeenCalledOnceWith(7);
+  it('reviews casting details in place, including drafts', () => {
+    svc.listCastingCalls.and.returnValue(of(pageOf([{ ...CALL, status: 'draft' as const, description: 'Looking for a lead actor.' }])));
+    const c = fixture.componentInstance;
+    c.setTab('casting'); fixture.detectChanges();
+    el().querySelector<HTMLButtonElement>('.moderation-actions-cell button[aria-haspopup="menu"]')!.click(); fixture.detectChanges();
+    el().querySelector<HTMLButtonElement>('[role="menuitem"]')!.click(); fixture.detectChanges();
+    expect(el().querySelector('.moderation-review')?.textContent).toContain('Looking for a lead actor.');
+    expect(el().querySelector('.moderation-review')?.textContent).toContain('Lead');
+    expect(c.reviewedCallId()).toBe(CALL.id);
+  });
 
-    button('admin.marketplace.reject').click();
-    fixture.detectChanges();
-    button('admin.marketplace.confirm').click();
-    expect(svc.rejectCastingCall).not.toHaveBeenCalled();
-    typeReason('Missing dates');
-    button('admin.marketplace.confirm').click();
-    expect(svc.rejectCastingCall).toHaveBeenCalledOnceWith(7, 'Missing dates');
+  it('omits unavailable preview and removal actions', () => {
+    const c = fixture.componentInstance;
+    expect(c.videoActions({ ...VIDEO, status: 'removed', video_url: null }).map(item => item.id)).toEqual(['review']);
+    expect(c.callActions({ ...CALL, status: 'removed' }).map(item => item.id)).toEqual(['review']);
+    c.runCallAction({ ...CALL, status: 'removed' }, { id: 'remove', event: new Event('click') });
+    expect(c.reasonDialog()).toBeNull();
+  });
+
+  it('prevents duplicate removals and closing while the decision is saving', () => {
+    const pending = new Subject<{ detail: string }>();
+    svc.removeVideo.and.returnValue(pending);
+    const c = fixture.componentInstance;
+    c.openReason('remove-video', VIDEO.id, VIDEO.title);
+    c.confirmReason(); c.confirmReason(); c.closeReason();
+    expect(svc.removeVideo).toHaveBeenCalledTimes(1);
+    expect(c.reasonDialog()).not.toBeNull();
+    expect(c.videoActions(VIDEO).every(item => item.disabled)).toBeTrue();
+    pending.next({ detail: 'ok' }); pending.complete();
+    expect(c.reasonDialog()).toBeNull();
   });
 });

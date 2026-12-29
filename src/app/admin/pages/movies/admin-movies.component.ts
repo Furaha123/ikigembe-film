@@ -1,26 +1,37 @@
+import { ToastService } from '../../../shared/services/toast.service';
 import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Subject, interval } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, Subject, interval } from 'rxjs';
 import { switchMap, takeUntil } from 'rxjs/operators';
 import { AdminService } from '../../services/admin.service';
-import { AdminMovie, FilmSubmissionItem } from '../../models/admin.interface';
+import { AdminMovie, FilmLifecycleResult, FilmSubmissionItem } from '../../models/admin.interface';
+import { FilmStatusBadgeComponent } from '../../../shared/components/film-status-badge/film-status-badge.component';
+import { ErrorReferenceComponent } from '../../../shared/components/error-reference/error-reference.component';
+import {
+  kigaliInputToIso, kigaliInputValue, LIFECYCLE_STATUSES, LifecycleStatus, lifecycleFromApproval, lifecycleLabelKey,
+} from '../../../shared/utils/film-status';
+import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { VideoPlayerComponent } from '../../../shared/components/video-player/video-player.component';
 import { RevenueSharesDialogComponent } from '../../shared/components/revenue-shares/revenue-shares-dialog.component';
 import { AdminSectionTabsComponent } from '../../shared/components/admin-section-tabs.component';
+import { ActionMenuComponent, ActionMenuItem } from '../../../shared/components/action-menu/action-menu.component';
 
 import { ModalBackdropDirective } from '../../../shared/directives/modal-backdrop.directive';
 type ActiveTab = 'submissions' | 'catalog';
+type LifecycleAction = 'schedule' | 'publish' | 'unpublish';
 
 @Component({
   selector: 'app-admin-movies',
-  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, TranslatePipe, VideoPlayerComponent, RevenueSharesDialogComponent, AdminSectionTabsComponent],
+  imports: [ModalBackdropDirective, CommonModule, ReactiveFormsModule, TranslatePipe, VideoPlayerComponent, RevenueSharesDialogComponent, AdminSectionTabsComponent, FilmStatusBadgeComponent, ErrorReferenceComponent, ActionMenuComponent],
   templateUrl: './admin-movies.component.html',
   styleUrl: './admin-movies.component.scss'
 })
 export class AdminMoviesComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly toast = inject(ToastService);
   private readonly adminService = inject(AdminService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
@@ -34,6 +45,11 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
   // ── Catalog (existing) ──────────────────────────────
   movies    = signal<AdminMovie[]>([]);
   isLoading = signal(true);
+  catalogTotal = signal<number | null>(null);
+  catalogPage = signal(1);
+  catalogPages = signal(0);
+  catalogError = signal(false);
+  private catalogRequest = 0;
   actionId  = signal<number | null>(null);
   confirmDelete = signal<number | null>(null);
 
@@ -56,6 +72,18 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
 
   selectedSubmission = signal<FilmSubmissionItem | null>(null);
 
+  // ── Publication (lifecycle) ─────────────────────────
+  readonly lifecycleStatuses = LIFECYCLE_STATUSES;
+  readonly lifecycleLabelKey = lifecycleLabelKey;
+  lifecycleFilter  = signal<LifecycleStatus | ''>('');
+  lifecycleDialog  = signal<{ film: FilmSubmissionItem; action: LifecycleAction } | null>(null);
+  lifecycleWhen    = signal('');
+  lifecycleReason  = signal('');
+  lifecycleBusy    = signal(false);
+  lifecycleError   = signal<{ text: string | null; key: string; err: unknown } | null>(null);
+  /** The API's confirmation of the last change ("… is scheduled for 1 Nov 2026 at 20:00 (Kigali time)."). */
+  lifecycleNotice  = signal<string | null>(null);
+
   // ── HLS status polling ───────────────────────────────
   private readonly pollingStop$ = new Subject<void>();
 
@@ -75,6 +103,60 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
   requestChangesNote   = signal('');
   isRequestingChanges  = signal(false);
   requestChangesError  = signal<string | null>(null);
+
+  private rowActionBusy(): boolean {
+    return this.actionId() !== null || this.lifecycleBusy() || this.isRemoving()
+      || this.isRejectingSubmission() || this.isRequestingChanges();
+  }
+
+  submissionActions(s: FilmSubmissionItem): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [{ id: 'review', label: 'admin.movies.reviewFilm' }];
+    if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
+      items.push({ id: 'approve', label: 'admin.movies.approve' });
+    }
+    if (s.status === 'pending_review' || s.status === 'pending_admin_review' || s.status === 'changes_requested') {
+      items.push({ id: 'changes', label: 'admin.movies.requestChangesAction' });
+    }
+    if (this.canPublish(s)) items.push({ id: 'publish', label: 'admin.movies.lifecycle.publish' });
+    if (this.canSchedule(s)) items.push({ id: 'schedule', label: this.lifecycleOf(s) === 'scheduled' ? 'admin.movies.lifecycle.reschedule' : 'admin.movies.lifecycle.schedule' });
+    if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
+      items.push({ id: 'reject', label: 'admin.movies.reject', danger: true });
+    }
+    if (this.canUnpublish(s)) items.push({ id: 'unpublish', label: 'admin.movies.lifecycle.unpublish', danger: true });
+    items.push({ id: 'remove', label: 'admin.movies.remove', danger: true });
+    return items.map(item => ({ ...item, disabled: this.rowActionBusy() }));
+  }
+
+  runSubmissionAction(s: FilmSubmissionItem, action: { id: string; event: Event }): void {
+    if (!this.submissionActions(s).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'review': this.openSubmissionDetail(s); break;
+      case 'approve': this.approveSubmission(s.id); break;
+      case 'changes': this.openRequestChanges(s); break;
+      case 'reject': this.openRejectSubmission(s); break;
+      case 'publish': case 'schedule': case 'unpublish': this.openLifecycle(s, action.id); break;
+      case 'remove': this.openRemoveConfirm(s.id); break;
+    }
+  }
+
+  catalogActions(movie: AdminMovie): ActionMenuItem[] {
+    return [
+      { id: 'edit', label: 'admin.movies.edit' },
+      { id: 'revenue', label: 'admin.revenue.open' },
+      { id: 'featured', label: movie.is_featured ? 'admin.movies.unpinHero' : 'admin.movies.pinHero' },
+      { id: 'delete', label: 'admin.movies.delete', danger: true },
+    ].map(item => ({ ...item, disabled: this.rowActionBusy() }));
+  }
+
+  runCatalogAction(movie: AdminMovie, action: { id: string; event: Event }): void {
+    if (!this.catalogActions(movie).some(item => item.id === action.id && !item.disabled)) return;
+    switch (action.id) {
+      case 'edit': this.goToEdit(movie.id); break;
+      case 'revenue': this.revenueMovie.set(movie); break;
+      case 'featured': this.toggleFeatured(movie, action.event); break;
+      case 'delete': this.confirmDeleteMovie(movie.id); break;
+    }
+  }
 
   openSubmissionDetail(s: FilmSubmissionItem): void {
     this.selectedSubmission.set(s);
@@ -134,20 +216,49 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadMovies();
     this.loadSubmissions();
+    const submission = this.route?.snapshot.queryParamMap.get('submission');
+    if (submission) {
+      this.adminService.getFilmSubmissions(1, '', submission).subscribe({
+        next: ({ submissions }) => {
+          if (submissions.length) this.openSubmissionDetail(submissions[0]);
+          else this.toast.error('marketplace.errors.loadFailed');
+        },
+        error: () => this.toast.error('marketplace.errors.loadFailed'),
+      });
+    }
   }
 
-  loadMovies() {
+  loadMovies(page = this.catalogPage()) {
+    const request = ++this.catalogRequest;
     this.isLoading.set(true);
-    this.adminService.getMovies().subscribe({
-      next: (data) => { this.movies.set(data); this.isLoading.set(false); },
-      error: () => this.isLoading.set(false),
+    this.catalogError.set(false);
+    this.catalogPage.set(page);
+    this.adminService.getMovies(page).subscribe({
+      next: (data) => {
+        if (request !== this.catalogRequest) return;
+        this.catalogTotal.set(data.total_results);
+        this.catalogPages.set(data.total_pages);
+        if (page > Math.max(1, data.total_pages)) {
+          this.loadMovies(Math.max(1, data.total_pages));
+          return;
+        }
+        this.catalogPage.set(data.page);
+        this.movies.set(data.results);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        if (request !== this.catalogRequest) return;
+        this.catalogTotal.set(null);
+        this.catalogError.set(true);
+        this.isLoading.set(false);
+      },
     });
   }
 
   loadSubmissions(page = 1) {
     this.submissionsLoading.set(true);
     this.submissionsError.set(false);
-    this.adminService.getFilmSubmissions(page).subscribe({
+    this.adminService.getFilmSubmissions(page, this.lifecycleFilter()).subscribe({
       next: ({ submissions, total_results, total_pages }) => {
         this.submissions.set(submissions);
         this.submissionsPage.set(page);
@@ -170,6 +281,93 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
 
   nextSubmissionsPage() {
     if (this.submissionsPage() < this.submissionsTotalPages()) this.loadSubmissions(this.submissionsPage() + 1);
+  }
+
+  setLifecycleFilter(value: string) {
+    this.lifecycleFilter.set((LIFECYCLE_STATUSES as readonly string[]).includes(value) ? value as LifecycleStatus : '');
+    this.loadSubmissions(1);
+  }
+
+  /** From the API; rows from an older API fall back to the approval status. */
+  lifecycleOf(s: FilmSubmissionItem): LifecycleStatus {
+    return s.lifecycle_status ?? lifecycleFromApproval(s.status, s.is_active);
+  }
+
+  // The API has the final say (approval, required assets, already released); these only pick the buttons.
+  canPublish(s: FilmSubmissionItem): boolean {
+    return s.status === 'approved' && this.lifecycleOf(s) !== 'published';
+  }
+
+  canSchedule(s: FilmSubmissionItem): boolean {
+    const lc = this.lifecycleOf(s);
+    return s.status === 'approved' && (lc === 'scheduled' || lc === 'unpublished');
+  }
+
+  canUnpublish(s: FilmSubmissionItem): boolean {
+    const lc = this.lifecycleOf(s);
+    return lc === 'scheduled' || lc === 'published';
+  }
+
+  /** Earliest value for the schedule field: now, in Kigali time. */
+  scheduleMin(): string { return kigaliInputValue(new Date()); }
+
+  openLifecycle(film: FilmSubmissionItem, action: LifecycleAction) {
+    this.lifecycleDialog.set({ film, action });
+    this.lifecycleWhen.set(action === 'schedule' && this.lifecycleOf(film) === 'scheduled' ? kigaliInputValue(film.release_at) : '');
+    this.lifecycleReason.set('');
+    this.lifecycleError.set(null);
+  }
+
+  closeLifecycle() {
+    if (this.lifecycleBusy()) return;
+    this.lifecycleDialog.set(null);
+  }
+
+  confirmLifecycle() {
+    const dialog = this.lifecycleDialog();
+    if (!dialog || this.lifecycleBusy()) return;
+    const { film, action } = dialog;
+    let request: Observable<FilmLifecycleResult>;
+    if (action === 'schedule') {
+      const releaseAt = kigaliInputToIso(this.lifecycleWhen());
+      if (!releaseAt) {
+        this.lifecycleError.set({ text: null, key: 'admin.movies.lifecycle.whenRequired', err: null });
+        return;
+      }
+      if (new Date(releaseAt).getTime() <= Date.now()) {
+        this.lifecycleError.set({ text: null, key: 'admin.movies.lifecycle.whenPast', err: null });
+        return;
+      }
+      request = this.adminService.scheduleFilm(film.id, releaseAt);
+    } else if (action === 'publish') {
+      request = this.adminService.publishFilm(film.id);
+    } else {
+      request = this.adminService.unpublishFilm(film.id, this.lifecycleReason().trim());
+    }
+    this.lifecycleBusy.set(true);
+    this.lifecycleError.set(null);
+    request.subscribe({
+      next: (res) => {
+        this.applyLifecycle(res);
+        this.loadMovies();
+        this.toast.success('feedback.filmUpdated');
+        this.lifecycleBusy.set(false);
+        this.lifecycleDialog.set(null);
+      },
+      error: (err) => {
+        this.lifecycleBusy.set(false);
+        this.lifecycleError.set({ text: apiErrorMessage(err), key: 'admin.movies.lifecycle.failed', err });
+      },
+    });
+  }
+
+  private applyLifecycle(res: FilmLifecycleResult) {
+    const patch = (s: FilmSubmissionItem): FilmSubmissionItem => s.id !== res.id ? s : {
+      ...s, lifecycle_status: res.lifecycle_status, status: res.approval_status, is_active: res.is_active, release_at: res.release_at,
+    };
+    this.submissions.update(list => list.map(patch));
+    const sel = this.selectedSubmission();
+    if (sel) this.selectedSubmission.set(patch(sel));
   }
 
   canWatchFilm(s: FilmSubmissionItem): boolean {
@@ -250,13 +448,17 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.actionId.set(id);
     this.adminService.approveFilm(id).subscribe({
       next: (res) => {
+        this.toast.success('feedback.filmApproved');
         const newStatus = res?.approval_status ?? 'approved';
         this.submissions.update(list => list.map(s =>
           s.id === id ? { ...s, status: newStatus } : s
         ));
         this.actionId.set(null);
       },
-      error: () => this.actionId.set(null),
+      error: () => {
+        this.actionId.set(null);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 
@@ -275,6 +477,7 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.requestChangesError.set(null);
     this.adminService.requestChanges(film.id, this.requestChangesNote()).subscribe({
       next: () => {
+        this.toast.success('feedback.changesRequested');
         this.submissions.update(list => list.map(s =>
           s.id === film.id ? { ...s, status: 'changes_requested' as const } : s
         ));
@@ -302,13 +505,17 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.isRejectingSubmission.set(true);
     this.adminService.rejectFilm(film.id, this.rejectSubmissionReason()).subscribe({
       next: () => {
+        this.toast.success('feedback.filmRejected');
         this.submissions.update(list => list.map(s =>
           s.id === film.id ? { ...s, status: 'rejected' as const, rejection_reason: this.rejectSubmissionReason() } : s
         ));
         this.isRejectingSubmission.set(false);
         this.closeRejectSubmission();
       },
-      error: () => this.isRejectingSubmission.set(false),
+      error: () => {
+        this.isRejectingSubmission.set(false);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 
@@ -321,12 +528,16 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.isRemoving.set(true);
     this.adminService.removeFilm(id).subscribe({
       next: () => {
+        this.toast.success('feedback.filmRemoved');
         this.submissions.update(list => list.filter(s => s.id !== id));
-        this.movies.update(list => list.filter(m => m.id !== id));
+        this.loadMovies();
         this.isRemoving.set(false);
         this.removeConfirmId.set(null);
       },
-      error: () => this.isRemoving.set(false),
+      error: () => {
+        this.isRemoving.set(false);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
   }
 
@@ -348,28 +559,16 @@ export class AdminMoviesComponent implements OnInit, OnDestroy {
     this.actionId.set(id);
     this.adminService.deleteMovie(id).subscribe({
       next: () => {
-        this.movies.update(list => list.filter(m => m.id !== id));
+        this.toast.success('feedback.filmRemoved');
+        this.loadMovies();
         this.actionId.set(null);
         this.confirmDelete.set(null);
       },
-      error: () => this.actionId.set(null),
+      error: () => {
+        this.actionId.set(null);
+        this.toast.error('marketplace.errors.actionFailed');
+      },
     });
-  }
-
-  statusLabel(s: FilmSubmissionItem['status']): string {
-    if (s === 'approved') return 'admin.movies.status.approved';
-    if (s === 'rejected') return 'admin.movies.status.rejected';
-    if (s === 'approved_pending_contract') return 'admin.movies.status.pendingContract';
-    if (s === 'changes_requested') return 'admin.movies.status.changesRequested';
-    return 'admin.movies.status.underReview'; // pending_review | pending_admin_review
-  }
-
-  statusClass(s: FilmSubmissionItem['status']): string {
-    if (s === 'approved') return 'badge-approved';
-    if (s === 'rejected') return 'badge-rejected';
-    if (s === 'approved_pending_contract') return 'badge-contract';
-    if (s === 'changes_requested') return 'badge-changes';
-    return 'badge-review';
   }
 
   formatDuration(minutes: number): string {

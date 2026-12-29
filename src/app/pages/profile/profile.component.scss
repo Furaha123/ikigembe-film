@@ -1,9 +1,12 @@
+@use '../../shared/styles/brand' as brand;
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-$gold:   #C5A253;
+$gold:   brand.$gold;
 $border: #2a2a2a;
 $text:   #e5e5e5;
 $muted:  #888;
+
+:host { display: block; min-width: 0; }
 
 .profile-page {
   max-width: 760px;
@@ -15,6 +18,21 @@ $muted:  #888;
 }
 
 // ── Card ──
+// The dashboard shell owns vertical scrolling and page padding.
+.profile-page--embedded {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+
+  > * { min-width: 0; max-width: 100%; }
+  > app-producer-wallet,
+  > app-producer-withdrawals,
+  > app-producer-transactions,
+  > app-producer-statements { display: block; width: 100%; }
+}
+
 .card {
   background: #141414;
   border: 1px solid $border;
@@ -103,7 +121,7 @@ $muted:  #888;
 .role-badge {
   display: inline-block;
   padding: 0.1rem 0.55rem;
-  background: rgba(197,162,83,0.12);
+  background: rgba(195, 162, 80,0.12);
   color: $gold;
   border-radius: 20px;
   font-size: 0.7rem;
@@ -204,7 +222,7 @@ $muted:  #888;
 }
 
 .toggle-input:checked + .toggle-track {
-  background: rgba(197,162,83,0.2);
+  background: rgba(195, 162, 80,0.2);
   &::after { transform: translateX(20px); background: $gold; }
 }
 
@@ -233,7 +251,7 @@ $muted:  #888;
     color: $muted;
   }
 
-  input {
+  input, textarea {
     background: #111;
     border: 1px solid $border;
     border-radius: 8px;
@@ -243,21 +261,15 @@ $muted:  #888;
     outline: none;
     transition: border-color 0.2s;
     &::placeholder { color: #555; }
-    &:focus { border-color: rgba(197,162,83,0.5); }
+    &:focus { border-color: rgba(195, 162, 80,0.5); }
   }
+
+  textarea { resize: vertical; }
 }
 
 .field-error { font-size: 0.75rem; color: #fca5a5; }
 
 // ── Feedback ──
-.success-msg {
-  padding: 0.65rem 0.9rem;
-  background: rgba(34,197,94,0.15);
-  border: 1px solid rgba(34,197,94,0.3);
-  border-radius: 8px;
-  font-size: 0.82rem;
-  color: #bbf7d0;
-}
 
 .error-msg {
   padding: 0.65rem 0.9rem;
@@ -282,13 +294,6 @@ $muted:  #888;
   &:disabled { opacity: 0.45; cursor: not-allowed; }
   &:hover:not(:disabled) { opacity: 0.82; }
   &.gold { background: $gold; color: #000; border-color: $gold; }
-}
-
-.upgrade-note {
-  font-size: 0.85rem;
-  color: $muted;
-  line-height: 1.5;
-  margin: 0;
 }
 
 // Payment history
@@ -341,7 +346,7 @@ $muted:  #888;
   background: none;
   border: none;
   padding: 0;
-  color: #c9a84c;
+  color: brand.$gold;
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -358,6 +363,12 @@ $muted:  #888;
   justify-content: center;
   padding: 16px;
   background: rgba(0, 0, 0, 0.7);
+}
+
+.receipt-simulated {
+  margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.85rem;
+  background: rgba(245, 197, 24, 0.15); border: 1px solid #f5c518; color: #f5e3a0;
+  strong { color: #f5c518; margin-right: 0.25rem; }
 }
 
 .receipt-dialog {
@@ -390,3 +401,60 @@ $muted:  #888;
   .receipt-dialog .edit-actions { display: none; }
 }
 .ph-badge.status-refunded { background: rgba(120, 140, 255, 0.15); color: #9aa8ff; }
+
+// What is left of a film purchase (pay-per-view policy): under the payment status.
+.ph-view {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+
+  &--ok    { color: #bbf7d0; }
+  &--live  { color: #fef08a; }
+  &--muted { color: rgba(255, 255, 255, 0.55); }
+}
+
+.settings-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #27272a; padding-bottom: .75rem; }
+.settings-tabs a { padding: .65rem 1rem; border-radius: .5rem; color: #a1a1aa; text-decoration: none; font-weight: 500; }
+.settings-tabs a.active { background: #c3a250; color: #09090b; }
+.settings-tabs a.active:hover { background: #ab893c; }
+// Keep the absolutely positioned accessible receipt label inside the scrolling table.
+// Without a containing block it extends the document when history sits below the viewport.
+.ph-table-wrap { position: relative; background: #18181b; border: 1px solid #27272a; border-radius: .75rem; overflow-x: auto; }
+.ph-table th { color: #c3a250; }
+
+.ph-table tbody tr { border-bottom: 1px solid #27272a; }
+.ph-table td { border-bottom-color: #27272a; }
+
+.public-profile-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--ik-gold, #c3a250);
+}
+
+.profile-images {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1rem;
+
+  @media (max-width: 620px) { grid-template-columns: minmax(0, 1fr); }
+
+  input { width: 100%; min-width: 0; }
+}
+
+.profile-image-preview {
+  width: 100%;
+  height: 7rem;
+  overflow: hidden;
+  border-radius: .75rem;
+  background: radial-gradient(ellipse at 72% 12%, #645336, #303034 40%, #18181b 78%);
+
+  img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+
+  &--avatar {
+    width: 7rem;
+    border-radius: 50%;
+  }
+}
+
+.profile-image-remove { align-self: start; }

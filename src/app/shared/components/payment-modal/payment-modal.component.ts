@@ -1,3 +1,4 @@
+import { ToastService } from '../../services/toast.service';
 import {
   AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output,
   PLATFORM_ID, inject, signal, viewChild,
@@ -9,7 +10,7 @@ import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
 import {
-  PaymentConfig, PaymentPendingConflict, PaymentReturnContext, PaymentService,
+  DEMO_OUTCOMES, DemoOutcome, PaymentConfig, PaymentPendingConflict, PaymentReturnContext, PaymentService,
 } from '../../../core/services/payment.service';
 import { ServicePurchase, ServiceQuote } from '../../models/marketplace.interface';
 import { apiErrorMessage } from '../../utils/api-error';
@@ -46,6 +47,7 @@ export interface PayableMovie {
   styleUrls: ['./payment-modal.component.scss']
 })
 export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly toast = inject(ToastService);
   @Input() movie!: PayableMovie;
   /** Non-movie purchase (marketplace fees). When set, `movie` is ignored. */
   @Input() service: ServicePurchase | null = null;
@@ -73,13 +75,15 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
   openPayment     = signal<{ depositId: string; paymentUrl: string | null } | null>(null);
   error           = signal('');
   errorKey        = signal('');       // translated error when there is no backend message
-  notice          = signal('');       // neutral, translated (e.g. "cancelled — you can start again")
   chargedAmount   = signal<number | null>(null);
   quote = signal<ServiceQuote | null>(null);
   quoteLoading = signal(false);
 
   /** The server is in demo mode: label everything so nobody mistakes it for a real charge. */
   demo            = signal(false);
+  /** Demo (MoMo style) only: the outcome to simulate; 'auto' lets the demo settle by itself. */
+  readonly demoOutcomes: DemoOutcome[] = [...DEMO_OUTCOMES];
+  demoOutcome     = signal<DemoOutcome | 'auto'>('auto');
 
   private depositId: string | null = null;
   private poll?: Subscription;
@@ -243,7 +247,6 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadingMessage.set('paymentModal.processing');
     this.error.set('');
     this.errorKey.set('');
-    this.notice.set('');
 
     const start: Observable<StartResponse> = this.service
       ? this.service.initiate(phone)
@@ -261,6 +264,15 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.loadingMessage.set(res.demo ? 'paymentModal.demo.simulating' : 'paymentModal.approveOnPhone');
+        const outcome = this.demoOutcome();
+        if (res.demo && outcome !== 'auto') {
+          // Apply the chosen scenario first; polling then shows what the server decided.
+          this.paymentService.demoCheckout(res.deposit_id, outcome).pipe(takeUntil(this.destroy$)).subscribe({
+            next: () => this.pollStatus(res.deposit_id),
+            error: () => this.pollStatus(res.deposit_id),
+          });
+          return;
+        }
         this.pollStatus(res.deposit_id);
       },
       error: (err: HttpErrorResponse) => {
@@ -287,6 +299,11 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  onDemoOutcome(event: Event) {
+    const value = (event.target as HTMLSelectElement).value;
+    this.demoOutcome.set(value === 'auto' || (DEMO_OUTCOMES as readonly string[]).includes(value) ? value as DemoOutcome | 'auto' : 'auto');
+  }
+
   /** Continue the open hosted-page payment. */
   continueOpen() {
     const open = this.openPayment();
@@ -311,7 +328,7 @@ export class PaymentModalComponent implements OnInit, AfterViewInit, OnDestroy {
         this.settle();
         this.paymentService.forgetReturn(open.depositId);
         this.openPayment.set(null);
-        this.notice.set('paymentModal.cancelled');
+        this.toast.info('paymentModal.cancelled');
       },
       error: (err: unknown) => {
         this.loading.set(false);

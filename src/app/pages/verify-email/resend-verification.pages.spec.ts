@@ -1,3 +1,4 @@
+import { ToastService } from '../../shared/services/toast.service';
 import { Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -12,8 +13,6 @@ import { RegisterComponent } from '../register/register.component';
 /** The pages that offer "resend verification email", driven the same way. */
 interface ResendPage {
   isResending(): boolean;
-  resendSuccess(): boolean;
-  resendError(): string | null;
   resendCooldown(): number;
 }
 
@@ -70,8 +69,7 @@ describe('Resend verification — shared handling on every page', () => {
         page.trigger(c);
         expect(auth.requestVerificationEmail).toHaveBeenCalledOnceWith('user@example.com');
         expect(auth.resendVerification).not.toHaveBeenCalled();
-        expect(c.resendSuccess()).toBeTrue();
-        expect(c.resendError()).toBeNull();
+        expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ tone: 'success' }));
         expect(c.resendCooldown()).toBe(RESEND_COOLDOWN_SECONDS);
         discardPeriodicTasks();
       }));
@@ -79,8 +77,8 @@ describe('Resend verification — shared handling on every page', () => {
       it('429 → translated message and the long cooldown', fakeAsync(() => {
         const c = setup(of({ sent: false, message: 'auth.common.resendTooMany', cooldownSeconds: RESEND_RATE_LIMITED_COOLDOWN_SECONDS }));
         page.trigger(c);
-        expect(c.resendSuccess()).toBeFalse();
-        expect(c.resendError()).toBe('auth.common.resendTooMany');
+        expect(TestBed.inject(ToastService).notifications()).not.toContain(jasmine.objectContaining({ tone: 'success' }));
+        expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: 'auth.common.resendTooMany', tone: 'warning' }));
         expect(c.resendCooldown()).toBe(RESEND_RATE_LIMITED_COOLDOWN_SECONDS);
         expect(c.isResending()).toBeFalse();
         discardPeriodicTasks();
@@ -89,7 +87,7 @@ describe('Resend verification — shared handling on every page', () => {
       it('other errors keep the page fallback and start no cooldown', fakeAsync(() => {
         const c = setup(of({ sent: false, message: null, cooldownSeconds: 0 }));
         page.trigger(c);
-        expect(c.resendError()).toMatch(/resendFailed$/);
+        expect(TestBed.inject(ToastService).notifications()).toContain(jasmine.objectContaining({ message: jasmine.stringMatching(/resendFailed$/), tone: 'error' }));
         expect(c.resendCooldown()).toBe(0);
         discardPeriodicTasks();
       }));

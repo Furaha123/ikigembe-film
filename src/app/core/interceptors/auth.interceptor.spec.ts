@@ -170,6 +170,140 @@ describe('authInterceptor + AuthService tokens', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('a 403 email_unverified shows the verification prompt once and still fails the request', async () => {
+    setUp();
+    await signIn();
+
+    let error: HttpErrorResponse | undefined;
+    http.post(`${api}/payments/initiate/`, {}).subscribe({ error: (e: HttpErrorResponse) => (error = e) });
+    backend.expectOne(`${api}/payments/initiate/`)
+      .flush({ error: 'Verify your email address', code: 'email_unverified' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+
+    expect(error?.status).toBe(403);
+    expect(auth.emailUnverified()).toBeTrue();
+    expect(auth.isLoggedIn()).toBeTrue();
+    backend.expectNone(refreshUrl);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(String(navigate.calls.mostRecent().args[0])).toBe('/verify-email-required');
+
+    http.get(`${api}/auth/inbox/`).subscribe({ error: () => undefined });
+    backend.expectOne(`${api}/auth/inbox/`)
+      .flush({ code: 'email_unverified' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    expect(navigate).toHaveBeenCalledTimes(1);   // the banner covers later refusals
+  });
+
+  it('other 403s leave the verification state alone', async () => {
+    setUp();
+    await signIn();
+    http.get(`${api}/marketplace/profile/`).subscribe({ error: () => undefined });
+    backend.expectOne(`${api}/marketplace/profile/`)
+      .flush({ code: 'membership_required' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    expect(auth.emailUnverified()).toBeFalse();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('rechecks effective admin permissions after a 403 without retrying the mutation', async () => {
+    setUp();
+    const login = firstValueFrom(auth.login('finance@example.com', 'pw'));
+    backend.expectOne(api + '/auth/login/').flush({
+      access: 'access-1',
+      user: { role: 'Admin', permissions: ['users.approve_withdrawal'], groups: ['Payout Approver'] },
+    });
+    await login;
+
+    let denied: number | undefined;
+    const approvalPath = api + '/admin/dashboard/withdrawals/1/approve/';
+    http.post(approvalPath, {}).subscribe({ error: error => { denied = error.status; } });
+    backend.expectOne(approvalPath).flush({}, { status: 403, statusText: 'Forbidden' });
+
+    const profile = backend.expectOne(api + '/auth/me/');
+    expect(authHeader(profile)).toBe('Bearer access-1');
+    profile.flush({ role: 'Admin', permissions: [], groups: [] });
+    expect(denied).toBe(403);
+    expect(auth.hasPermission('users.approve_withdrawal')).toBeFalse();
+    expect(auth.userGroups()).toEqual([]);
+    backend.expectNone(approvalPath);
+  });
+
+  it('coalesces concurrent and trailing authorization denials without replaying requests', async () => {
+    setUp();
+    await signIn();
+    const paths = ['payments/', 'payments/export/', 'withdrawals/1/approve/'];
+    const urls = paths.map(path => api + '/admin/dashboard/' + path);
+    const errors: number[] = [];
+    const request = (method: string, url: string) => http.request(method, url)
+      .subscribe({ error: error => errors.push(error.status) });
+    request('GET', urls[0]);
+    request('GET', urls[1]);
+    request('POST', urls[2]);
+    const deny = (req: TestRequest) => req.flush({}, { status: 403, statusText: 'Forbidden' });
+    deny(backend.expectOne(urls[0]));
+    deny(backend.expectOne(urls[1]));
+    backend.expectOne(api + '/auth/me/').flush({ role: 'Admin', permissions: [] });
+    deny(backend.expectOne(urls[2]));
+    expect(errors).toEqual([403, 403, 403]);
+    backend.expectNone(api + '/auth/me/');
+    urls.forEach(url => backend.expectNone(url));
+  });
+
+  for (const code of ['user_inactive', 'session_terminated']) {
+    it(`clears the session after a definitive ${code} response`, async () => {
+      setUp();
+      await signIn();
+      auth.refreshProfile().subscribe();
+      backend.expectOne(api + '/auth/me/')
+        .flush({ code }, { status: 401, statusText: 'Unauthorized' });
+      expect(auth.isLoggedIn()).toBeFalse();
+      backend.expectNone(refreshUrl);
+    });
+  }
+
+  it('clears the session after a freshly authenticated retry is rejected', async () => {
+    setUp();
+    await signIn();
+    auth.refreshProfile().subscribe();
+    backend.expectOne(api + '/auth/me/').flush({}, { status: 401, statusText: 'Unauthorized' });
+    (await refreshRequest()).flush({ access: 'access-2' });
+    await settle();
+    backend.expectOne(api + '/auth/me/').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.isLoggedIn()).toBeFalse();
+    backend.expectNone(refreshUrl);
+  });
+
+  it('ignores a profile response during logout and after session replacement', async () => {
+    setUp();
+    await signIn();
+    auth.refreshProfile().subscribe();
+    const previous = backend.expectOne(api + '/auth/me/');
+    auth.logout();
+    previous.flush({ role: 'Admin', permissions: ['users.full_admin'] });
+    expect(auth.adminPermissions()).toEqual([]);
+
+    const logout = backend.expectOne(api + '/auth/logout/');
+    await signIn();
+    logout.flush(null);
+    expect(auth.isLoggedIn()).toBeTrue();
+    expect(auth.adminPermissions()).toEqual([]);
+  });
+
+  it('keeps a newer profile edit when an older GET completes afterward', async () => {
+    setUp();
+    await signIn();
+    auth.refreshProfile().subscribe();
+    const previous = backend.expectOne(api + '/auth/me/');
+    auth.changeEmail('new@example.com').subscribe();
+    backend.expectOne(api + '/auth/me/').flush({
+      email: 'new@example.com', permissions: [], email_verification_required: true,
+    });
+    previous.flush({ email: 'old@example.com', permissions: ['users.full_admin'], email_verification_required: false });
+    expect(auth.userEmail()).toBe('new@example.com');
+    expect(auth.emailUnverified()).toBeTrue();
+    expect(auth.adminPermissions()).toEqual([]);
+  });
+
   it('logout asks the API to revoke the cookie and clears the local session', async () => {
     setUp();
     await signIn();

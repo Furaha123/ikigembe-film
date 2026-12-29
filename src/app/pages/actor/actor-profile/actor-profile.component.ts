@@ -29,7 +29,6 @@ export class ActorProfileComponent implements OnInit, HasUnsavedChanges {
 
   loading = signal(true);
   profile = signal<ActorProfile | null>(null);
-  saved   = signal(false);
   error   = signal<string | null>(null);
 
   /** Where to continue after saving (e.g. back to a casting call), if it is a safe in-app path. */
@@ -53,7 +52,6 @@ export class ActorProfileComponent implements OnInit, HasUnsavedChanges {
 
   onSaved(p: ActorProfile): void {
     this.profile.set(p);
-    this.saved.set(true);
     if (this.returnUrl) void this.router.navigateByUrl(this.returnUrl);
   }
 

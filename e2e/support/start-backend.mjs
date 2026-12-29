@@ -40,6 +40,8 @@ const env = {
   EMAIL_BACKEND: 'django.core.mail.backends.locmem.EmailBackend',
   RESEND_API_KEY: '',
   CACHE_BACKEND: 'locmem',
+  // Ordinary browser tests are excluded. The isolated analytics scenario opts in explicitly.
+  ANALYTICS_ENABLED: process.env.E2E_TRAFFIC_TEST === '1' ? 'True' : 'False',
   ENFORCE_SINGLE_DEVICE_VIEW: 'True',
   HLS_ENCRYPTION: 'False',
   PLAYBACK_WATERMARK: 'False',

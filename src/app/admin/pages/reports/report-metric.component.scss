@@ -1,0 +1,24 @@
+@use 'analytics';
+
+:host { display: block; min-width: 0; }
+
+article {
+  height: 100%;
+  padding: var(--ik-space-3);
+  border: 1px solid var(--ik-border);
+  border-radius: var(--ik-radius);
+  background: var(--ik-surface-raised);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ik-space-2);
+}
+
+span { color: var(--ik-text-muted); font-size: analytics.$small; line-height: 1.4; }
+strong {
+  font-size: analytics.$value;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

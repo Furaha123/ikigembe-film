@@ -1,9 +1,10 @@
 <div class="admin-page">
 
+  @if (!embedded()) {
   <app-admin-section-tabs [tabs]="[
     { labelKey: 'admin.nav.payments',    path: '/admin/payments',    exact: true },
     { labelKey: 'admin.nav.finance',     path: '/admin/finance',     exact: true },
-    { labelKey: 'admin.nav.withdrawals', path: '/admin/withdrawals', exact: true },
+    { labelKey: 'admin.nav.payouts',     path: '/admin/payouts',     exact: true },
     { labelKey: 'admin.nav.contracts',   path: '/admin/contracts',   exact: true }
   ]" ariaLabel="admin.nav.financials" />
 
@@ -12,6 +13,12 @@
       <h1>{{ 'admin.withdrawalsPage.title' | translate }}</h1>
       <p>{{ 'admin.withdrawalsPage.subtitle' | translate }}</p>
     </div>
+  </div>
+  }
+
+  <div class="withdrawal-intro">
+    <div><h2>{{ 'payoutUi.onDemand' | translate }}</h2><p>{{ 'payoutUi.queueHelp' | translate }}</p></div>
+    <button type="button" class="action-btn neutral" (click)="load()" [disabled]="isLoading()">{{ 'admin.payouts.checkNow' | translate }}</button>
   </div>
 
   <div class="action-notice" aria-live="polite">
@@ -23,14 +30,36 @@
   </div>
 
   <!-- Status filter tabs -->
+  <form class="withdrawal-search" role="search" (submit)="$event.preventDefault(); search()">
+    <label for="withdrawal-search">{{ 'workflowUi.withdrawalSearch' | translate }}</label>
+    <div class="withdrawal-search__controls">
+      <input id="withdrawal-search" type="search" [value]="searchValue()" (input)="searchValue.set($any($event.target).value)" [placeholder]="'workflowUi.withdrawalPlaceholder' | translate" />
+      <button type="submit" class="action-btn gold">{{ 'marketplace.directory.search' | translate }}</button>
+      @if (searchValue() || appliedSearch()) { <button type="button" class="action-btn neutral" (click)="clearSearch()">{{ 'marketplace.directory.reset' | translate }}</button> }
+    </div>
+    <p class="page-filter-note" aria-live="polite">{{ 'workflowUi.withdrawalCount' | translate: { n: totalResults() } }}</p>
+  </form>
   <div class="filter-tabs">
     @for (f of filters; track f) {
-      <button class="filter-tab" [class.active]="activeFilter() === f" (click)="activeFilter.set(f)">
+      <button type="button" class="filter-tab" [class.active]="activeFilter() === f" [attr.aria-pressed]="activeFilter() === f" (click)="setFilter(f)">
         {{ ('admin.withdrawalsPage.status.' + f) | translate }}
         <span class="tab-count">{{ counts()[f] }}</span>
       </button>
     }
   </div>
+
+  <details class="withdrawal-history-filters">
+    <summary>{{ 'admin.withdrawalsPage.historicalFilters' | translate }}</summary>
+    <div class="filter-tabs">
+      @for (f of historicalFilters; track f) {
+        <button type="button" class="filter-tab" [class.active]="activeFilter() === f"
+          [attr.aria-pressed]="activeFilter() === f" (click)="setFilter(f)">
+          {{ ('admin.withdrawalsPage.status.' + f) | translate }}
+          <span class="tab-count">{{ counts()[f] }}</span>
+        </button>
+      }
+    </div>
+  </details>
 
   @if (isLoading()) {
     <div class="table-skeleton">
@@ -41,17 +70,21 @@
   } @else if (filtered().length === 0) {
     <div class="empty-state">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 14l-4-4 4-4"/><path d="M5 10h11a4 4 0 0 1 0 8h-1"/></svg>
-      <p>{{ ('admin.withdrawalsPage.empty.' + activeFilter()) | translate }}</p>
+      @if (appliedSearch()) {
+        <p>{{ 'workflowUi.noWithdrawals' | translate: { q: appliedSearch() } }}</p>
+      } @else {
+        <p>{{ ('admin.withdrawalsPage.empty.' + activeFilter()) | translate }}</p>
+      }
     </div>
   } @else {
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'payoutUi.onDemand' | translate">
       <table>
         <thead>
           <tr>
             <th>#</th>
             <th>{{ 'admin.withdrawalsPage.colProducer' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colAmount' | translate }}</th>
-            <th>{{ 'admin.withdrawalsPage.colMethod' | translate }}</th>
+            <th>{{ 'admin.payouts.destination' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colStatus' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colRequested' | translate }}</th>
             <th>{{ 'admin.withdrawalsPage.colActions' | translate }}</th>
@@ -69,20 +102,20 @@
                 </div>
               </td>
               <td class="amount">RWF {{ w.amount | number }}</td>
-              <td class="muted">{{ w.payment_method ?? '—' }}</td>
+              <td class="muted"><span class="request-source">{{ 'payoutUi.onDemand' | translate }}</span><span class="destination-line">{{ getPaymentSummary(w) }}</span></td>
               <td>
-                <span class="badge" [class]="'badge-' + w.status.toLowerCase()">{{ statusKey(w.status) | translate }}</span>
+                <span class="badge" [class]="'badge-' + w.status.toLowerCase()">{{ (w.status === 'Pending' ? 'payoutUi.requested' : w.status === 'Completed' ? 'payoutUi.disbursed' : statusKey(w.status)) | translate }}</span>
               </td>
               <td class="muted">{{ w.created_at | date:'mediumDate' }}</td>
               <td class="actions">
                 <button class="action-btn neutral" (click)="openDetail(w)">{{ 'admin.withdrawalsPage.details' | translate }}</button>
                 @if (w.status === 'Pending') {
-                  <button class="action-btn success" (click)="openConfirm(w.id, 'approve')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button>
-                  <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button>
+                  @if (canAct('approve')) { <button class="action-btn success" (click)="openConfirm(w.id, 'approve')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button> }
+                  @if (canAct('reject')) { <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button> }
                 }
                 @if (w.status === 'Approved') {
-                  <button class="action-btn gold" (click)="openConfirm(w.id, 'complete')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.markPaid' | translate }}</button>
-                  <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button>
+                  @if (canAct('complete')) { <button class="action-btn gold" (click)="openConfirm(w.id, 'complete')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.markPaid' | translate }}</button> }
+                  @if (canAct('reject')) { <button class="action-btn danger" (click)="openConfirm(w.id, 'reject')" [disabled]="actionId() === w.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button> }
                 }
               </td>
             </tr>
@@ -92,6 +125,13 @@
     </div>
   }
 
+  @if (totalPages() > 1) {
+    <nav class="history-pagination" [attr.aria-label]="'payoutUi.onDemand' | translate">
+      <button type="button" class="action-btn neutral" (click)="load(page() - 1)" [disabled]="isLoading() || page() <= 1">{{ 'payoutUi.previous' | translate }}</button>
+      <span>{{ 'payoutUi.page' | translate: { page: page(), total: totalPages() } }}</span>
+      <button type="button" class="action-btn neutral" (click)="load(page() + 1)" [disabled]="isLoading() || page() >= totalPages()">{{ 'payoutUi.next' | translate }}</button>
+    </nav>
+  }
 </div>
 
 <!-- Detail drawer -->
@@ -172,12 +212,12 @@
         @if (detailItem()!.status === 'Pending' || detailItem()!.status === 'Approved') {
           <div class="modal-actions">
             @if (detailItem()!.status === 'Pending') {
-              <button class="action-btn success" (click)="openConfirm(detailItem()!.id, 'approve'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button>
+              @if (canAct('approve')) { <button class="action-btn success" (click)="openConfirm(detailItem()!.id, 'approve'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.approve' | translate }}</button> }
             }
             @if (detailItem()!.status === 'Approved') {
-              <button class="action-btn gold" (click)="openConfirm(detailItem()!.id, 'complete'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.markAsPaid' | translate }}</button>
+              @if (canAct('complete')) { <button class="action-btn gold" (click)="openConfirm(detailItem()!.id, 'complete'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.markAsPaid' | translate }}</button> }
             }
-            <button class="action-btn danger" (click)="openConfirm(detailItem()!.id, 'reject'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button>
+            @if (canAct('reject')) { <button class="action-btn danger" (click)="openConfirm(detailItem()!.id, 'reject'); closeDetail()" [disabled]="actionId() === detailItem()!.id">{{ 'admin.withdrawalsPage.reject' | translate }}</button> }
           </div>
         }
       </div>
@@ -187,7 +227,7 @@
 }
 
 <!-- Confirm action modal -->
-@if (confirmAction()) {
+@if (confirmAction() && canAct(confirmAction()!.type)) {
   <div class="overlay" appModalBackdrop (dismiss)="cancelConfirm()" >
     <dialog open class="confirm-modal" tabindex="-1">
       <div class="modal-icon" [class.success]="confirmAction()!.type === 'approve'" [class.gold]="confirmAction()!.type === 'complete'" [class.danger]="confirmAction()!.type === 'reject'">

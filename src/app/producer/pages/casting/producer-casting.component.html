@@ -30,77 +30,93 @@
       <p class="mk-empty">{{ 'marketplace.producerCasting.emptyFilter' | translate }}</p>
     }
     @if (actionError()) { <p class="mk-error" role="alert">{{ actionError()! | translate }}</p> }
-    @if (actionNotice()) { <p class="mk-success" role="status">{{ actionNotice()! | translate }}</p> }
   </div>
 
-  @for (c of visible(); track c.id) {
-    @let state = publicationState(c);
-    <article class="mk-card mk-casting-card">
-      @if (c.poster_url) {
-        <img [src]="c.poster_url" alt="" class="mk-casting-card__poster" loading="lazy" />
+  @if (!loading() && !error() && visible().length) {
+    <ul class="casting-list grid gap-3" [attr.aria-label]="'marketplace.producerCasting.title' | translate">
+      @for (c of visible(); track c.id) {
+        @let state = publicationState(c);
+        @let tone = calloutTone(state);
+        <li>
+          <article class="casting-card" [attr.aria-labelledby]="'casting-title-' + c.id">
+            @if (c.poster_url) {
+              <a class="casting-card__poster" [href]="c.poster_url" target="_blank" rel="noopener"
+                [attr.aria-label]="('marketplace.casting.viewPoster' | translate) + ' · ' + reference(c)"
+                (click)="$event.preventDefault(); posterDialog.showModal()">
+                <img [src]="c.poster_url" alt="" loading="lazy" />
+              </a>
+              <dialog #posterDialog class="casting-poster-dialog" [attr.aria-label]="reference(c)">
+                <form method="dialog"><button class="mk-btn mk-btn--ghost">{{ 'marketplace.common.close' | translate }}</button></form>
+                @if (posterDialog.open) {
+                  <img [src]="c.poster_url" [alt]="('marketplace.postCasting.posterTitle' | translate) + ' · ' + reference(c)" />
+                }
+              </dialog>
+            } @else {
+              <span class="casting-card__poster" aria-hidden="true">▧</span>
+            }
+            <div class="casting-card__copy">
+              <h2 class="cm-name" [id]="'casting-title-' + c.id">{{ reference(c) }}</h2>
+              @if (c.title && c.title !== reference(c)) { <p class="cm-excerpt">{{ c.title }}</p> }
+              @if (tone) {
+                <details class="cm-notice" [class.cm-notice--danger]="tone === 'danger'">
+                  <summary>{{ 'marketplace.management.statusDetails' | translate }}</summary>
+                  <p>{{ 'marketplace.publication.' + state + 'Text' | translate }}</p>
+                  @if (c.review_note || c.removal_reason) { <p>{{ c.removal_reason || c.review_note }}</p> }
+                </details>
+              }
+            </div>
+            <div class="casting-card__meta flex flex-wrap items-center gap-x-5 gap-y-2">
+              <span [class]="publicationClass(state)">{{ 'marketplace.publication.' + state | translate }}</span>
+              <dl class="casting-card__dates">
+                <div>
+                  <dt>{{ 'marketplace.management.deadline' | translate }}</dt>
+                  <dd><time [attr.datetime]="c.deadline_at">{{ c.deadline_at | date:'mediumDate':'+0200' }} <span class="casting-card__time">{{ c.deadline_at | date:'shortTime':'+0200' }}</span></time></dd>
+                </div>
+                @if (c.status !== 'draft' && c.published_at) {
+                  <div>
+                    <dt>{{ 'marketplace.management.published' | translate }}</dt>
+                    <dd><time [attr.datetime]="c.published_at">{{ c.published_at | date:'mediumDate':'+0200' }}</time></dd>
+                  </div>
+                }
+                @if (c.applicant_count !== undefined) {
+                  <div>
+                    <dt>{{ 'marketplace.management.applicants' | translate }}</dt><dd>{{ c.applicant_count }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+            <div class="casting-card__actions">
+              <a class="mk-btn mk-btn--ghost" routerLink="/producer/applications" [queryParams]="{ call: c.id }"
+                [attr.aria-label]="('marketplace.producerCasting.viewApplications' | translate) + ' · ' + reference(c)">
+                {{ 'marketplace.producerCasting.viewApplications' | translate }}
+              </a>
+              <app-action-menu [menuId]="'casting-actions-' + c.id" [label]="'castingActions.menuLabel' | translate: { title: reference(c) }"
+                [items]="rowActions(c)" (selected)="runRowAction(c, $event)" />
+            </div>
+          </article>
+        </li>
       }
-      <div class="mk-casting-card__body">
-      <div class="mk-row" style="justify-content: space-between">
-        <h2>{{ c.title }}</h2>
-        <span [class]="publicationClass(state)">{{ 'marketplace.publication.' + state | translate }}</span>
-      </div>
-      <p class="mk-muted">
-        {{ 'marketplace.casting.deadline' | translate }}: {{ c.deadline_at | date:'medium' }}
-        @if (c.published_at) { · {{ 'marketplace.casting.published' | translate }}: {{ c.published_at | date:'mediumDate' }} }
-      </p>
-      @if (c.shooting_location) {
-        <p class="mk-muted">📍 {{ c.shooting_location }}</p>
-      }
-      @if (c.project_start_date || c.project_end_date) {
-        <p class="mk-muted">
-          🎬
-          @if (c.project_start_date) { {{ c.project_start_date | date:'mediumDate' }} }
-          @if (c.project_start_date && c.project_end_date) { – }
-          @if (c.project_end_date) { {{ c.project_end_date | date:'mediumDate' }} }
-        </p>
-      }
-      <div class="mk-chips">
-        @for (r of c.roles; track $index) { <span>{{ r }}</span> }
-      </div>
-      @if (state !== 'published' && state !== 'draft') {
-        <p class="mk-muted">{{ 'marketplace.publication.' + state + 'Text' | translate }}</p>
-      }
-      @if (c.status === 'rejected' && c.review_note) {
-        <p class="mk-error">{{ 'marketplace.producerCasting.reviewNote' | translate }}: {{ c.review_note }}</p>
-      }
-      @if (c.status === 'removed' && c.removal_reason) {
-        <p class="mk-error">{{ 'marketplace.producerCasting.reviewNote' | translate }}: {{ c.removal_reason }}</p>
-      }
-      <div class="mk-row" style="margin-top: .75rem">
-        @if (c.status === 'rejected') {
-          <a class="mk-btn" [routerLink]="['/producer/casting', c.id, 'edit']">{{ 'marketplace.producerCasting.editResend' | translate }}</a>
-        }
-        @if (c.status === 'draft') {
-          <a class="mk-btn mk-btn--ghost" [routerLink]="['/producer/casting', c.id, 'edit']">{{ 'marketplace.common.edit' | translate }}</a>
-          @if (state === 'draft' || state === 'paymentFailed') {
-            <button type="button" class="mk-btn" (click)="publish(c)">{{ 'marketplace.producerCasting.publish' | translate }}</button>
-          } @else if (state === 'paymentPending') {
-            <button type="button" class="mk-btn mk-btn--ghost" (click)="load()">{{ 'marketplace.common.refresh' | translate }}</button>
-          }
-        }
-        @if (c.status === 'published' || c.status === 'closed') {
-          <a class="mk-btn mk-btn--ghost" [routerLink]="['/producer/casting', c.id]">{{ 'marketplace.producerCasting.viewApplications' | translate }}</a>
-        }
-        @if (displayStatus(c) === 'published') {
-          @if (confirmCloseId() === c.id) {
-            <span class="mk-muted">{{ 'marketplace.producerCasting.confirmClose' | translate }}</span>
-            <button type="button" class="mk-btn mk-btn--danger" (click)="closeCall(c)" [disabled]="closingId() === c.id">{{ 'marketplace.producerCasting.close' | translate }}</button>
-            <button type="button" class="mk-btn mk-btn--ghost" (click)="confirmCloseId.set(null)">{{ 'marketplace.common.cancel' | translate }}</button>
-          } @else {
-            <button type="button" class="mk-btn mk-btn--danger" (click)="confirmCloseId.set(c.id)">{{ 'marketplace.producerCasting.close' | translate }}</button>
-          }
-        }
-      </div>
-      </div>
-    </article>
+    </ul>
   }
+
 </div>
 
 @if (purchase(); as p) {
   <app-payment-modal [service]="p" (paid)="onPaid()" (closed)="closePurchase()" />
 }
+
+<dialog #actionDialog class="casting-confirm-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" aria-labelledby="casting-confirm-title" aria-describedby="casting-confirm-text" (cancel)="cancelConfirmation($event)">
+  @if (confirmation(); as action) {
+    <div class="casting-confirm bg-[#18181b] border border-[#27272a] rounded-2xl p-6 shadow-2xl max-w-sm w-full">
+    <h2 id="casting-confirm-title">{{ (action.type === 'delete' ? 'castingActions.deleteTitle' : 'castingActions.closeTitle') | translate }}</h2>
+    <p class="casting-confirm__project">{{ reference(action.call) }}</p>
+    <p id="casting-confirm-text">{{ (action.type === 'delete' ? 'castingActions.deleteHelp' : 'marketplace.producerCasting.confirmClose') | translate }}</p>
+    <div class="casting-confirm__actions">
+      <button type="button" class="casting-confirm__cancel bg-[#27272a] hover:bg-[#3f3f46] text-zinc-200 font-medium py-2 px-4 rounded-xl transition-colors" (click)="cancelConfirmation()" [disabled]="closingId() !== null" autofocus>{{ 'marketplace.common.cancel' | translate }}</button>
+      <button type="button" class="casting-confirm__delete bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-xl transition-colors" (click)="confirmRowAction()" [disabled]="closingId() !== null" [attr.aria-busy]="closingId() !== null">
+        {{ (closingId() !== null ? 'marketplace.common.saving' : action.type === 'delete' ? 'castingActions.delete' : 'marketplace.producerCasting.close') | translate }}
+      </button>
+    </div>
+    </div>
+  }
+</dialog>

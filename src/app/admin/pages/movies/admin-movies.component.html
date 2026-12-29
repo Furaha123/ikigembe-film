@@ -1,16 +1,22 @@
-<div class="admin-page">
+<div class="admin-page films-page">
   <app-admin-section-tabs [tabs]="[
     { labelKey: 'admin.nav.movies', path: '/admin/movies', exact: true },
     { labelKey: 'admin.nav.filmRequests', path: '/admin/film-requests', exact: true },
     { labelKey: 'admin.nav.transcodes', path: '/admin/transcodes', exact: true },
+    { labelKey: 'admin.nav.genres', path: '/admin/genres', exact: true },
     { labelKey: 'admin.nav.cms', path: '/admin/cms/pages' }
   ]" ariaLabel="'admin.nav.content'" />
   <div class="page-header">
     <div>
-      <h1>{{ 'admin.movies.title' | translate }}</h1>
+      <h1>
+        {{ 'admin.movies.title' | translate }}
+        @if (catalogTotal() !== null) {
+          <span class="catalog-total" [title]="'admin.movies.catalogCount' | translate">({{ catalogTotal() | number }})</span>
+        }
+      </h1>
       <p>{{ 'admin.movies.subtitle' | translate }}</p>
     </div>
-    <button class="add-btn" (click)="goToCreate()">
+    <button type="button" class="add-btn" (click)="goToCreate()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       {{ 'admin.movies.addFilm' | translate }}
     </button>
@@ -31,6 +37,16 @@
 
   <!-- ── Submissions Tab ── -->
   @if (activeTab() === 'submissions') {
+    <div class="lifecycle-bar">
+      <label for="am-lifecycle-filter">{{ 'admin.movies.lifecycle.filterLabel' | translate }}</label>
+      <select id="am-lifecycle-filter" class="lifecycle-select" [value]="lifecycleFilter()"
+              (change)="setLifecycleFilter($any($event.target).value)">
+        <option value="">{{ 'admin.movies.lifecycle.filterAll' | translate }}</option>
+        @for (st of lifecycleStatuses; track st) {
+          <option [value]="st">{{ lifecycleLabelKey(st) | translate }}</option>
+        }
+      </select>
+    </div>
     @if (submissionsLoading()) {
       <div class="table-skeleton">
         @for (i of [1,2,3,4]; track i) { <div class="row-skeleton"></div> }
@@ -41,7 +57,8 @@
         <button class="action-btn neutral" (click)="loadSubmissions(submissionsPage())">{{ 'admin.movies.errors.retry' | translate }}</button>
       </div>
     } @else {
-      <div class="table-wrap">
+      <div class="film-table-shell bg-[#18181b] border border-[#27272a] rounded-xl overflow-hidden">
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.movies.title' | translate">
         <table>
           <thead>
             <tr>
@@ -51,8 +68,8 @@
               <th>{{ 'admin.movies.colGenre' | translate }}</th>
               <th>{{ 'admin.movies.colDuration' | translate }}</th>
               <th>{{ 'admin.movies.colSubmitted' | translate }}</th>
-              <th>{{ 'admin.movies.colStatus' | translate }}</th>
-              <th>{{ 'admin.movies.colActions' | translate }}</th>
+              <th class="film-status-heading">{{ 'admin.movies.colStatus' | translate }}</th>
+              <th class="film-actions-heading">{{ 'admin.movies.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -65,24 +82,18 @@
                 <td class="muted">{{ formatDuration(s.duration_minutes ?? 0) }}</td>
                 <td class="muted">{{ s.submission_date | date:'d MMM yyyy' }}</td>
                 <td>
-                  <span class="badge" [class]="statusClass(s.status)">{{ statusLabel(s.status) | translate }}</span>
+                  <app-film-status-badge class="film-status-wrap flex flex-col items-start gap-1 min-w-0 max-w-full" [compact]="true" [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
                 </td>
-                <td class="actions" (click)="$event.stopPropagation()">
-                  @if (s.status === 'pending_review' || s.status === 'pending_admin_review') {
-                    <button class="action-btn approve" (click)="approveSubmission(s.id)" [disabled]="actionId() === s.id">
-                      {{ actionId() === s.id ? '…' : ('admin.movies.approve' | translate) }}
-                    </button>
-                    <button class="action-btn reject" (click)="openRejectSubmission(s)">{{ 'admin.movies.reject' | translate }}</button>
-                  }
-                  @if (s.status === 'pending_review' || s.status === 'pending_admin_review' || s.status === 'changes_requested') {
-                    <button class="action-btn changes" (click)="openRequestChanges(s); $event.stopPropagation()">{{ 'admin.movies.changes' | translate }}</button>
-                  }
-                  <button class="action-btn danger" (click)="openRemoveConfirm(s.id)">{{ 'admin.movies.remove' | translate }}</button>
+                <td class="film-actions-cell" (click)="$event.stopPropagation()">
+                  <app-action-menu [menuId]="'submission-actions-' + s.id"
+                    [label]="'admin.movies.actionMenuLabel' | translate: { title: s.title }"
+                    [items]="submissionActions(s)" (selected)="runSubmissionAction(s, $event)" />
                 </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
       </div>
 
       @if (submissionsTotalPages() > 1) {
@@ -105,8 +116,16 @@
       <div class="table-skeleton">
         @for (i of [1,2,3,4]; track i) { <div class="row-skeleton"></div> }
       </div>
+    } @else if (catalogError()) {
+      <div class="catalog-state" role="alert">
+        {{ 'admin.movies.catalogLoadFailed' | translate }}
+        <button type="button" class="action-btn neutral" (click)="loadMovies()">{{ 'admin.movies.errors.retry' | translate }}</button>
+      </div>
+    } @else if (!movies().length) {
+      <div class="catalog-state">{{ 'admin.movies.catalogEmpty' | translate }}</div>
     } @else {
-      <div class="table-wrap">
+      <div class="film-table-shell catalog-table">
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.movies.title' | translate">
         <table>
           <thead>
             <tr>
@@ -117,7 +136,7 @@
               <th>{{ 'admin.movies.colPrice' | translate }}</th>
               <th>{{ 'admin.movies.colReleaseDate' | translate }}</th>
               <th [title]="'admin.movies.pinHero' | translate">{{ 'admin.movies.colHero' | translate }}</th>
-              <th>{{ 'admin.movies.colActions' | translate }}</th>
+              <th class="film-actions-heading">{{ 'admin.movies.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -130,8 +149,7 @@
                 <td>{{ movie.price | number }}</td>
                 <td class="muted">{{ movie.release_date | date:'mediumDate' }}</td>
                 <td class="td-hero">
-                  <button class="hero-pin-btn" [class.pinned]="movie.is_featured"
-                          (click)="toggleFeatured(movie, $event)"
+                  <span class="hero-pin-indicator" [class.pinned]="movie.is_featured"
                           [title]="(movie.is_featured ? 'admin.movies.unpinHero' : 'admin.movies.pinHero') | translate"
                           [attr.aria-label]="(movie.is_featured ? 'admin.movies.unpinHero' : 'admin.movies.pinHero') | translate">
                     @if (movie.is_featured) {
@@ -139,18 +157,28 @@
                     } @else {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     }
-                  </button>
+                  </span>
                 </td>
-                <td class="actions">
-                  <button class="action-btn edit" (click)="goToEdit(movie.id)">{{ 'admin.movies.edit' | translate }}</button>
-                  <button class="action-btn neutral" (click)="revenueMovie.set(movie)">{{ 'admin.revenue.open' | translate }}</button>
-                  <button class="action-btn danger" (click)="confirmDeleteMovie(movie.id)" [disabled]="actionId() === movie.id">{{ 'admin.movies.delete' | translate }}</button>
+                <td class="film-actions-cell">
+                  <app-action-menu [menuId]="'catalog-actions-' + movie.id"
+                    [label]="'admin.movies.actionMenuLabel' | translate: { title: movie.title }"
+                    [items]="catalogActions(movie)" (selected)="runCatalogAction(movie, $event)" />
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+      </div>
+      @if (catalogPages() > 1) {
+        <nav class="pagination catalog-pagination" [attr.aria-label]="'admin.movies.tabCatalog' | translate">
+          <button type="button" class="page-btn" [disabled]="catalogPage() === 1" (click)="loadMovies(catalogPage() - 1)"
+            [attr.aria-label]="'admin.movies.prevPage' | translate">‹</button>
+          <span class="page-info">{{ catalogPage() | number }} / {{ catalogPages() | number }}</span>
+          <button type="button" class="page-btn" [disabled]="catalogPage() >= catalogPages()" (click)="loadMovies(catalogPage() + 1)"
+            [attr.aria-label]="'admin.movies.nextPage' | translate">›</button>
+        </nav>
+      }
     }
   }
 
@@ -174,6 +202,44 @@
           <button class="action-btn neutral" (click)="closeRejectSubmission()">{{ 'marketplace.common.cancel' | translate }}</button>
           <button class="action-btn danger" (click)="confirmRejectSubmission()" [disabled]="isRejectingSubmission()">
             {{ (isRejectingSubmission() ? 'admin.movies.rejectDialog.rejecting' : 'admin.movies.rejectDialog.confirm') | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Publish / schedule / unpublish -->
+  @if (lifecycleDialog(); as d) {
+    <div class="overlay" appModalBackdrop (dismiss)="closeLifecycle()">
+      <div class="dialog" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="am-lifecycle-title">
+        <h3 id="am-lifecycle-title">{{ ('admin.movies.lifecycle.' + d.action + 'Title') | translate }}</h3>
+        <p><strong>{{ d.film.title }}</strong></p>
+        <p class="dialog-hint">{{ ('admin.movies.lifecycle.' + d.action + 'Hint') | translate }}</p>
+        @if (d.action === 'schedule') {
+          <div class="field">
+            <label for="am-lifecycle-when">{{ 'admin.movies.lifecycle.whenLabel' | translate }}</label>
+            <input id="am-lifecycle-when" type="datetime-local" class="dialog-input" [min]="scheduleMin()"
+                   [value]="lifecycleWhen()" (input)="lifecycleWhen.set($any($event.target).value)" />
+          </div>
+        }
+        @if (d.action === 'unpublish') {
+          <div class="field">
+            <label for="am-lifecycle-reason">{{ 'admin.movies.lifecycle.reasonLabel' | translate }}</label>
+            <textarea id="am-lifecycle-reason" rows="3" maxlength="500" class="dialog-textarea" [value]="lifecycleReason()"
+                      (input)="lifecycleReason.set($any($event.target).value)"></textarea>
+          </div>
+        }
+        @if (lifecycleError(); as e) {
+          <p class="field-error" role="alert">
+            {{ e.text ?? (e.key | translate) }}
+            <app-error-reference [error]="e.err" />
+          </p>
+        }
+        <div class="dialog-actions">
+          <button class="action-btn neutral" (click)="closeLifecycle()" [disabled]="lifecycleBusy()">{{ 'marketplace.common.cancel' | translate }}</button>
+          <button class="action-btn" [class.approve]="d.action !== 'unpublish'" [class.danger]="d.action === 'unpublish'"
+                  (click)="confirmLifecycle()" [disabled]="lifecycleBusy()">
+            {{ (lifecycleBusy() ? 'admin.movies.lifecycle.working' : 'admin.movies.lifecycle.' + d.action + 'Confirm') | translate }}
           </button>
         </div>
       </div>
@@ -252,7 +318,7 @@
             <div class="detail-row"><span class="detail-label">{{ 'admin.movies.detail.duration' | translate }}</span><span class="detail-value">{{ formatDuration(s.duration_minutes ?? 0) }}</span></div>
             <div class="detail-row"><span class="detail-label">{{ 'admin.movies.detail.submitted' | translate }}</span><span class="detail-value">{{ s.submission_date | date:'d MMM yyyy' }}</span></div>
             <div class="detail-row"><span class="detail-label">{{ 'admin.movies.detail.status' | translate }}</span>
-              <span class="badge" [class]="statusClass(s.status)">{{ statusLabel(s.status) | translate }}</span>
+              <app-film-status-badge [status]="lifecycleOf(s)" [releaseAt]="s.release_at" />
             </div>
             @if (s.free_preview !== undefined) {
               <div class="detail-row"><span class="detail-label">{{ 'admin.movies.detail.freePreview' | translate }}</span><span class="detail-value">{{ (s.free_preview ? 'admin.movies.detail.yes' : 'admin.movies.detail.no') | translate }}</span></div>

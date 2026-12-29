@@ -1,10 +1,11 @@
+import { MoviePosterComponent } from '../../shared/components/movie-poster/movie-poster.component';
 import { Component, OnInit, inject, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SeoService } from '../../core/services/seo.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, forkJoin, map, of, Subscription, timeout } from 'rxjs';
 import { MovieService, toPlaybackSource } from '../../shared/services/movie.service';
 import { WatchProgressService } from '../../shared/services/watch-progress.service';
 import { MovieDetailResponse, PlaybackProgress, PlaybackSource } from '../../shared/models/movie-api.interface';
@@ -17,10 +18,11 @@ import { PaymentModalComponent } from '../../shared/components/payment-modal/pay
 import { PaymentService } from '../../core/services/payment.service';
 import { DataSaverService } from '../../core/services/data-saver.service';
 import { AdSlotComponent } from '../../shared/components/ad-slot/ad-slot.component';
-import { ViewingAccessComponent } from '../../shared/components/viewing-access/viewing-access.component';
 import { AuthService } from '../../core/services/auth.service';
 import { ShareButtonComponent } from '../../shared/components/share-button/share-button.component';
 import { RETURN_URL_PARAM } from '../../shared/utils/safe-redirect';
+import { AdsService } from '../../core/services/ads.service';
+import { Ad } from '../../shared/models/cms.interface';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 
@@ -28,7 +30,7 @@ import { ModalBackdropDirective } from '../../shared/directives/modal-backdrop.d
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
-  imports: [ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent, AdSlotComponent, ViewingAccessComponent, ShareButtonComponent, ReportButtonComponent],
+  imports: [MoviePosterComponent, ModalBackdropDirective, CommonModule, RouterLink, TranslatePipe, HeaderComponent, FooterComponent, VideoPlayerComponent, PaymentModalComponent, AdSlotComponent, ShareButtonComponent, ReportButtonComponent],
   templateUrl: './movie-detail.component.html',
   styleUrls: ['./movie-detail.component.scss']
 })
@@ -38,6 +40,7 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   private readonly movieService   = inject(MovieService);
   private readonly paymentService = inject(PaymentService);
   private readonly seo            = inject(SeoService);
+  private readonly ads = inject(AdsService);
   private readonly analytics      = inject(AnalyticsService);
   private readonly watchProgress  = inject(WatchProgressService);
   private readonly translate      = inject(TranslateService);
@@ -48,7 +51,13 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   similarMovies    = signal<IVideoContent[]>([]);
   moreFromProducer = signal<IVideoContent[]>([]);
   videoSrc         = signal<string>('');   // trailer only
+  readonly preRollPending = signal(false);
+  readonly preRoll = signal<Ad | null>(null);
+  private preRollRequest?: Subscription;
+  private preRollTimer?: ReturnType<typeof setTimeout>;
   playback         = signal<PlaybackSource | null>(null); // full movie, from /stream/ — never persisted
+  /** Saved position (GET /progress/) the full movie resumes from; 0 = from the start. */
+  startAt          = signal(0);
   isPlaying        = signal(false);
   showPaymentModal = signal(false);
   purchased        = signal(false);
@@ -79,55 +88,60 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  private movieRequests = new Subscription();
+
   private loadMovie(id: number) {
+    this.movieRequests.unsubscribe();
+    this.movieRequests = new Subscription();
+    this.similarMovies.set([]);
+    this.moreFromProducer.set([]);
     this.currentId = id;
     this.resetPlayer();
     this.streamError.set(null);
     this.movie.set(null);
     this.loadState.set('loading');
     this.pendingPayment.set(!!this.paymentService.pendingDeposit(`movie:${id}`));
-    forkJoin({
-      details: this.movieService.getMovieDetails(id),
-      // Secondary data must not take the page down with it.
-      similar: this.movieService.getRelatedMovies(id).pipe(catchError(() => of({ results: [] as IVideoContent[] }))),
-    }).subscribe({
+    this.movieRequests.add(this.movieService.getRelatedMovies(id).subscribe({
+      next: related => this.similarMovies.set(related.results?.slice(0, 6) || []),
+      error: () => { /* Recommendations are optional. */ },
+    }));
+    this.movieRequests.add(this.movieService.getMovieDetails(id).subscribe({
       error: (err: unknown) => {
         if (this.currentId !== id) return;
         this.loadState.set(err instanceof HttpErrorResponse && err.status === 404 ? 'not_found' : 'error');
       },
-      next: ({ details, similar }) => {
-      this.loadState.set('ready');
-      this.movie.set(details);
-      this.similarMovies.set(similar.results?.slice(0, 6) || []);
-      this.moreFromProducer.set([]);
-      this.videoSrc.set(details.trailer_url || '');
-      // The server's has_purchased is authoritative (it turns false once a view is used);
-      // the local hint only covers a backend that doesn't send it.
-      this.purchased.set(details.has_purchased ?? this.paymentService.hasPurchased(id));
-      if (this.startPlaybackRequested) {
-        this.startPlaybackRequested = false;
-        if (this.purchased()) this.startStream();
-      }
-      this.seo.set({
-        title: details.title,
-        description: details.overview || this.translate.instant('movieDetailPage.seoDescription', { title: details.title }),
-        image: details.thumbnail_url ?? undefined,
-        type: 'video.movie',
-        // Film pages are public; private data (entitlement, links) is never part of the page metadata.
-        noIndex: details.release_state === 'unavailable',
-      });
-      this.seo.setMovieJsonLd(details);
-
-      const producerId = details.producer_profile?.id;
-      if (producerId) {
-        this.movieService.getMoviesByProducer(producerId).subscribe({
-          next: (res) => this.moreFromProducer.set(
-            res.results.filter((m: IVideoContent) => m.id !== id).slice(0, 8)
-          ),
-          error: () => { /* the "more from this producer" row stays hidden */ },
+      next: (details) => {
+        this.loadState.set('ready');
+        this.movie.set(details);
+        this.videoSrc.set(details.trailer_url || '');
+        // The server's has_purchased is authoritative (it turns false once a view is used);
+        // the local hint only covers a backend that doesn't send it.
+        this.purchased.set(details.has_purchased ?? this.paymentService.hasPurchased(id));
+        if (this.startPlaybackRequested) {
+          this.startPlaybackRequested = false;
+          if (this.purchased()) this.startStream();
+        }
+        this.seo.set({
+          title: details.title,
+          description: details.overview || this.translate.instant('movieDetailPage.seoDescription', { title: details.title }),
+          image: details.thumbnail_url ?? undefined,
+          type: 'video.movie',
+          // Film pages are public; private data (entitlement, links) is never part of the page metadata.
+          noIndex: details.release_state === 'unavailable',
         });
-      }
-    }});
+        this.seo.setMovieJsonLd(details);
+
+        const producerId = details.producer_profile?.id;
+        if (producerId) {
+          this.movieRequests.add(this.movieService.getMoviesByProducer(producerId).subscribe({
+            next: (res) => this.moreFromProducer.set(
+              res.results.filter((m: IVideoContent) => m.id !== id).slice(0, 8)
+            ),
+            error: () => { /* the "more from this producer" row stays hidden */ },
+          }));
+        }
+      },
+    }));
   }
 
   retryLoad() {
@@ -139,9 +153,47 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     if (!trailerUrl) return;
     this.progressMovieId = null;
     this.playback.set(null);
+    this.startAt.set(0);
     this.videoSrc.set(trailerUrl);
     this.isPlaying.set(true);
+    if (!this.movie()?.trailer_pre_roll_enabled || this.dataSaver.isActive() ||
+        typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.finishPreRoll();
+      return;
+    }
+    this.preRollPending.set(true);
+    this.preRollRequest = this.ads.list('pre_roll').pipe(
+      timeout({ first: 1500 }),
+      catchError(() => of([])),
+    ).subscribe(ads => {
+      const creative = ads.find(ad => ad.creative_url);
+      if (!creative) {
+        this.finishPreRoll();
+        return;
+      }
+      this.preRoll.set(creative);
+      this.preRollPending.set(false);
+      this.preRollTimer = setTimeout(() => this.finishPreRoll(), 4000);
+    });
+  }
+
+  preRollReady(ad: Ad): void {
+    if (this.preRoll() !== ad) return;
+    clearTimeout(this.preRollTimer);
+    this.preRollTimer = setTimeout(() => this.finishPreRoll(),
+      Math.min(ad.display_duration || (ad.creative_type === 'video' ? 15 : 5), 15) * 1000);
+  }
+
+  finishPreRoll(): void {
+    this.clearPreRoll();
     this.analytics.track('trailer_play', { movie_id: this.movie()?.id, props: { source: 'detail' } });
+  }
+
+  private clearPreRoll(): void {
+    this.preRollRequest?.unsubscribe();
+    clearTimeout(this.preRollTimer);
+    this.preRoll.set(null);
+    this.preRollPending.set(false);
   }
 
   watchFullMovie() {
@@ -185,10 +237,15 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     if (!id || this.streamLoading()) return;
     this.streamLoading.set(true);
     this.streamError.set(null);
-    this.movieService.getStream(id).subscribe({
-      next: (res) => {
+    forkJoin({
+      res: this.movieService.getStream(id),
+      // Resume point; never blocks playback.
+      progress: this.movieService.getProgress(id).pipe(catchError(() => of(null))),
+    }).subscribe({
+      next: ({ res, progress }) => {
         this.streamLoading.set(false);
         this.progressMovieId = id;
+        this.startAt.set(resumePosition(progress));
         this.playback.set(toPlaybackSource(res));
         this.isPlaying.set(true);
       },
@@ -231,8 +288,10 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   }
 
   private resetPlayer() {
+    this.clearPreRoll();
     this.isPlaying.set(false);
     this.playback.set(null);
+    this.startAt.set(0);
   }
 
   goToMovie(id: number) {
@@ -240,7 +299,11 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
     this.router.navigate(['/movie', id]);
   }
 
-  ngOnDestroy() { this.seo.removeJsonLd(); }
+  ngOnDestroy() {
+    this.clearPreRoll();
+    this.movieRequests.unsubscribe();
+    this.seo.removeJsonLd();
+  }
 
   goBack() {
     this.router.navigate(['/browse']);
@@ -261,4 +324,13 @@ export class MovieDetailComponent implements OnInit, OnDestroy {
   getRatingPercent(vote: number): number {
     return Math.round(vote * 10);
   }
+}
+
+/** Where to resume: nothing for a finished film, a few seconds in, or the last moments. */
+export function resumePosition(p: { progress_seconds?: number; duration_seconds?: number; completed?: boolean } | null): number {
+  const at = Math.floor(p?.progress_seconds ?? 0);
+  const duration = p?.duration_seconds ?? 0;
+  if (!p || p.completed || at < 10) return 0;
+  if (duration > 0 && at >= duration - 30) return 0;
+  return at;
 }

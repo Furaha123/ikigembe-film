@@ -1,11 +1,11 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, DestroyRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataSaverService } from '../../services/data-saver.service';
 
 @Component({
   selector: 'app-banner',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './banner.component.html',
   styleUrl: './banner.component.scss'
 })
@@ -14,6 +14,7 @@ export class BannerComponent {
   private dataSaver = inject(DataSaverService);
 
   // ── Existing inputs (unchanged) ─────────────────────
+  customCta = input<{ label: string; link: string; internal: boolean } | null>(null);
   bannerTitle       = input<string>('');
   bannerOverview    = input<string>('');
   trailerUrl        = input<string>('');
@@ -24,10 +25,25 @@ export class BannerComponent {
   releaseDate     = input<string>('');
   durationMinutes = input<number>(0);
   movieRating     = input<number>(0);
+  /** Not released yet: show "Coming soon" and the trailer only, never a play action. */
+  comingSoon      = input<boolean>(false);
 
   // ── Computed ────────────────────────────────────────
   isMuted  = signal(true);
-  hasVideo = computed(() => !!this.trailerUrl() && !this.dataSaver.isActive());
+  private readonly reducedMotion = signal(false);
+  hasVideo = computed(() => !!this.trailerUrl() && !this.dataSaver.isActive() && !this.reducedMotion());
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof matchMedia !== 'function') return;
+      const preference = matchMedia('(prefers-reduced-motion: reduce)');
+      const update = () => this.reducedMotion.set(preference.matches);
+      update();
+      preference.addEventListener('change', update);
+      destroyRef.onDestroy(() => preference.removeEventListener('change', update));
+    });
+  }
 
   releaseYear = computed(() => this.releaseDate()?.substring(0, 4) ?? '');
 

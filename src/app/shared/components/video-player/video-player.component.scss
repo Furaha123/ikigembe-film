@@ -1,4 +1,5 @@
-$accent: #c9a84c;
+@use '../../styles/brand' as brand;
+$accent: brand.$gold;
 $ctrl-bg: rgba(0, 0, 0, 0.72);
 
 .vp-wrapper {
@@ -171,7 +172,10 @@ $ctrl-bg: rgba(0, 0, 0, 0.72);
   height: 4px;
   accent-color: $accent;
   cursor: pointer;
-  background: rgba(255,255,255,0.25);
+  // `appearance: none` drops the native fill, so paint it: accent up to the level (--vp-vol), grey after.
+  background: linear-gradient(to right,
+    var(--vp-accent, $accent) 0 var(--vp-vol, 100%),
+    rgba(255,255,255,0.25) var(--vp-vol, 100%) 100%);
   border-radius: 4px;
   outline: none;
   appearance: none;
@@ -181,9 +185,23 @@ $ctrl-bg: rgba(0, 0, 0, 0.72);
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: $accent;
+    background: var(--vp-accent, $accent);
     cursor: pointer;
   }
+
+  // Firefox draws its own track and fill over the background.
+  &::-moz-range-track { background: transparent; height: 4px; }
+  &::-moz-range-progress { background: var(--vp-accent, $accent); height: 4px; border-radius: 4px; }
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: none;
+    border-radius: 50%;
+    background: var(--vp-accent, $accent);
+    cursor: pointer;
+  }
+
+  &:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 }
 
 // ── Quality picker ────────────────────────────────────
@@ -295,11 +313,31 @@ $ctrl-bg: rgba(0, 0, 0, 0.72);
   background: rgba(0,0,0,0.75);
   color: rgba(255,255,255,0.7);
   gap: 0.75rem;
+  z-index: 10;
+  padding: 0 1rem;
+  text-align: center;
 
   p {
     font-size: 0.9rem;
     margin: 0;
   }
+}
+
+.vp-copyright-notice {
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-start: 4%;
+  max-inline-size: min(80%, 42rem);
+  max-block-size: 24%;
+  box-sizing: border-box;
+  overflow: auto;
+  z-index: 2;
+  padding: 0.25em 0.5em;
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: clamp(0.625rem, 2.4vw, 0.875rem);
+  overflow-wrap: anywhere;
 }
 
 .vp-watermark {
@@ -313,3 +351,54 @@ $ctrl-bg: rgba(0, 0, 0, 0.72);
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
   transition: top 1.5s ease, left 1.5s ease;
 }
+
+// ── Loading / buffering ───────────────────────────────
+.vp-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+
+  &__ring {
+    display: block;
+    width: 52px;
+    height: 52px;
+    border: 4px solid rgba(255, 255, 255, 0.25);
+    border-top-color: $accent;
+    border-radius: 50%;
+    animation: vp-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes vp-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vp-spinner__ring { animation-duration: 2.4s; }
+}
+
+.vp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.vp-retry {
+  margin-top: 0.25rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+
+  &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.2); }
+}
+
+.vp-btn--on { color: $accent; }

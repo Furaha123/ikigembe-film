@@ -39,6 +39,7 @@ export class MovieUploadService {
   /** Endpoints for MultipartUploadService, bound to one `field_name` (it decides the bucket). */
   api(fieldName: MovieUploadField): MultipartUploadApi {
     return {
+      fullFilm: fieldName === 'video_file',
       initiate: (file) => this.initiate(file.name, file.type || 'application/octet-stream', fieldName),
       signPart: (uploadId, fileKey, partNumber) => this.signPart(uploadId, fileKey, partNumber),
       complete: (uploadId, fileKey, parts) => this.complete(uploadId, fileKey, parts),

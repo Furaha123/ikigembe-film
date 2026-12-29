@@ -1,3 +1,4 @@
+@use '../../shared/styles/brand' as brand;
 .hidden { visibility: hidden; height: 0; overflow: hidden; }
 
 .sr-only {
@@ -10,8 +11,8 @@
   border: 0;
 }
 
-$gold:       #C5A253;
-$gold-dark:  #8f7235;
+$gold:       brand.$gold;
+$gold-dark:  brand.$gold-hover;
 $text-muted: rgba(255, 255, 255, 0.5);
 $text-dim:   rgba(255, 255, 255, 0.72);
 $shadow:     0 1px 8px rgba(0, 0, 0, 0.95);
