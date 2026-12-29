@@ -1,3 +1,5 @@
+import { AdminServerPagerComponent } from '../../../shared/components/admin-server-pager.component';
+import { ReportTablePageDirective } from '../report-table-page.directive';
 import { ReportRequestState } from '../report-request-state';
 import { ReportSpreadsheet } from '../report-spreadsheet';
 import { ReportDates, resolveReportDates, validReportDates } from '../report-dates';
@@ -15,7 +17,7 @@ import { kigaliDateString, toLocalDateString } from '../../../../shared/utils/lo
 @Component({
   selector: 'app-top-movies',
   standalone: true,
-  imports: [CommonModule, DatePickerComponent, TranslatePipe],
+  imports: [AdminServerPagerComponent, ReportTablePageDirective, CommonModule, DatePickerComponent, TranslatePipe],
   templateUrl: './top-movies.component.html',
   styleUrl: './top-movies.component.scss',
 })

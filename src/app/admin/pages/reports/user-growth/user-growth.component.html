@@ -35,32 +35,36 @@
       <canvas #canvas aria-hidden="true"></canvas>
     </div>
 
-    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.userGrowth.title' | translate">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ 'admin.reports.userGrowth.colMonth' | translate }}</th>
-            <th class="r">{{ 'admin.reports.userGrowth.viewers' | translate }}</th>
-            <th class="r">{{ 'admin.reports.userGrowth.producers' | translate }}</th>
-            <th class="r">{{ 'admin.reports.userGrowth.colTotal' | translate }}</th>
-            <th class="r">{{ 'admin.reports.userGrowth.colActiveUsers' | translate }}</th>
-            <th class="r">{{ 'admin.reports.userGrowth.colPayingUsers' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of growth(); track row.month) {
+    <ng-container [reportTablePage]="growth()" #tablePage="reportTablePage">
+      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.userGrowth.title' | translate">
+        <table>
+          <thead>
             <tr>
-              <td>{{ row.month | date:'MMMM yyyy' }}</td>
-              <td class="r blue">{{ row.viewers | number }}</td>
-              <td class="r gold">{{ row.producers | number }}</td>
-              <td class="r fw">{{ row.total | number }}</td>
-              <td class="r">{{ row.active_users | number }}</td>
-              <td class="r">{{ row.paying_users | number }}</td>
+              <th>{{ 'admin.reports.userGrowth.colMonth' | translate }}</th>
+              <th class="r">{{ 'admin.reports.userGrowth.viewers' | translate }}</th>
+              <th class="r">{{ 'admin.reports.userGrowth.producers' | translate }}</th>
+              <th class="r">{{ 'admin.reports.userGrowth.colTotal' | translate }}</th>
+              <th class="r">{{ 'admin.reports.userGrowth.colActiveUsers' | translate }}</th>
+              <th class="r">{{ 'admin.reports.userGrowth.colPayingUsers' | translate }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (row of tablePage.rows(); track row.month) {
+              <tr>
+                <td>{{ row.month | date:'MMMM yyyy' }}</td>
+                <td class="r blue">{{ row.viewers | number }}</td>
+                <td class="r gold">{{ row.producers | number }}</td>
+                <td class="r fw">{{ row.total | number }}</td>
+                <td class="r">{{ row.active_users | number }}</td>
+                <td class="r">{{ row.paying_users | number }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+        [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+    </ng-container>
 
   }
 </section>

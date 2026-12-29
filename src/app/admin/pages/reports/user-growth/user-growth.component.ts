@@ -1,3 +1,6 @@
+import { REPORT_CHART_FONT } from '../report-chart-font';
+import { AdminServerPagerComponent } from '../../../shared/components/admin-server-pager.component';
+import { ReportTablePageDirective } from '../report-table-page.directive';
 import { ReportRequestState } from '../report-request-state';
 import { ReportSpreadsheet } from '../report-spreadsheet';
 import { ReportDates, resolveReportDates, validReportDates } from '../report-dates';
@@ -22,7 +25,7 @@ Chart.register(CategoryScale, LinearScale, Tooltip, Legend, BarElement, BarContr
 @Component({
   selector: 'app-user-growth',
   standalone: true,
-  imports: [CommonModule, DatePickerComponent, TranslatePipe],
+  imports: [AdminServerPagerComponent, ReportTablePageDirective, CommonModule, DatePickerComponent, TranslatePipe],
   templateUrl: './user-growth.component.html',
   styleUrl: './user-growth.component.scss',
 })
@@ -116,15 +119,16 @@ export class UserGrowthComponent implements OnInit, OnChanges, AfterViewChecked,
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#b3b3b3', font: { size: 11 }, usePointStyle: true, pointStyleWidth: 8 } },
+          legend: { labels: { color: '#b3b3b3', font: REPORT_CHART_FONT, usePointStyle: true, pointStyleWidth: 8 } },
           tooltip: {
+            titleFont: REPORT_CHART_FONT, bodyFont: REPORT_CHART_FONT,
             backgroundColor: '#1c1c1c', borderColor: '#333', borderWidth: 1,
             titleColor: '#888', bodyColor: '#e5e5e5', mode: 'index' as const,
           },
         },
         scales: {
-          x: { ticks: { color: '#b3b3b3', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
-          y: { ticks: { color: '#b3b3b3', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+          x: { ticks: { color: '#b3b3b3', font: REPORT_CHART_FONT }, grid: { display: false }, border: { display: false } },
+          y: { ticks: { color: '#b3b3b3', font: REPORT_CHART_FONT }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
         },
       },
     });

@@ -55,44 +55,48 @@
     }
 
     @if (trend().length > 0) {
-      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.revenueTrend.title' | translate">
-        <table>
-          <thead>
-            <tr>
-              @for (column of tableColumns; track column.key) {
-                <th scope="col" [class.r]="column.key !== 'period_start'" [attr.aria-sort]="sortKey() === column.key ? sortDirection() : 'none'">
-                  <button type="button" class="sort-button" (click)="sortBy(column.key)">
-                    {{ 'admin.reports.revenueTrend.' + column.label | translate }}
-                    <span aria-hidden="true">{{ sortKey() === column.key ? (sortDirection() === 'ascending' ? '↑' : '↓') : '↕' }}</span>
-                  </button>
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of sortedRows(); track row.period_start) {
+      <ng-container [reportTablePage]="sortedRows()" #tablePage="reportTablePage">
+        <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.revenueTrend.title' | translate">
+          <table>
+            <thead>
               <tr>
-                <td>{{ monthLabel(row.period_date ?? row.period_start) }}</td>
-                <td class="r gold fw">{{ exactCurrency(row.total_revenue) }}</td>
-                <td class="r">{{ exactCurrency(row.producer_share) }}</td>
-                <td class="r">{{ exactCurrency(row.platform_commission) }}</td>
-                <td class="r">{{ row.purchase_count }}</td>
-                <td class="r">{{ row.other_partner_share === null || row.other_partner_share === undefined ? '—' : exactCurrency(row.other_partner_share) }}</td>
+                @for (column of tableColumns; track column.key) {
+                  <th scope="col" [class.r]="column.key !== 'period_start'" [attr.aria-sort]="sortKey() === column.key ? sortDirection() : 'none'">
+                    <button type="button" class="sort-button" (click)="sortBy(column.key)">
+                      {{ 'admin.reports.revenueTrend.' + column.label | translate }}
+                      <span aria-hidden="true">{{ sortKey() === column.key ? (sortDirection() === 'ascending' ? '↑' : '↓') : '↕' }}</span>
+                    </button>
+                  </th>
+                }
               </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <td class="fw">{{ 'admin.reports.revenueTrend.totals' | translate }}</td>
-              <td class="r gold fw">{{ exactCurrency(totalRevenue()) }}</td>
-              <td class="r fw">{{ exactCurrency(totalProd()) }}</td>
-              <td class="r fw">{{ exactCurrency(totalComm()) }}</td>
-              <td class="r fw">{{ (totalPurchases() | number) ?? '—' }}</td>
-              <td class="r fw">{{ exactCurrency(totalPartner()) }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (row of tablePage.rows(); track row.period_start) {
+                <tr>
+                  <td>{{ monthLabel(row.period_date ?? row.period_start) }}</td>
+                  <td class="r gold fw">{{ exactCurrency(row.total_revenue) }}</td>
+                  <td class="r">{{ exactCurrency(row.producer_share) }}</td>
+                  <td class="r">{{ exactCurrency(row.platform_commission) }}</td>
+                  <td class="r">{{ row.purchase_count }}</td>
+                  <td class="r">{{ row.other_partner_share === null || row.other_partner_share === undefined ? '—' : exactCurrency(row.other_partner_share) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{{ 'admin.reports.revenueTrend.totals' | translate }}</th>
+                <td class="r gold fw">{{ exactCurrency(totalRevenue()) }}</td>
+                <td class="r fw">{{ exactCurrency(totalProd()) }}</td>
+                <td class="r fw">{{ exactCurrency(totalComm()) }}</td>
+                <td class="r fw">{{ (totalPurchases() | number) ?? '—' }}</td>
+                <td class="r fw">{{ exactCurrency(totalPartner()) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+          [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+      </ng-container>
     }
 
   }

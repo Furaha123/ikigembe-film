@@ -16,7 +16,7 @@
       @if (!appliedRange) {
       <button class="btn-export" (click)="export()" [disabled]="!canExport()">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z"/></svg>
-        {{ 'admin.reports.export' | translate }}
+        {{ 'admin.reports.workspace.exportPage' | translate }}
       </button>
       }
     </div>
@@ -75,7 +75,7 @@
             @if (expandedId() === u.id && u.payments.length) {
               <tr class="payments-row">
                 <td colspan="8">
-                  <div class="payments-table">
+                  <div class="payments-table" [reportTablePage]="u.payments" #paymentPage="reportTablePage">
                     <table>
                       <thead>
                         <tr>
@@ -86,7 +86,7 @@
                         </tr>
                       </thead>
                       <tbody>
-                        @for (p of u.payments; track p.id) {
+                        @for (p of paymentPage.rows(); track p.id) {
                           <tr>
                             <td>{{ p.movie_title }}</td>
                             <td class="r gold">{{ fmt(p.amount) }}</td>
@@ -100,6 +100,8 @@
                         }
                       </tbody>
                     </table>
+                    <app-admin-server-pager [page]="paymentPage.page()" [totalPages]="paymentPage.totalPages()"
+                      [pageSize]="paymentPage.size" [totalRecords]="paymentPage.total()" (pageChange)="paymentPage.goTo($event)" />
                   </div>
                 </td>
               </tr>
@@ -109,33 +111,8 @@
       </table>
     </div>
 
-    @if (totalPages() > 1) {
-      <div class="pagination">
-        <button class="page-btn" (click)="goToPage(page() - 1)" [disabled]="page() === 1" [attr.aria-label]="'admin.reports.payingUsers.prevPage' | translate">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>
-        </button>
-
-        @if (pages()[0] > 1) {
-          <button class="page-btn" (click)="goToPage(1)">1</button>
-          @if (pages()[0] > 2) { <span class="page-dots">…</span> }
-        }
-
-        @for (p of pages(); track p) {
-          <button class="page-btn" [class.active]="p === page()" [attr.aria-current]="p === page() ? 'page' : null" (click)="goToPage(p)">{{ p }}</button>
-        }
-
-        @if (pages()[pages().length - 1] < totalPages()) {
-          @if (pages()[pages().length - 1] < totalPages() - 1) { <span class="page-dots">…</span> }
-          <button class="page-btn" (click)="goToPage(totalPages())">{{ totalPages() }}</button>
-        }
-
-        <button class="page-btn" (click)="goToPage(page() + 1)" [disabled]="page() === totalPages()" [attr.aria-label]="'admin.reports.payingUsers.nextPage' | translate">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
-        </button>
-
-        <span class="page-info">{{ 'admin.reports.payingUsers.pageInfo' | translate: { page: page(), total: totalPages() } }}</span>
-      </div>
-    }
+    <app-admin-server-pager [page]="page()" [totalPages]="totalPages()"
+      [pageSize]="pageSize" [totalRecords]="totalUsers()" (pageChange)="goToPage($event)" />
 
   }
 </section>

@@ -32,10 +32,10 @@
           </div>
           <form class="date-form" (submit)="$event.preventDefault(); applyCustom()">
             <label>{{ 'admin.reports.workspace.start' | translate }}
-              <input #start type="date" required [max]="today()" [value]="draft().start" (input)="editDate('start', start.value)" />
+              <input #start class="ik-control" type="date" required [max]="today()" [value]="draft().start" (input)="editDate('start', start.value)" />
             </label>
             <label>{{ 'admin.reports.workspace.end' | translate }}
-              <input #end type="date" required [max]="today()" [value]="draft().end" (input)="editDate('end', end.value)" />
+              <input #end class="ik-control" type="date" required [max]="today()" [value]="draft().end" (input)="editDate('end', end.value)" />
             </label>
             <button type="submit" class="ik-button" [disabled]="!validDraft()">{{ 'admin.reports.workspace.apply' | translate }}</button>
           </form>
@@ -50,7 +50,7 @@
                 {{ 'admin.reports.chart' | translate }}
               </label>
             }
-            <button type="button" class="ik-button" [disabled]="!validDraft() || !exportReport()?.canExport()"
+            <button type="button" class="ik-button ik-button--primary" [disabled]="!validDraft() || !exportReport()?.canExport()"
                     (click)="exportReport()?.export()">
               {{ (report.key === 'paying' ? 'admin.reports.workspace.exportPage' : 'admin.reports.export') | translate }}
             </button>
@@ -65,7 +65,7 @@
           @case ('users') { <app-user-growth [appliedRange]="applied()" /> }
           @case ('withdrawals') { <app-withdrawal-summary [appliedRange]="applied()" /> }
           @case ('paying') { <app-paying-users [appliedRange]="applied()" /> }
-          @case ('ads') { <app-ad-performance /> }
+          @case ('ads') { <app-ad-performance [paginate]="true" /> }
           @case ('traffic') { <app-traffic-analytics /> }
         }
       </div>

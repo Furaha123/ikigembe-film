@@ -1,3 +1,6 @@
+import { REPORT_CHART_FONT } from '../report-chart-font';
+import { AdminServerPagerComponent } from '../../../shared/components/admin-server-pager.component';
+import { ReportTablePageDirective } from '../report-table-page.directive';
 import { ReportRequestState } from '../report-request-state';
 import { ReportSpreadsheet } from '../report-spreadsheet';
 import { ReportDates, resolveReportDates, validReportDates } from '../report-dates';
@@ -24,7 +27,7 @@ Chart.register(CategoryScale, LinearScale, Tooltip, Legend, LineController, Line
   selector: 'app-revenue-trend',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, DatePickerComponent, TranslatePipe, ReportMetricComponent],
+  imports: [AdminServerPagerComponent, ReportTablePageDirective, CommonModule, DatePickerComponent, TranslatePipe, ReportMetricComponent],
   templateUrl: './revenue-trend.component.html',
   styleUrl: './revenue-trend.component.scss',
 })
@@ -175,17 +178,18 @@ export class RevenueTrendComponent implements OnInit, OnChanges, OnDestroy {
         plugins: {
           legend: { display: false },
           tooltip: {
+            titleFont: REPORT_CHART_FONT, bodyFont: REPORT_CHART_FONT,
             backgroundColor: '#1c1c1c', borderColor: '#333', borderWidth: 1,
             titleColor: '#b3b3b3', bodyColor: '#e5e5e5', padding: 10,
             callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y == null ? '—' : this.activeTab() === 'purchases' ? new Intl.NumberFormat().format(ctx.parsed.y) : this.exactCurrency(ctx.parsed.y)}` },
           },
         },
         scales: {
-          x: { ticks: { color: '#b3b3b3', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false }, border: { display: false } },
+          x: { ticks: { color: '#b3b3b3', font: REPORT_CHART_FONT, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { display: false }, border: { display: false } },
           y: {
             beginAtZero: true, grace: '8%',
             title: { display: this.activeTab() !== 'purchases', text: 'RWF', color: '#b3b3b3' },
-            ticks: { color: '#b3b3b3', font: { size: 11 }, callback: (v) => new Intl.NumberFormat(this.translate.getCurrentLang() || 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v)) },
+            ticks: { color: '#b3b3b3', font: REPORT_CHART_FONT, callback: (v) => new Intl.NumberFormat(this.translate.getCurrentLang() || 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(v)) },
             grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false },
           },
         },

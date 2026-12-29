@@ -23,24 +23,30 @@
   <p>{{ 'admin.reports.workspace.applied' | translate }} {{ applied.query.start }} – {{ applied.query.end }} · Africa/Kigali ·
     {{ (applied.query.placement ? 'admin.cms.placements.' + applied.query.placement : 'admin.reports.workspace.allPlacements') | translate }}
   </p>
-  <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.reports.workspace.campaigns' | translate">
-    <table>
-      <thead><tr>
-        @for (column of ['campaign', 'placement', 'impressions', 'reach', 'clicks', 'ctr', 'videoStarts', 'completions', 'completionRate']; track column) {
-          <th scope="col">{{ ('admin.reports.workspace.' + column) | translate }}</th>
-        }
-      </tr></thead>
-      <tbody>
-        @for (row of applied.rows; track row.campaign_id + ':' + row.placement) {
-          <tr>
-            <th scope="row">{{ row.campaign_name }}</th><td>{{ 'admin.cms.placements.' + row.placement | translate }}</td>
-            <td>{{ row.impressions | number }}</td><td>{{ row.reach | number }}</td>
-            <td>{{ row.clicks | number }}</td><td>{{ row.impressions ? (row.ctr | percent:'1.1-2') : '—' }}</td>
-            <td>{{ row.video_starts | number }}</td><td>{{ row.video_completes | number }}</td>
-            <td>{{ row.video_starts ? (row.completion_rate | percent:'1.1-2') : '—' }}</td>
-          </tr>
-        } @empty { <tr><td colspan="9">{{ 'admin.reports.workspace.campaignEmpty' | translate }}</td></tr> }
-      </tbody>
-    </table>
-  </div>
+  <ng-container [reportTablePage]="applied.rows" #tablePage="reportTablePage">
+    <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'admin.reports.workspace.campaigns' | translate">
+      <table>
+        <thead><tr>
+          @for (column of ['campaign', 'placement', 'impressions', 'reach', 'clicks', 'ctr', 'videoStarts', 'completions', 'completionRate']; track column) {
+            <th scope="col">{{ ('admin.reports.workspace.' + column) | translate }}</th>
+          }
+        </tr></thead>
+        <tbody>
+          @for (row of paginate() ? tablePage.rows() : applied.rows; track row.campaign_id + ':' + row.placement) {
+            <tr>
+              <th scope="row">{{ row.campaign_name }}</th><td>{{ 'admin.cms.placements.' + row.placement | translate }}</td>
+              <td>{{ row.impressions | number }}</td><td>{{ row.reach | number }}</td>
+              <td>{{ row.clicks | number }}</td><td>{{ row.impressions ? (row.ctr | percent:'1.1-2') : '—' }}</td>
+              <td>{{ row.video_starts | number }}</td><td>{{ row.video_completes | number }}</td>
+              <td>{{ row.video_starts ? (row.completion_rate | percent:'1.1-2') : '—' }}</td>
+            </tr>
+          } @empty { <tr><td colspan="9">{{ 'admin.reports.workspace.campaignEmpty' | translate }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    @if (paginate()) {
+      <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+        [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+    }
+  </ng-container>
 }

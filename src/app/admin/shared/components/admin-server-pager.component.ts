@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { adminPageNumbers } from './admin-page-numbers';
 
 @Component({
   selector: 'app-admin-server-pager',
-  imports: [TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (totalPages() > 1) {
@@ -24,6 +25,13 @@ import { adminPageNumbers } from './admin-page-numbers';
         <button type="button" [disabled]="page() >= totalPages()" (click)="go(page() + 1)">
           {{ 'admin.payments.next' | translate }}
         </button>
+        @if (range(); as records) {
+          <span class="record-range" aria-live="polite">
+            {{ 'admin.reports.workspace.recordRange' | translate: {
+              start: (records.start | number), end: (records.end | number), total: (records.total | number)
+            } }}
+          </span>
+        }
       </nav>
     }
   `,
@@ -34,13 +42,22 @@ import { adminPageNumbers } from './admin-page-numbers';
     button:focus-visible { outline: 2px solid var(--ik-gold); outline-offset: 2px; }
     button[aria-current="page"] { background: var(--ik-gold); border-color: var(--ik-gold); color: #000; }
     button:disabled { opacity: .45; }
+    .record-range { color: var(--ik-text-muted); margin-inline-start: .25rem; }
   `,
 })
 export class AdminServerPagerComponent {
   readonly page = input.required<number>();
   readonly totalPages = input.required<number>();
+  readonly pageSize = input(0);
+  readonly totalRecords = input(0);
   readonly pageChange = output<number>();
   readonly numbers = computed(() => adminPageNumbers(this.page(), this.totalPages()));
+  readonly range = computed(() => {
+    const size = this.pageSize();
+    const total = this.totalRecords();
+    if (!size || !total) return null;
+    return { start: (this.page() - 1) * size + 1, end: Math.min(this.page() * size, total), total };
+  });
 
   go(page: number): void {
     if (Number.isInteger(page) && page >= 1 && page <= this.totalPages() && page !== this.page()) {

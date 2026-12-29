@@ -25,7 +25,7 @@ describe('Paying users report', () => {
     component.dateFrom.set('2026-08-01');
     component.dateTo.set('2026-08-31');
     component.load();
-    expect(api.getPayingUsers).toHaveBeenCalledOnceWith(5, '2026-08-01', '2026-08-31');
+    expect(api.getPayingUsers).toHaveBeenCalledOnceWith(5, '2026-08-01', '2026-08-31', 5);
     expect(component.page()).toBe(2);
     expect(component.totalUsers()).toBe(21);
     const spreadsheet = spyOn(ReportSpreadsheet.prototype, 'write').and.resolveTo();

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { AdminServerPagerComponent } from '../../../shared/components/admin-server-pager.component';
+import { ReportTablePageDirective } from '../report-table-page.directive';
+import { ChangeDetectionStrategy, Component, input, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,11 +17,13 @@ interface CampaignQuery {
 @Component({
   selector: 'app-ad-performance',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, TranslatePipe],
+  host: { '[class.analytics]': 'paginate()' },
+  imports: [AdminServerPagerComponent, ReportTablePageDirective, CommonModule, TranslatePipe],
   templateUrl: './ad-performance.component.html',
   styleUrl: './ad-performance.component.scss',
 })
 export class AdPerformanceComponent {
+  readonly paginate = input(false);
   private readonly cms = inject(AdminCmsService);
   private readonly destroyRef = inject(DestroyRef);
   readonly placements = AD_PLACEMENTS;

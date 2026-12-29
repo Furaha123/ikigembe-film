@@ -65,14 +65,18 @@
         <div class="traffic-chart"><canvas #trafficChart aria-hidden="true"></canvas></div>
         <details>
           <summary>{{ 'admin.traffic.viewTrendData' | translate }}</summary>
-          <div class="traffic-table"><table>
-            <thead><tr><th scope="col">{{ 'admin.payments.date' | translate }}</th><th scope="col">{{ 'admin.traffic.visitors' | translate }}</th><th scope="col">{{ 'admin.traffic.pageViews' | translate }}</th></tr></thead>
-            <tbody>
-              @for (point of points(); track point.bucket) {
-                <tr><td>{{ point.bucket | date:(hourly() ? 'MMM d, HH:mm' : 'mediumDate'):'+0200' }}</td><td>{{ point.visitors | number }}</td><td>{{ point.views | number }}</td></tr>
-              }
-            </tbody>
-          </table></div>
+          <ng-container [reportTablePage]="points()" #tablePage="reportTablePage">
+            <div class="traffic-table"><table>
+              <thead><tr><th scope="col">{{ 'admin.payments.date' | translate }}</th><th scope="col">{{ 'admin.traffic.visitors' | translate }}</th><th scope="col">{{ 'admin.traffic.pageViews' | translate }}</th></tr></thead>
+              <tbody>
+                @for (point of tablePage.rows(); track point.bucket) {
+                  <tr><td>{{ point.bucket | date:(hourly() ? 'MMM d, HH:mm' : 'mediumDate'):'+0200' }}</td><td>{{ point.visitors | number }}</td><td>{{ point.views | number }}</td></tr>
+                }
+              </tbody>
+            </table></div>
+            <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+              [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+          </ng-container>
         </details>
       </section>
 

@@ -1,0 +1,52 @@
+$small: .8125rem;
+$body: var(--ik-font-sm);
+$heading: var(--ik-font-base);
+$value: 1.375rem;
+$control-height: 2.5rem;
+$chart-height: clamp(12rem, 27vw, 21rem);
+
+@mixin table($min-width) {
+  width: 100%;
+  min-width: $min-width;
+  border-collapse: collapse;
+  font-size: $body;
+  line-height: 1.4;
+
+  th, td {
+    padding: var(--ik-space-2) var(--ik-space-3);
+    text-align: start;
+    border-bottom: 1px solid var(--ik-border);
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: var(--ik-text-muted);
+    background: var(--ik-surface-raised);
+    font-size: $small;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .r {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .muted { color: var(--ik-text-muted); }
+  .fw, tbody th { font-weight: 500; }
+  tbody tr:hover { background: rgb(255 255 255 / .025); }
+
+  tfoot th, tfoot td {
+    font-weight: 600;
+    background: var(--ik-surface-raised);
+    border-top: 1px solid var(--ik-border-strong);
+  }
+}
+
+@mixin controls {
+  font-family: inherit;
+  font-size: $body;
+  line-height: 1.4;
+  min-height: $control-height;
+}

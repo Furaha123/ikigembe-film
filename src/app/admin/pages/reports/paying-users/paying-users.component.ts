@@ -1,3 +1,5 @@
+import { AdminServerPagerComponent } from '../../../shared/components/admin-server-pager.component';
+import { REPORT_PAGE_SIZE, ReportTablePageDirective } from '../report-table-page.directive';
 import { ReportRequestState } from '../report-request-state';
 import { ReportSpreadsheet } from '../report-spreadsheet';
 import { ReportDates, resolveReportDates, validReportDates } from '../report-dates';
@@ -15,7 +17,7 @@ import { kigaliDateString, toLocalDateString } from '../../../../shared/utils/lo
 @Component({
   selector: 'app-paying-users',
   standalone: true,
-  imports: [CommonModule, DatePickerComponent, TranslatePipe],
+  imports: [AdminServerPagerComponent, ReportTablePageDirective, CommonModule, DatePickerComponent, TranslatePipe],
   templateUrl: './paying-users.component.html',
   styleUrl: './paying-users.component.scss',
 })
@@ -31,6 +33,7 @@ export class PayingUsersComponent implements OnInit, OnChanges, OnDestroy {
   readonly isLoading = this.request.loading;
   readonly hasError = this.request.failed;
   readonly refreshing = this.request.refreshing;
+  readonly pageSize = REPORT_PAGE_SIZE;
   page       = signal(1);
   totalPages = signal(1);
   totalUsers = signal(0);
@@ -74,6 +77,7 @@ export class PayingUsersComponent implements OnInit, OnChanges, OnDestroy {
       this.page(),
       this.dateFrom() || undefined,
       this.dateTo()   || undefined,
+      this.pageSize,
     ).subscribe({
       next: (data: PayingUsersReport) => {
         this.page.set(data.page);
@@ -87,20 +91,13 @@ export class PayingUsersComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   goToPage(p: number): void {
-    if (p < 1 || p > this.totalPages() || p === this.page()) return;
+    if (!Number.isInteger(p) || p < 1 || p > this.totalPages() || p === this.page()) return;
     this.page.set(p);
     this.load();
   }
 
   toggleExpand(id: number): void {
     this.expandedId.set(this.expandedId() === id ? null : id);
-  }
-
-  pages(): number[] {
-    const total = this.totalPages(), cur = this.page(), delta = 2;
-    const range: number[] = [];
-    for (let i = Math.max(1, cur - delta); i <= Math.min(total, cur + delta); i++) range.push(i);
-    return range;
   }
 
   private queryKey(): string {

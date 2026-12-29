@@ -1,3 +1,5 @@
+@use '../analytics';
+
 $gold:   var(--ik-gold);
 $border: #222;
 $card:   #161616;
@@ -9,8 +11,8 @@ $muted:  #aaa;
 .report-section {
   background: $card;
   border: 1px solid $border;
-  border-radius: 14px;
-  padding: 1.35rem;
+  border-radius: var(--ik-radius-card);
+  padding: var(--ik-space-4);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -23,8 +25,8 @@ $muted:  #aaa;
   gap: 1rem;
   flex-wrap: wrap;
 
-  h3 { font-size: 0.95rem; font-weight: 700; color: $text; margin: 0 0 0.15rem; }
-  p  { font-size: 0.75rem; color: $muted; margin: 0; }
+  h3 { font-size: analytics.$heading; font-weight: 600; color: $text; margin: 0 0 0.15rem; }
+  p  { font-size: analytics.$small; color: $muted; margin: 0; }
 }
 
 .section-actions {
@@ -40,7 +42,7 @@ $muted:  #aaa;
 
   button {
     background: none; border: none;
-    color: $muted; font-size: 0.75rem; font-weight: 600;
+    color: $muted; font-size: analytics.$small; font-weight: 600;
     padding: 0.3rem 0.8rem; cursor: pointer;
     transition: background 0.15s, color 0.15s;
     &.active { background: $gold; color: #000; }
@@ -53,7 +55,7 @@ $muted:  #aaa;
   padding: 0.45rem 1rem;
   background: $gold; color: #000;
   border: none; border-radius: 8px;
-  font-size: 0.78rem; font-weight: 700;
+  font-size: analytics.$body; font-weight: 700;
   cursor: pointer; white-space: nowrap;
   transition: opacity 0.15s;
   svg { width: 14px; height: 14px; }
@@ -74,7 +76,7 @@ $muted:  #aaa;
 }
 
 .rank {
-  font-size: 0.72rem; font-weight: 700;
+  font-size: analytics.$small; font-weight: 700;
   color: $muted; text-align: center;
 }
 
@@ -83,18 +85,18 @@ $muted:  #aaa;
 }
 
 .movie-title {
-  font-size: 0.82rem; font-weight: 600; color: $text;
+  font-size: analytics.$body; font-weight: 600; color: $text;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-.movie-producer { font-size: 0.72rem; color: $muted; }
+.movie-producer { font-size: analytics.$small; color: $muted; }
 
 .movie-stats {
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.05rem; flex-shrink: 0;
 }
 
-.stat-main { font-size: 0.8rem; font-weight: 700; color: $gold; white-space: nowrap; }
-.stat-sub  { font-size: 0.68rem; color: $muted; }
+.stat-main { font-size: analytics.$body; font-weight: 700; color: $gold; white-space: nowrap; }
+.stat-sub  { font-size: analytics.$small; color: $muted; }
 
 .bar-wrap {
   grid-column: 1 / -1;
@@ -114,38 +116,6 @@ $muted:  #aaa;
 // ── Table ──────────────────────────────────────────────
 .table-scroll { overflow-x: auto; }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-  min-width: 520px;
-
-  th {
-    padding: 0.6rem 1rem;
-    text-align: left;
-    font-size: 0.7rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.05em;
-    color: $muted;
-    border-bottom: 1px solid $border;
-    background: rgba(255,255,255,0.015);
-    white-space: nowrap;
-    &.r { text-align: right; }
-  }
-
-  td {
-    padding: 0.6rem 1rem;
-    color: $text;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-    vertical-align: middle;
-    &.r    { text-align: right; }
-    &.gold { color: $gold; }
-    &.muted { color: $muted; font-size: 0.78rem; }
-    &.fw   { font-weight: 700; }
-  }
-
-  tr:hover td { background: rgba(255,255,255,0.02); }
-}
-
 // ── States ─────────────────────────────────────────────
 .section-skeleton {
   display: flex; flex-direction: column; gap: 0.75rem;
@@ -161,24 +131,23 @@ table {
 .section-error {
   display: flex; flex-direction: column; align-items: center;
   gap: 0.75rem; padding: 2.5rem 1rem;
-  color: $muted; font-size: 0.82rem; text-align: center;
+  color: $muted; font-size: analytics.$body; text-align: center;
 }
 
 .btn-retry {
   padding: 0.4rem 1rem;
   background: none; border: 1px solid $border;
   color: $text; border-radius: 8px;
-  font-size: 0.78rem; cursor: pointer;
+  font-size: analytics.$body; cursor: pointer;
   &:hover { border-color: #444; }
 }
 
 .empty-state {
   padding: 3rem; text-align: center;
-  color: $muted; font-size: 0.82rem;
+  color: $muted; font-size: analytics.$body;
 }
 
 @media (max-width: 640px) {
-  .section-header h3 { font-size: 0.88rem; }
   .section-actions {
     flex-direction: column;
     align-items: flex-start;
@@ -189,10 +158,7 @@ table {
     }
     .btn-export { width: 100%; justify-content: center; }
   }
-  table { min-width: 400px; font-size: 0.75rem;
-    th { padding: 0.5rem 0.65rem; font-size: 0.65rem; }
-    td { padding: 0.5rem 0.65rem; }
-  }
+
 }
 
 .section-actions, .tab-group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
@@ -201,3 +167,8 @@ table {
   .movie-row { grid-template-columns: 1.25rem minmax(0, 1fr); }
   .movie-stats { grid-column: 2; align-items: flex-start; }
 }
+
+table { @include analytics.table(45rem); }
+.report-section { min-width: 0; line-height: 1.4; font-size: analytics.$body; }
+:where(button, a, .table-scroll):focus-visible { outline: 2px solid var(--ik-focus); outline-offset: -2px; }
+.btn-export, .btn-retry, .tab-group button { @include analytics.controls; }

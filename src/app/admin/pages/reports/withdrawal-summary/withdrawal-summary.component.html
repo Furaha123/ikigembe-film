@@ -35,30 +35,34 @@
       <canvas #canvas aria-hidden="true"></canvas>
     </div>
 
-    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.withdrawalSummary.title' | translate">
-      <table>
-        <thead>
-          <tr>
-            <th>{{ 'admin.reports.withdrawalSummary.colMonth' | translate }}</th>
-            @for (status of statuses; track status) {
-              <th scope="col" class="r">{{ ('admin.reports.withdrawalSummary.' + status) | translate }}</th>
-            }
-            <th class="r">{{ 'admin.reports.withdrawalSummary.colTotalRequests' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of summary(); track row.month) {
+    <ng-container [reportTablePage]="summary()" #tablePage="reportTablePage">
+      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.withdrawalSummary.title' | translate">
+        <table>
+          <thead>
             <tr>
-              <td>{{ row.month | date:'MMMM yyyy':'+0200' }}</td>
+              <th>{{ 'admin.reports.withdrawalSummary.colMonth' | translate }}</th>
               @for (status of statuses; track status) {
-                <td class="r">{{ row[status] === undefined ? '—' : ('RWF ' + (row[status] | number:'1.0-2')) }}</td>
+                <th scope="col" class="r">{{ ('admin.reports.withdrawalSummary.' + status) | translate }}</th>
               }
-              <td class="r fw">{{ row.request_count | number }}</td>
+              <th class="r">{{ 'admin.reports.withdrawalSummary.colTotalRequests' | translate }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (row of tablePage.rows(); track row.month) {
+              <tr>
+                <td>{{ row.month | date:'MMMM yyyy':'+0200' }}</td>
+                @for (status of statuses; track status) {
+                  <td class="r">{{ row[status] === undefined ? '—' : ('RWF ' + (row[status] | number:'1.0-2')) }}</td>
+                }
+                <td class="r fw">{{ row.request_count | number }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+        [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+    </ng-container>
 
   }
 </section>

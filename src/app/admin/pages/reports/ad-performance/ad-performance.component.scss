@@ -1,5 +1,7 @@
 
-:host { display: block; padding-block: 1rem; }
+@use '../analytics';
+
+:host { display: block; padding-block: 1rem; min-width: 0; }
 .campaign-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .field { display: grid; gap: .35rem; }
 input, select, button { padding: .5rem; background: var(--ik-surface, #141414); color: inherit;
@@ -13,3 +15,25 @@ th:nth-child(n+3), td:nth-child(n+3) { text-align: end; font-variant-numeric: ta
 :where(button, input, select, .table-wrap):focus-visible { outline: 2px solid var(--ik-gold); outline-offset: 2px; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 input, select, button { min-height: 44px; color-scheme: dark; }
+
+:host(.analytics) {
+  padding: 0;
+  font-size: analytics.$body;
+  line-height: 1.4;
+
+  form {
+    padding: var(--ik-space-3);
+    border: 1px solid var(--ik-border);
+    border-radius: var(--ik-radius);
+  }
+
+  input, select, button {
+    @include analytics.controls;
+    max-width: 100%;
+    border-radius: var(--ik-radius);
+  }
+
+  .field { min-width: 0; }
+  p { margin-block-start: var(--ik-space-2); font-size: analytics.$small; color: var(--ik-text-muted); }
+  table { @include analytics.table(40rem); }
+}

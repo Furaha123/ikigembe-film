@@ -55,40 +55,44 @@
       }
     </div>
 
-    <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.topMovies.title' | translate">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>{{ 'admin.reports.topMovies.colTitle' | translate }}</th>
-            <th>{{ 'admin.reports.topMovies.colProducer' | translate }}</th>
-            <th class="r">{{ 'admin.reports.topMovies.colViews' | translate }}</th>
-            <th class="r">{{ 'admin.reports.topMovies.colPurchases' | translate }}</th>
-            <th class="r">{{ 'admin.reports.topMovies.colRevenue' | translate }}</th>
-            <th scope="col" class="r">{{ 'admin.reports.topMovies.colProducerShare' | translate }}</th>
-            <th scope="col" class="r">{{ 'admin.reports.topMovies.lifetimeViewers' | translate }}</th>
-            <th scope="col" class="r">{{ 'admin.reports.topMovies.lifetimeWatch' | translate }}</th>
-            <th scope="col" class="r">{{ 'admin.reports.topMovies.lifetimeCompletion' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (m of movies(); track m.id; let i = $index) {
+    <ng-container [reportTablePage]="movies()" #tablePage="reportTablePage">
+      <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="'admin.reports.topMovies.title' | translate">
+        <table>
+          <thead>
             <tr>
-              <td class="muted">{{ i + 1 }}</td>
-              <td class="fw">{{ m.title }}</td>
-              <td class="muted">{{ m.producer }}</td>
-              <td class="r">{{ m.views | number }}</td>
-              <td class="r">{{ m.purchase_count | number }}</td>
-              <td class="r gold fw">{{ fmt(m.total_revenue) }}</td>
-              <td class="r">{{ fmt(m.producer_share) }}</td>
-              <td class="r">{{ m.unique_viewers | number }}</td>
-              <td class="r">{{ m.avg_watch_time_minutes > 0 ? (m.avg_watch_time_minutes | number:'1.0-2') : '—' }}</td>
-              <td class="r">{{ m.unique_viewers > 0 ? (m.completion_rate | percent:'1.0-2') : '—' }}</td>
+              <th>#</th>
+              <th>{{ 'admin.reports.topMovies.colTitle' | translate }}</th>
+              <th>{{ 'admin.reports.topMovies.colProducer' | translate }}</th>
+              <th class="r">{{ 'admin.reports.topMovies.colViews' | translate }}</th>
+              <th class="r">{{ 'admin.reports.topMovies.colPurchases' | translate }}</th>
+              <th class="r">{{ 'admin.reports.topMovies.colRevenue' | translate }}</th>
+              <th scope="col" class="r">{{ 'admin.reports.topMovies.colProducerShare' | translate }}</th>
+              <th scope="col" class="r">{{ 'admin.reports.topMovies.lifetimeViewers' | translate }}</th>
+              <th scope="col" class="r">{{ 'admin.reports.topMovies.lifetimeWatch' | translate }}</th>
+              <th scope="col" class="r">{{ 'admin.reports.topMovies.lifetimeCompletion' | translate }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (m of tablePage.rows(); track m.id; let i = $index) {
+              <tr>
+                <td class="muted">{{ tablePage.offset() + i + 1 }}</td>
+                <td class="fw">{{ m.title }}</td>
+                <td class="muted">{{ m.producer }}</td>
+                <td class="r">{{ m.views | number }}</td>
+                <td class="r">{{ m.purchase_count | number }}</td>
+                <td class="r gold fw">{{ fmt(m.total_revenue) }}</td>
+                <td class="r">{{ fmt(m.producer_share) }}</td>
+                <td class="r">{{ m.unique_viewers | number }}</td>
+                <td class="r">{{ m.avg_watch_time_minutes > 0 ? (m.avg_watch_time_minutes | number:'1.0-2') : '—' }}</td>
+                <td class="r">{{ m.unique_viewers > 0 ? (m.completion_rate | percent:'1.0-2') : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-admin-server-pager [page]="tablePage.page()" [totalPages]="tablePage.totalPages()"
+        [pageSize]="tablePage.size" [totalRecords]="tablePage.total()" (pageChange)="tablePage.goTo($event)" />
+    </ng-container>
 
   }
 </section>

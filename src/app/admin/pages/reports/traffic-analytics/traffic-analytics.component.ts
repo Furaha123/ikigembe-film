@@ -1,3 +1,6 @@
+import { REPORT_CHART_FONT } from '../report-chart-font';
+import { AdminServerPagerComponent } from '../../../shared/components/admin-server-pager.component';
+import { ReportTablePageDirective } from '../report-table-page.directive';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, ElementRef, PLATFORM_ID, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +15,7 @@ Chart.register(CategoryScale, LinearScale, LineController, LineElement, PointEle
 
 @Component({
   selector: 'app-traffic-analytics',
-  imports: [CommonModule, ReactiveFormsModule, TranslatePipe],
+  imports: [AdminServerPagerComponent, ReportTablePageDirective, CommonModule, ReactiveFormsModule, TranslatePipe],
   templateUrl: './traffic-analytics.component.html',
   styleUrl: './traffic-analytics.component.scss',
 })
@@ -76,9 +79,12 @@ export class TrafficAnalyticsComponent {
           responsive: true,
           maintainAspectRatio: false,
           animation: false,
-          scales: { y: { beginAtZero: true, ticks: { precision: 0, color: '#b3b3b3' }, grid: { color: '#333' } },
-                    x: { ticks: { color: '#b3b3b3', maxTicksLimit: 10 }, grid: { display: false } } },
-          plugins: { legend: { labels: { color: '#e5e5e5' } } },
+          scales: { y: { beginAtZero: true, ticks: { font: REPORT_CHART_FONT, precision: 0, color: '#b3b3b3' }, grid: { color: '#333' } },
+                    x: { ticks: { font: REPORT_CHART_FONT, color: '#b3b3b3', maxTicksLimit: 10 }, grid: { display: false } } },
+          plugins: {
+            legend: { labels: { color: '#e5e5e5', font: REPORT_CHART_FONT } },
+            tooltip: { titleFont: REPORT_CHART_FONT, bodyFont: REPORT_CHART_FONT },
+          },
         },
       });
     });

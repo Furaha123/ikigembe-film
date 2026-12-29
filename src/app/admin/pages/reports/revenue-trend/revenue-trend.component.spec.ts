@@ -53,4 +53,45 @@ describe('Revenue report', () => {
     await new Promise(resolve => setTimeout(resolve, 150));
     expect(Chart.getChart(canvas)).toBeUndefined();
   });
+
+  it('paginates sorted table rows without replacing chart data, totals, or export rows', async () => {
+    const trend = Array.from({ length: 12 }, (_, index) => row(`2026-${String(index + 1).padStart(2, '0')}`, (12 - index) * 100));
+    const response = new Subject<RevenueTrendReport>();
+    const request = spyOn(TestBed.inject(AdminService), 'getRevenueTrend').and.returnValue(response);
+    const fixture = TestBed.createComponent(RevenueTrendComponent);
+    fixture.detectChanges();
+    response.next({ trend, summary: { total_revenue: 7800, producer_share: 6240, platform_commission: 1560, purchase_count: 78 } });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const view = fixture.nativeElement as HTMLElement;
+    const canvas = view.querySelector('canvas')!;
+    const chart = Chart.getChart(canvas);
+    const footer = view.querySelector('tfoot')?.textContent;
+    const exports = fixture.componentInstance.exportRows();
+    const rows = () => Array.from(view.querySelectorAll('tbody tr'));
+    const next = () => {
+      view.querySelector<HTMLButtonElement>('app-admin-server-pager button:last-of-type')?.click();
+      fixture.detectChanges();
+    };
+
+    expect(rows().length).toBe(5);
+    next();
+    expect(rows().length).toBe(5);
+    expect(view.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('2');
+    next();
+    expect(rows().length).toBe(2);
+    expect(view.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('3');
+    expect(view.querySelector('tfoot')?.textContent).toBe(footer);
+    expect(fixture.componentInstance.exportRows()).toEqual(exports);
+    expect(Chart.getChart(canvas)).toBe(chart);
+    expect(chart?.data.labels?.length).toBe(12);
+
+    view.querySelectorAll<HTMLButtonElement>('.sort-button')[1].click();
+    fixture.detectChanges();
+    expect(rows().length).toBe(5);
+    expect(rows()[0].textContent).toContain(fixture.componentInstance.exactCurrency(100));
+    expect(view.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('1');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
 });

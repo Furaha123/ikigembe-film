@@ -1,3 +1,5 @@
+@use '../analytics';
+
 $gold:   var(--ik-gold);
 $border: #222;
 $card:   #161616;
@@ -12,8 +14,8 @@ $red:    #ef4444;
 .report-section {
   background: $card;
   border: 1px solid $border;
-  border-radius: 14px;
-  padding: 1.35rem;
+  border-radius: var(--ik-radius-card);
+  padding: var(--ik-space-4);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -26,8 +28,8 @@ $red:    #ef4444;
   gap: 1rem;
   flex-wrap: wrap;
 
-  h3 { font-size: 0.95rem; font-weight: 700; color: $text; margin: 0 0 0.15rem; }
-  p  { font-size: 0.75rem; color: $muted; margin: 0; }
+  h3 { font-size: analytics.$heading; font-weight: 600; color: $text; margin: 0 0 0.15rem; }
+  p  { font-size: analytics.$small; color: $muted; margin: 0; }
 }
 
 .section-actions {
@@ -36,7 +38,7 @@ $red:    #ef4444;
 
 .legend-inline {
   display: flex; align-items: center; gap: 0.3rem;
-  font-size: 0.75rem; color: $muted;
+  font-size: analytics.$small; color: $muted;
 }
 
 .legend-dot {
@@ -50,7 +52,7 @@ $red:    #ef4444;
   padding: 0.45rem 1rem;
   background: $gold; color: #000;
   border: none; border-radius: 8px;
-  font-size: 0.78rem; font-weight: 700;
+  font-size: analytics.$body; font-weight: 700;
   cursor: pointer; white-space: nowrap;
   transition: opacity 0.15s;
   svg { width: 14px; height: 14px; }
@@ -59,44 +61,11 @@ $red:    #ef4444;
 }
 
 .chart-body {
-  height: 220px;
+  height: analytics.$chart-height;
   position: relative;
 }
 
 .table-scroll { overflow-x: auto; }
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-  min-width: 400px;
-
-  th {
-    padding: 0.6rem 1rem;
-    text-align: left;
-    font-size: 0.7rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.05em;
-    color: $muted;
-    border-bottom: 1px solid $border;
-    background: rgba(255,255,255,0.015);
-    white-space: nowrap;
-    &.r { text-align: right; }
-  }
-
-  td {
-    padding: 0.65rem 1rem;
-    color: $text;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
-    vertical-align: middle;
-    &.r     { text-align: right; }
-    &.green { color: $green; }
-    &.amber { color: $amber; }
-    &.red   { color: $red; }
-    &.fw    { font-weight: 700; }
-  }
-
-  tr:hover td { background: rgba(255,255,255,0.02); }
-}
 
 .section-skeleton {
   display: flex; flex-direction: column; gap: 0.75rem;
@@ -113,24 +82,23 @@ table {
 .section-error {
   display: flex; flex-direction: column; align-items: center;
   gap: 0.75rem; padding: 2.5rem 1rem;
-  color: $muted; font-size: 0.82rem; text-align: center;
+  color: $muted; font-size: analytics.$body; text-align: center;
 }
 
 .btn-retry {
   padding: 0.4rem 1rem;
   background: none; border: 1px solid $border;
   color: $text; border-radius: 8px;
-  font-size: 0.78rem; cursor: pointer;
+  font-size: analytics.$body; cursor: pointer;
   &:hover { border-color: #444; }
 }
 
 .empty-state {
   padding: 3rem; text-align: center;
-  color: $muted; font-size: 0.82rem;
+  color: $muted; font-size: analytics.$body;
 }
 
 @media (max-width: 640px) {
-  .chart-body { height: 180px; }
   .section-actions {
     flex-direction: column;
     align-items: flex-start;
@@ -138,8 +106,10 @@ table {
     app-date-picker { width: 100%; }
     .btn-export { width: 100%; justify-content: center; }
   }
-  table { font-size: 0.75rem;
-    th { padding: 0.5rem 0.65rem; font-size: 0.65rem; }
-    td { padding: 0.55rem 0.65rem; }
-  }
+
 }
+
+table { @include analytics.table(32rem); }
+.report-section { min-width: 0; line-height: 1.4; font-size: analytics.$body; }
+:where(button, a, .table-scroll):focus-visible { outline: 2px solid var(--ik-focus); outline-offset: -2px; }
+.btn-export, .btn-retry, .tab-group button { @include analytics.controls; }

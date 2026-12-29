@@ -356,10 +356,11 @@ export class AdminService {
     return this.http.get<{ trend: WithdrawalSummaryItem[] }>(url);
   }
 
-  getPayingUsers(page = 1, startDate?: string, endDate?: string): Observable<PayingUsersReport> {
+  getPayingUsers(page = 1, startDate?: string, endDate?: string, pageSize?: number): Observable<PayingUsersReport> {
     let url = `${BASE}/admin/dashboard/reports/paying-users/?page=${page}`;
     if (startDate) url += `&start_date=${startDate}`;
     if (endDate)   url += `&end_date=${endDate}`;
+    if (pageSize)  url += `&page_size=${pageSize}`;
     return this.http.get<PayingUsersReport>(url);
   }
 }
